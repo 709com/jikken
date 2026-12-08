@@ -16,7 +16,14 @@
 .pz-hit { fill:none; stroke:#000; stroke-opacity:0; stroke-width:110; pointer-events:stroke; }
 .pz-piece.drag .pz-shape { fill-opacity:.6; }
 .pz-msg { text-align:center; font-size:15px; min-height:26px; margin:6px 0 0; }
-.pz-seg button { font-size:14px; padding:0 2px; }
+.pz-seg button { font-size:13px; padding:0 1px; }
+.pz-hit.pin { fill:#000; fill-opacity:0; stroke:none; pointer-events:all; }
+.pz-flag { fill:var(--card); stroke:var(--ink); stroke-width:4; stroke-linejoin:round; }
+.pz-aim { fill:var(--ink); }
+.pz-dot { fill:var(--shu); stroke:var(--ink); stroke-width:3; }
+.pz-dot.pop { animation:pz-dot .7s ease-out; }
+@keyframes pz-dot { 0% { r:60px; fill:#e8b923; stroke:#e8b923; } 100% { r:11px; } }
+.pz-ghost { font-size:26px; fill:var(--sub); opacity:.55; }
 /* はまった時の演出：ピースが光り、地図が少し震える */
 .pz-ok.pop { animation:pz-pop .7s ease-out; }
 @keyframes pz-pop { 0% { fill:#e8b923; fill-opacity:1; stroke:#e8b923; stroke-width:16; } 40% { fill:#e8b923; fill-opacity:.8; stroke-width:9; } 100% { stroke-width:3; } }

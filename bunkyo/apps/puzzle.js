@@ -78,7 +78,7 @@
   function next() {
     if (G.i >= G.order.length) return finish();
     var L = G.L, t = G.order[G.i], home = [M.width / 2 - t.c[0], M.height + TRAY / 2 + 20 - t.c[1]], off = home.slice(), grab = null;
-    G.q.textContent = t.name; G.left.textContent = 'のこり ' + (G.order.length - G.i) + 'ピース';
+    G.q.textContent = t.name; G.left.textContent = 'のこり ' + (G.order.length - G.i) + (t.d ? 'ピース' : '校');
     var piece = svgEl('g', { class: 'pz-piece' }); shapes(t).forEach(function (x) { piece.append(x); });
     var move = function () { piece.setAttribute('transform', 'translate(' + off[0].toFixed(1) + ' ' + off[1].toFixed(1) + ')'); };
     move(); G.layer.replaceChildren(piece);

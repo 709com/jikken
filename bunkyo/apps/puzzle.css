@@ -17,6 +17,11 @@
 .pz-piece.drag .pz-shape { fill-opacity:.6; }
 .pz-msg { text-align:center; font-size:15px; min-height:26px; margin:6px 0 0; }
 .pz-seg button { font-size:13px; padding:0 1px; }
+.pz-cut { fill:none; stroke:var(--ink); stroke-width:4; stroke-linejoin:round; }
+.pz-hit.pin.on { fill-opacity:.85; stroke:var(--ink); stroke-width:6; stroke-linejoin:round; }
+.pz-hit.pin.on.pz-shape { fill:var(--shu); }
+.pz-hit.pin.on.pz-ok { fill:var(--ink); }
+.pz-hit.pin.on.pz-ok.c0 { fill-opacity:.07; } .pz-hit.pin.on.pz-ok.c1 { fill-opacity:.14; } .pz-hit.pin.on.pz-ok.c2 { fill-opacity:.21; } .pz-hit.pin.on.pz-ok.c3 { fill-opacity:.28; }
 .pz-hit.pin { fill:#000; fill-opacity:0; stroke:none; pointer-events:all; }
 .pz-flag { fill:var(--card); stroke:var(--ink); stroke-width:4; stroke-linejoin:round; }
 .pz-aim { fill:var(--ink); }

@@ -17,7 +17,7 @@
 | `apps/nenne.js` / `apps/nenne.css` | ⑤赤ちゃん寝かしつけ（音はすべて端末の中で計算して作る。タイマーで静かに消える）／その見た目 |
 | `apps/botsu.js` / `apps/botsu.css` | ⑥没案コーナー（復活希望は公式LINEに送る文を用意するだけ。数えない・保存しない） |
 | `apps/yayoi.js` / `apps/yayoi.css` / `data/yayoi.js` | ③弥生コンパス（現在地と向きはその場の計算だけ）／その見た目／碑の位置と説明（出どころつき。位置は OpenStreetMap・ODbL） |
-| `apps/puzzle.js` / `apps/puzzle.css` / `data/machi.js` / `data/gakko.js` | ②文京区パズル（区1ピース・町名19・小学校20・中学校10）／その見た目／区と町の形（e-Stat の境界データを加工）／学校の場所（文京区オープンデータ・CC BY 4.0） |
+| `apps/puzzle.js` / `apps/puzzle.css` / `data/machi.js` / `data/gakko.js` | ②文京区パズル（1ピース・4ピース・町名19・小中学校30）／その見た目／区と町の形（e-Stat の境界データを加工）／学校の場所（文京区オープンデータ・CC BY 4.0） |
 | `data/units.js` | 換算に使う数字と出どころの一覧 |
 | `sw.js` / `manifest.json` / `icon-*.png` | 通信なしで開く仕組み／ホーム画面用の設定とアイコン（自作。金文字「文京区民」。書体は Noto Serif JP・SIL Open Font License 1.1） |
 | `tools/orgel.py` | 区歌オルゴール版の音を計算で作る道具（旋律は著作権消滅を確認済み。伴奏は自作。アプリには未接続） |

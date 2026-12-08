@@ -9,7 +9,7 @@
 //   ほかの機能のファイルには手を入れなくて済みます。
 
 const BK_CONFIG = {
-  VERSION: '0.8.0',
+  VERSION: '0.9.0',
 
   // 【お休みの切り替え】ここ1か所でアプリ全体を止められます。
   //   force: true にすると、すぐにお休み画面になる（手動）。
@@ -31,7 +31,7 @@ const BK_CONFIG = {
       status: 'open', files: ['./apps/dome.js'],
       majime: '区内の公園をぜんぶ足すと、東京ドーム何個分でしょう。足りていると思いますか？' },
     { id: 'puzzle', no: '二', name: '文京区パズル', desc: 'はまると、カチッ',
-      status: 'open', files: ['./data/machi.js', './apps/puzzle.js'], assets: ['./apps/puzzle.css'],
+      status: 'open', files: ['./data/machi.js', './data/gakko.js', './apps/puzzle.js'], assets: ['./apps/puzzle.css'],
       majime: '19の町、ぜんぶ言えましたか？ あなたの町の、いちばん好きなところを教えてください。' },
     { id: 'yayoi', no: '三', name: '弥生コンパス', desc: '土器が、あの碑を指す',
       status: 'open', files: ['./data/yayoi.js', './apps/yayoi.js'], assets: ['./apps/yayoi.css'],

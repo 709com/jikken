@@ -40,16 +40,35 @@ self.BK_DATA = {
     ],
     familiar: []
   },
+  people: {
+    unit: '人', unitName: '人',
+    plain: [
+      { id: 'nin', label: '人', short: '人', f: 1 },
+      { id: 'man', label: '万人', short: '万人', f: 10000 }
+    ],
+    bunkyo: [
+      { id: 'domep', name: '満員の東京ドーム', counter: '個分', value: 55000, note: '収容人数', src: 'dome' },
+      { id: 'domeb', name: '野球のときの東京ドーム', counter: '個分', value: 43500, note: '野球時・約', src: 'dome' },
+      { id: 'civicL', name: '文京シビックホール 大ホール', counter: '回分', value: 1802, note: '客席', src: 'hallL' },
+      { id: 'civicS', name: '文京シビックホール 小ホール', counter: '回分', value: 341, note: '客席', src: 'hallS' },
+      { id: 'kumin', name: '文京区の人口の', counter: '倍', value: 237690, note: '人口総数・令和8年12月1日現在', src: 'jinko' }
+    ],
+    familiar: []
+  },
 
   // 区政モード：区の統計で確かめた数字
   kusei: [
     { kind: 'area', name: '区内の公園 48園の合計', note: '都立2園＋区立46園', value: 369864, unit: '㎡', src: 'toukei' },
     { kind: 'area', name: 'うち区立公園 46園', value: 211207, unit: '㎡', src: 'toukei' },
-    { kind: 'area', name: '区内の児童遊園 66園の合計', value: 21609, unit: '㎡', src: 'toukei' }
+    { kind: 'area', name: '区内の児童遊園 66園の合計', value: 21609, unit: '㎡', src: 'toukei' },
+    { kind: 'people', name: '文京区の人口', note: '住民基本台帳・令和8年12月1日現在', value: 237690, unit: '人', src: 'jinko' }
   ],
 
   sources: {
-    dome: { title: '株式会社東京ドーム 公式サイト「東京ドームについて」（建築面積 46,755㎡、最高部の高さ 地上56.190m）', url: 'https://www.tokyo-dome.co.jp/dome/about/', date: '2026年11月23日' },
+    dome: { title: '株式会社東京ドーム 公式サイト「東京ドームについて」（建築面積 46,755㎡、最高部の高さ 地上56.190m、収容人数 55,000人・野球時 約43,500人）', url: 'https://www.tokyo-dome.co.jp/dome/about/', date: '2026年11月23日（収容人数は12月10日）' },
+    hallL: { title: '文京アカデミー「文京シビックホール 大ホール」施設概要（客席 1,802席）', url: 'https://www.b-academy.jp/rental/bc/mainhall.html', date: '2026年12月10日' },
+    hallS: { title: '文京アカデミー「文京シビックホール 小ホール」施設概要（客席 341席）', url: 'https://www.b-academy.jp/rental/bc/smallhall.html', date: '2026年12月10日' },
+    jinko: { title: '文京区「文京区人口統計資料」世帯と人口（住民基本台帳）令和8年12月1日現在（人口総数 237,690人）', url: 'https://www.city.bunkyo.lg.jp/b011/p006255/index.html', date: '2026年12月10日' },
     shokubutsuen: { title: '東京大学大学院理学系研究科附属植物園（小石川植物園）公式サイト', url: 'https://koishikawa-bg.jp/overview/', date: '2026年11月23日' },
     rikugien: { title: '東京都公園協会「六義園」（平成27年7月1日現在の開園面積）', url: 'https://www.tokyo-park.or.jp/park/rikugien/', date: '2026年11月23日' },
     korakuen: { title: '東京都公園協会「小石川後楽園」（平成27年7月1日現在の開園面積）', url: 'https://www.tokyo-park.or.jp/park/koishikawakorakuen/', date: '2026年11月23日' },
@@ -67,6 +86,6 @@ self.BK_DATA = {
   excluded: [
     { name: '富士神社（駒込）の標高', reason: '区の公式ページに標高の記載がなく、公的な資料で確かめられませんでした。' },
     { name: '25メートルプール', reason: '幅の決まりを公式の規則で確かめられませんでした（資料のサイトが開けませんでした）。' },
-    { name: '体積・人数の換算', reason: '広さと高さから始めています。数字の確認が済みしだい足します。' }
+    { name: '体積の換算', reason: '広さ・高さ・人数から始めています。数字の確認が済みしだい足します。' }
   ]
 };

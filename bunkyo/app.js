@@ -171,6 +171,7 @@
       h('p', { text: '掲載内容に問題がある場合は、ご連絡いただければすぐに対応します。' }),
       h('a', { class: 'btn line', href: C.LINE_URL, target: '_blank', rel: 'noopener' }, '公式LINEで連絡する'),
       h('a', { class: 'btn line', href: C.SITE_URL, target: '_blank', rel: 'noopener' }, '会派サイトを開く'),
+      h('p', { class: 'small' }, '広い画面の背景の写真　出典：', h('a', { href: 'https://openphoto.app/c/bunkyo/photo/3504', target: '_blank', rel: 'noopener', text: '「スカイビューラウンジからの夜景１」' }), ', ', h('a', { href: 'https://creativecommons.org/licenses/by/4.0/deed.ja', target: '_blank', rel: 'noopener', text: 'CC BY 4.0' }), ', via 文京区フォトギャラリー, 改変あり（切り抜き・色の重ね）'),
       h('p', { class: 'small', text: '版 ' + C.VERSION }));
   }
   function pageApp(id) {

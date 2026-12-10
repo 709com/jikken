@@ -136,10 +136,10 @@ dialog h2 { margin-top:0; }
 @media (prefers-reduced-motion: reduce) { .tile, .btn { transition:none; } .btn::after { animation:none; } }
 
 /* ── パソコンなど広い画面：タワーマンションのチラシ・展示場ふう ──
-   紫がかった灰色の空に、窓あかりの夜景（tower.svg・自作）。アプリは、展示場のパネルのように中央に立てる。左右にチラシふうの文句。 */
+   紫がかった空に、夜景の写真（yakei.jpg。文京区フォトギャラリーの写真を切り抜いたもの。CC BY 4.0）。アプリは、展示場のパネルのように中央に立てる。左右にチラシふうの文句。 */
 @media (min-width:760px) {
   body { background:repeating-linear-gradient(135deg,rgba(214,170,60,.04) 0 2px,transparent 2px 9px), radial-gradient(70% 45% at 50% 0%,rgba(246,226,122,.25) 0%,rgba(246,226,122,0) 70%), linear-gradient(180deg,#6b5a86 0%,#5a4d6e 30%,#77717f 64%,#4a4355 100%) fixed #5a4d6e; }
-  body::before { content:""; position:fixed; left:0; right:0; bottom:0; height:46vh; background:url(tower.svg) center bottom / cover no-repeat; opacity:.9; pointer-events:none; z-index:0; }
+  body::before { content:""; position:fixed; inset:0; background:linear-gradient(180deg,rgba(74,58,104,.55) 0%,rgba(74,58,104,.15) 45%,rgba(20,12,30,.35) 100%), url(yakei.jpg) center bottom / cover no-repeat; pointer-events:none; z-index:0; }
   .testband, .update { position:relative; z-index:2; }
   #view { position:relative; z-index:1; margin:26px auto 40px; padding:6px 22px calc(28px + env(safe-area-inset-bottom)); max-width:560px; background:linear-gradient(180deg,#1b1524,#0d0a12) padding-box, var(--gold) border-box; border:2px solid transparent; border-radius:30px; box-shadow:0 0 0 8px rgba(0,0,0,.25), 0 40px 90px rgba(10,5,20,.75), 0 0 60px rgba(246,226,122,.25); }
   .bar { background:rgba(22,17,30,.9); }

@@ -86,10 +86,10 @@
     });
     view.replaceChildren(
       h('header', { class: 'mast' },
-        h('p', { class: 'doc', text: '区民各位　　　　　文換第一号' }),
+        h('p', { class: 'doc', text: '区民各位' }),
         h('h1', { text: '文京区民専用アプリ' }),
         h('p', { class: 'sub', text: '〜本家・東京ドーム換算機〜' })),
-      h('p', { class: 'guide' }, h('span', { text: (C.TILES.every(function (t) { return t.status === 'open'; }) ? '窓口は6つ。番号をえらんでどうぞ。' : '窓口は6つ。支度のできた順に開きます。') }), h('span', { text: '本日 ' + C.TILES.filter(function (t) { return t.status === 'open'; }).length + '／6' })),
+      h('p', { class: 'guide' }, h('span', { text: '本日 ' + C.TILES.filter(function (t) { return t.status === 'open'; }).length + '／6' })),
       list,
       h('nav', { class: 'foot', 'aria-label': 'このアプリの案内' },
         h('a', { href: '#/voices' }, '届いた声と、その後'),

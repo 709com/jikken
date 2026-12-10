@@ -1,5 +1,5 @@
 // このファイルは、二番窓口「文京区パズル」です。
-// ピースを、指で地図の正しい場所へ運びます。4つの段階：1ピース（区の形の板）／地域（地域活動センターの受け持ちで9つ）／町名（19）／小中学校（30校。場所に印を置く）。
+// ピースを、指で地図の正しい場所へ運びます。4つの段階：2ピース（小石川のほう・本郷のほう）／地域（地域活動センターの受け持ちで9つ）／町名（19）／小中学校（30校。場所に印を置く）。
 // 形は data/machi.js（国の統計の境界データを加工）、地域の形は data/chiiki.js、学校の場所は data/gakko.js。はまると、光って、少し震えて、カチッと鳴ります。
 // 記録は保存も送信もしません。
 (function () {
@@ -7,8 +7,8 @@
   var M = self.BK_MACHI, root, api, h, st, G = null, AC = null;
   var TRAY = 470;
   var LEVELS = {
-    ku: { label: '1ピース', pieces: function () { return [M.ku]; }, tol: 60, font: 60, q: 'この区は、どこ？',
-      note: '文京区の形の板に、文京区を1枚はめます。まずは、ここから。' },
+    two: { label: '2ピース', pieces: function () { return M.two; }, tol: 60, font: 50, tray: 700, q: 'こちらは、どこ？',
+      note: '文京区は、小石川区と本郷区が一つになってできました。まずは、その2つから。分け方は、いまの町名と郵便番号（112と113）によるおおよそです。' },
     chiiki: { label: '地域9', pieces: function () { return M.chiiki; }, tol: 55, font: 38, q: 'この地域は、どこ？',
       note: '地域活動センター（9か所）の受け持ちの地域で、9つに分けました。境目は、おおよそです。' },
     town: { label: '町名19', pieces: function () { return M.towns; }, tol: 55, font: 32, q: 'この町は、どこ？', hint: true,
@@ -50,15 +50,15 @@
   function start() {
     stop();
     var L = LEVELS[st.level], all = L.pieces();
-    G = { L: L, pts: [], order: all.slice().sort(function () { return Math.random() - 0.5; }), i: 0, miss: 0, t0: Date.now() };
+    G = { L: L, tray: L.tray || TRAY, pts: [], order: all.slice().sort(function () { return Math.random() - 0.5; }), i: 0, miss: 0, t0: Date.now() };
     G.board = svgEl('g', null);
     G.board.append(svgEl('path', { d: M.ku.d, class: 'pz-land' }));
     if (L.hint) M.towns.forEach(function (t) { G.board.append(svgEl('path', { d: t.d, class: 'pz-hint' })); });
     G.board.append(svgEl('path', { d: M.ku.d, class: 'pz-edge' }));
     if (L.spot) all.forEach(function (t) { G.board.append(svgEl('circle', { cx: t.c[0], cy: t.c[1], r: 10, class: 'pz-spot' })); }); // 置く場所の印だけ。名前は書かない
     G.placed = svgEl('g', null); G.layer = svgEl('g', null);
-    G.svg = svgEl('svg', { viewBox: '0 0 ' + M.width + ' ' + (M.height + TRAY), class: 'pz-svg', role: 'img', 'aria-label': '文京区の地図と、ピース' },
-      svgEl('rect', { x: 0, y: M.height, width: M.width, height: TRAY, class: 'pz-tray' }),
+    G.svg = svgEl('svg', { viewBox: '0 0 ' + M.width + ' ' + (M.height + G.tray), class: 'pz-svg', role: 'img', 'aria-label': '文京区の地図と、ピース' },
+      svgEl('rect', { x: 0, y: M.height, width: M.width, height: G.tray, class: 'pz-tray' }),
       svgEl('text', { x: 24, y: M.height + 44, class: 'pz-traytxt' }, 'ピース置き場'),
       G.board, G.placed, G.layer);
     G.q = h('b'); G.left = h('span'); G.msg = h('p', { class: 'pz-msg', 'aria-live': 'polite' }); G.time = h('span');
@@ -77,7 +77,7 @@
   }
   function next() {
     if (G.i >= G.order.length) return finish();
-    var L = G.L, t = G.order[G.i], home = [M.width / 2 - t.c[0], M.height + TRAY / 2 + 20 - t.c[1]], off = home.slice(), grab = null;
+    var L = G.L, t = G.order[G.i], home = [M.width / 2 - t.c[0], M.height + G.tray / 2 + 20 - t.c[1]], off = home.slice(), grab = null;
     G.q.textContent = t.name + (t.yomi ? '（' + t.yomi + '）' : ''); G.left.textContent = 'のこり ' + (G.order.length - G.i) + (t.d ? 'ピース' : '校');
     var piece = svgEl('g', { class: 'pz-piece' }); shapes(t).forEach(function (x) { piece.append(x); });
     var move = function () { piece.setAttribute('transform', 'translate(' + off[0].toFixed(1) + ' ' + off[1].toFixed(1) + ')'); };
@@ -117,7 +117,7 @@
     map.querySelectorAll('.pz-tray, .pz-traytxt').forEach(function (x) { x.remove(); });
     stop();
     map.setAttribute('viewBox', '0 0 ' + M.width + ' ' + M.height); map.setAttribute('class', 'pz-svg');
-    if (id === 'ku') title = miss === 0 ? '文京区民（仮免）' : '文京区を見失った人';
+    if (id === 'two') title = miss === 0 ? '文京区民（仮免）' : '小石川と本郷があやしい区民';
     else if (id === 'chiiki') title = miss === 0 ? '文京区民（本免許）' : miss <= 3 ? 'ご近所の達人' : miss <= 8 ? 'ふつうの区民' : '引っ越してきたばかり';
     else if (id === 'town') title = miss === 0 ? '区内地理　師範' : miss <= 3 ? 'ご近所の達人' : miss <= 9 ? 'ふつうの区民' : '引っ越してきたばかり';
     else title = miss === 0 ? '通学路の生き字引' : miss <= 4 ? '学区にくわしい人' : miss <= 12 ? 'ふつうの区民' : '引っ越してきたばかり';
@@ -125,7 +125,7 @@
       h('div', { class: 'result' },
         h('p', { class: 'q', text: n === 1 ? '1ピース、はまりました' : (id === 'gakko' ? n + '校、ぜんぶ 置けました' : n + 'ピース、ぜんぶ はまりました') }),
         h('p', { class: 'big' }, h('span', { class: 'num', text: clock(ms) }), 'まちがい ' + miss + '回　「' + title + '」'),
-        h('p', { class: 'say', text: id === 'ku' ? '完成です。次は、地域（9ピース）へどうぞ。' : id === 'chiiki' && miss > 0 ? '完成です。次は、町名（19ピース）へどうぞ。' : miss === 0 ? '一度もまちがえずに完成です。地図なしで、区内を歩けます。' : '完成です。まちがえたところは、こんど歩いてみてください。' })),
+        h('p', { class: 'say', text: id === 'two' ? '完成です。次は、地域（9ピース）へどうぞ。' : id === 'chiiki' && miss > 0 ? '完成です。次は、町名（19ピース）へどうぞ。' : miss === 0 ? '一度もまちがえずに完成です。地図なしで、区内を歩けます。' : '完成です。まちがえたところは、こんど歩いてみてください。' })),
       map,
       h('button', { class: 'btn', type: 'button', onclick: start }, 'もう一度'),
       h('button', { class: 'btn line', type: 'button', onclick: build }, '段階を選びなおす'),
@@ -144,7 +144,7 @@
     setKids(root,
       h('p', { text: '出てきたピースを、指で地図の正しい場所へ運んでください。はまると、カチッと鳴ります。' }),
       h('span', { class: 'lbl', text: '段階' }),
-      h('div', { class: 'seg pz-seg', role: 'group' }, ['ku', 'chiiki', 'town', 'gakko'].map(function (id) {
+      h('div', { class: 'seg pz-seg', role: 'group' }, ['two', 'chiiki', 'town', 'gakko'].map(function (id) {
         return h('button', { type: 'button', 'aria-pressed': String(st.level === id), onclick: function () { st.level = id; build(); } }, LEVELS[id].label);
       })),
       h('p', { class: 'small', text: LEVELS[st.level].note }),
@@ -153,7 +153,7 @@
   }
   self.Bunkyo.register('puzzle', {
     mount: function (el, a) {
-      root = el; api = a; h = a.h; st = st || { level: 'ku' };
+      root = el; api = a; h = a.h; st = st || { level: 'two' };
       if (!document.getElementById('puzzle-css')) document.head.append(h('link', { id: 'puzzle-css', rel: 'stylesheet', href: './apps/puzzle.css' }));
       build();
     },

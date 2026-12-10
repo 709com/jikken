@@ -9,7 +9,7 @@
 //   ほかの機能のファイルには手を入れなくて済みます。
 
 const BK_CONFIG = {
-  VERSION: '0.20.0',
+  VERSION: '0.21.0',
 
   // 【お休みの切り替え】ここ1か所でアプリ全体を止められます。
   //   force: true にすると、すぐにお休み画面になる（手動）。
@@ -23,7 +23,7 @@ const BK_CONFIG = {
 
   // 最初に必ず保存するファイル（通信なしで開くため）
   CORE_FILES: ['./', './index.html', './style.css', './config.js', './app.js', './data/units.js',
-    './manifest.json', './tower.svg', './icon-180.png', './icon-512.png'],
+    './manifest.json', './yakei.jpg', './icon-180.png', './icon-512.png'],
 
   // 6つのタイル。status は 'open'（開店）か 'soon'（準備中）。
   TILES: [

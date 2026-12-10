@@ -17,10 +17,10 @@
 | `apps/kuka.js` / `apps/kuka.css` / `data/kuka.js` | ④区歌カラオケ（伴奏は端末の中で計算して作る。採点・歌唱認定書・枕元モード）／その見た目／歌詞と旋律（区の資料のとおり。変えない） |
 | `apps/nenne.js` / `apps/nenne.css` | ⑤赤ちゃん寝かしつけ（音はすべて端末の中で計算して作る。タイマーで静かに消える）／その見た目 |
 | `apps/botsu.js` / `apps/botsu.css` | ⑥没案コーナー（復活希望は公式LINEに送る文を用意するだけ。数えない・保存しない） |
-| `tower.svg` | パソコンなど広い画面の背景に出す、タワーマンションふうの夜景（自作の絵。実在の建物ではない） |
+| `yakei.jpg` | パソコンなど広い画面の背景の写真。出典：「スカイビューラウンジからの夜景１」, CC BY 4.0, via 文京区フォトギャラリー（https://openphoto.app/c/bunkyo/photo/3504 ）, 改変あり。東京ドームシティの遊具が写る右側と下側は切り落としています |
 | `apps/doki.png` / `tools/doki.py` | ③の土器の絵（計算で描いた自作の絵。写真や外の素材、絵を作るサービスは不使用）／それを作る道具 |
 | `apps/yayoi.js` / `apps/yayoi.css` / `data/yayoi.js` | ③弥生コンパス（現在地と向きはその場の計算だけ）／その見た目／碑の位置と説明（出どころつき。位置は OpenStreetMap・ODbL） |
-| `apps/puzzle.js` / `apps/puzzle.css` / `data/machi.js` / `data/chiiki.js` / `data/gakko.js` | ②文京区パズル（1ピース・地域9・町名19・小中学校30）／その見た目／区と町の形（e-Stat の境界データを加工）／地域活動センターの受け持ちの地域の形（区の表と e-Stat の街区の形から作成。おおよそ）／学校の場所（文京区オープンデータ・CC BY 4.0） |
+| `apps/puzzle.js` / `apps/puzzle.css` / `data/machi.js` / `data/chiiki.js` / `data/gakko.js` | ②文京区パズル（2ピース・地域9・町名19・小中学校30）／その見た目／区と町の形（e-Stat の境界データを加工）／地域活動センターの受け持ちの地域の形（区の表と e-Stat の街区の形から作成。おおよそ）／学校の場所（文京区オープンデータ・CC BY 4.0） |
 | `data/units.js` | 換算に使う数字と出どころの一覧 |
 | `sw.js` / `manifest.json` / `icon-*.png` | 通信なしで開く仕組み／ホーム画面用の設定とアイコン（自作。金文字「文京区民」。書体は Noto Serif JP・SIL Open Font License 1.1） |
 | `tools/orgel.py` | 区歌オルゴール版の音を計算で作る道具（旋律は著作権消滅を確認済み。伴奏は自作。アプリには未接続） |

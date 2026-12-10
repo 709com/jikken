@@ -11,11 +11,11 @@
 .yy-ring { stroke:#c9a227; }
 .yy-dial { overflow:visible; margin:70px auto 10px; }
 .yy-doki { filter:drop-shadow(0 0 10px rgba(90,170,255,.6)); }
-.yy-glow3 { stroke:#3d8bff; stroke-width:46; stroke-linecap:round; opacity:.13; }
-.yy-glow { stroke:#58b4ff; stroke-width:20; stroke-linecap:round; opacity:.32; }
-.yy-beam { stroke:#a9dcff; stroke-width:8; stroke-linecap:round; opacity:.9; }
-.yy-core { stroke:#fff; stroke-width:2.6; stroke-linecap:round; }
-.yy-run { stroke:#fff; stroke-width:5; stroke-linecap:round; stroke-dasharray:3 50; opacity:.85; animation:yy-run .7s linear infinite; }
+.yy-glow3 { stroke:#2f7bff; stroke-width:30; stroke-linecap:round; opacity:.12; }
+.yy-glow { stroke:#3f9dff; stroke-width:12; stroke-linecap:round; opacity:.32; }
+.yy-beam { stroke:#7cc4ff; stroke-width:5; stroke-linecap:round; opacity:.9; }
+.yy-core { stroke:#fff; stroke-width:1.8; stroke-linecap:round; }
+.yy-run { stroke:#fff; stroke-width:3.4; stroke-linecap:round; stroke-dasharray:3 50; opacity:.85; animation:yy-run .35s linear infinite; }
 .yy-eye { fill:#fff; } .yy-eye2 { fill:#7cc6ff; opacity:.55; animation:yy-pulse 1.6s ease-in-out infinite; }
 .yy-glow, .yy-glow3 { animation:yy-pulse 1.6s ease-in-out infinite; }
 @keyframes yy-run { to { stroke-dashoffset:-53; } }

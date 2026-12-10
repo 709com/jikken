@@ -58,7 +58,7 @@
     st.msg = ''; setKids(root, h('div', { class: 'empty', text: '現在地を調べています…' }));
   }
   function stage() {
-    // 青白い光線：土器の中から、輪を突き抜けて外まで伸びる（幅のちがう線を重ねて、光に見せる）
+    // 青白い光線：土器の口（輪の中心）から、レーザーのように、輪を突き抜けて外まで伸びる（幅のちがう線を重ねて、光に見せる）
     S.beam = svgEl('g', null,
       svgEl('line', { x1: 150, y1: 150, x2: 150, y2: -240, class: 'yy-glow3' }),
       svgEl('line', { x1: 150, y1: 150, x2: 150, y2: -240, class: 'yy-glow' }),
@@ -68,10 +68,10 @@
     S.north = svgEl('g', null, svgEl('text', { x: 150, y: 24, class: 'yy-n', 'text-anchor': 'middle' }, '北'), svgEl('line', { x1: 150, y1: 30, x2: 150, y2: 44, class: 'yy-tick' }));
     var dial = svgEl('svg', { viewBox: '0 0 300 300', class: 'yy-dial', role: 'img', 'aria-label': '土器から伸びる青白い光が、碑の方角を指しています' },
       svgEl('circle', { cx: 150, cy: 150, r: 146, class: 'yy-ring' }), S.north,
-      // 土器の絵（apps/doki.png）。計算で描いた自作の絵で、写真ではありません。作り方は tools/doki.py。
-      svgEl('image', { href: './apps/doki.png', x: 62, y: 62, width: 176, height: 176, class: 'yy-doki' }),
+      // 土器の絵（apps/doki.png）。口が輪の中心に来るように、少し下げて置く。計算で描いた自作の絵で、写真ではありません。作り方は tools/doki.py。
+      svgEl('image', { href: './apps/doki.png', x: 72, y: 133.5, width: 156, height: 156, class: 'yy-doki' }),
       S.beam,
-      svgEl('circle', { cx: 150, cy: 150, r: 20, class: 'yy-eye2' }), svgEl('circle', { cx: 150, cy: 150, r: 7, class: 'yy-eye' }));
+      svgEl('ellipse', { cx: 150, cy: 150, rx: 30, ry: 9, class: 'yy-eye2' }), svgEl('ellipse', { cx: 150, cy: 150, rx: 17, ry: 4.5, class: 'yy-eye' }));
     S.dist = h('b'); S.unit = h('span'); S.dirTxt = h('p', { class: 'yy-dir' }); S.note = h('p', { class: 'small' });
     setKids(root, dial, h('p', { class: 'yy-dist' }, '碑まで ', S.dist, S.unit), S.dirTxt, S.note,
       h('button', { class: 'btn', type: 'button', onclick: function () { stop(); build(); } }, 'おわる'), about());

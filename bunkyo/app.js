@@ -60,7 +60,7 @@
     var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number);
     var y = p[0] - 1947; if (p[1] < 3 || (p[1] === 3 && p[2] < 15)) y--;
     var days = Math.round((Date.UTC(p[0], p[1] - 1, p[2]) - Date.UTC(1947 + y, 2, 15)) / 86400000);
-    return '区制 ' + y + '年' + days + '日';
+    return days === 0 ? '区制ちょうど' + y + '年' : '区制' + y + '年' + days + '日'; // 3月15日は「区制ちょうど80年」のように出す
   }
   function majime(text) { // 「まじめな一言」の札と「声を送る」
     return h('section', { class: 'majime' },

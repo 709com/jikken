@@ -277,10 +277,10 @@
     text('文京区歌　作詞 ' + K.credit.words + '　作曲 ' + K.credit.music, W / 2, 1000, '26px ' + G, 'center', SUB);
     var wareki = new Intl.DateTimeFormat('ja-JP-u-ca-japanese', { timeZone: 'Asia/Tokyo', era: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(t);
     text(wareki, 110, 1100, '36px ' + M, 'left');
-    text('文京区民アプリ　区歌カラオケ窓口', 110, 1156, '36px ' + M, 'left');
+    text('文京区民専用アプリ　区歌カラオケ窓口', 110, 1156, '36px ' + M, 'left');
     c.save(); c.translate(880, 1100); c.rotate(-0.09); c.strokeStyle = SHU; c.lineWidth = 9; c.globalAlpha = 0.9;
     c.strokeRect(-70, -70, 140, 140);
-    text('本', 0, -6, '700 60px ' + M, 'center', SHU); text('家', 0, 54, '700 60px ' + M, 'center', SHU);
+    text('専', 0, -6, '700 60px ' + M, 'center', SHU); text('用', 0, 54, '700 60px ' + M, 'center', SHU);
     c.restore();
     text('この認定書は冗談です。効力はありません。採点は、音の高さをもとにした目安です。', W / 2, 1236, '21px ' + G, 'center', SUB);
     text('制作：ぶんきょう子育て.ネット　／　文京区の公式のものではありません', W / 2, 1270, '21px ' + G, 'center', SUB);

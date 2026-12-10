@@ -1,6 +1,6 @@
-/* このファイルは、二番窓口「文京区パズル」だけの見た目です。色は style.css の決まり（紙・墨・朱）を使います。 */
+/* このファイルは、二番窓口「文京区パズル」だけの見た目です。色は style.css の決まり（黒い地・白い文字・差し色）を使います。 */
 .pz-q { font-size:15px; margin:0; }
-.pz-q b { font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif; font-size:30px; color:var(--shu); }
+.pz-q b { font-size:30px; color:var(--shu); }
 .pz-stat { font-size:13px; color:var(--sub); margin:0 0 6px; font-variant-numeric:tabular-nums; }
 .pz-svg { display:block; width:100%; height:auto; touch-action:none; -webkit-user-select:none; user-select:none; }
 .pz-land { fill:var(--card); }
@@ -10,7 +10,7 @@
 .pz-traytxt { font-size:30px; fill:var(--sub); }
 .pz-ok { stroke:var(--ink); stroke-width:3; stroke-linejoin:round; fill:var(--ink); }
 .pz-ok.c0 { fill-opacity:.07; } .pz-ok.c1 { fill-opacity:.14; } .pz-ok.c2 { fill-opacity:.21; } .pz-ok.c3 { fill-opacity:.28; }
-.pz-name { font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif; font-weight:700; fill:var(--ink); paint-order:stroke; stroke:var(--card); stroke-width:5; stroke-linejoin:round; }
+.pz-name { font-weight:700; fill:var(--ink); paint-order:stroke; stroke:var(--card); stroke-width:5; stroke-linejoin:round; }
 .pz-piece { cursor:grab; }
 .pz-shape { fill:var(--shu); fill-opacity:.85; stroke:var(--ink); stroke-width:4; stroke-linejoin:round; }
 .pz-hit { fill:none; stroke:#000; stroke-opacity:0; stroke-width:110; pointer-events:stroke; }
@@ -34,3 +34,7 @@
 .pz-piece.no .pz-shape { animation:pz-no .3s linear; }
 @keyframes pz-no { 0%,100% { transform:translate(0,0); } 25% { transform:translate(-14px,0); } 75% { transform:translate(14px,0); } }
 @media (prefers-reduced-motion: reduce) { .pz-svg.snap, .pz-svg.fin, .pz-piece.no .pz-shape { animation:none; } }
+.pz-q b { font-weight:400; }
+.pz-land { fill:#17181b; } .pz-edge { stroke:#e9ebee; stroke-width:4; }
+.pz-shape { stroke:#0c0c0d; }
+.pz-name { fill:#fff; stroke:#0c0c0d; font-weight:600; }

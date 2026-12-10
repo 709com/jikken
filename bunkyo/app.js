@@ -134,7 +134,7 @@
   function pageSources() {
     var kids = [bar('数字の出どころ'),
       h('p', { text: 'このアプリの数字は、施設や区・国などの公式の資料で確かめたものだけを使っています。確かめられなかった単位は載せていません。' })];
-    [['area', '広さ', '㎡'], ['height', '高さ', 'm']].forEach(function (k) {
+    [['area', '広さ', '㎡'], ['height', '高さ', 'm'], ['people', '人数', '人']].forEach(function (k) {
       var g = D[k[0]];
       kids.push(h('h2', { text: k[1] + '：文京区の単位' }));
       g.bunkyo.forEach(function (u) { kids.push(srcBlock(u, k[2])); });

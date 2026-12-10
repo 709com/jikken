@@ -32,6 +32,13 @@
       if (r < 1000) return n + 'を' + fmt(Math.round(r)) + u.counter.replace('分', '') + '並べる場所を、まず探しましょう。';
       return n + 'で数えるのは、そろそろやめませんか。';
     }
+    if (kind === 'people') {
+      if (r < 0.01) return n + 'では、どこにいるか見つかりません。';
+      if (r < 0.95) return n + 'は、まだ空席があります。';
+      if (r <= 1.05) return n + 'が、ちょうど満員です。';
+      if (r < 10) return n + 'には、もう入りきれません。';
+      return n + 'で数えるより、数えたほうが早いかもしれません。';
+    }
     if (r < 0.1) return n + 'の足もとにも及びません。';
     if (r < 0.95) return n + 'を、まだ見上げています。';
     if (r <= 1.05) return n + 'と、ほぼ肩を並べました。';
@@ -162,9 +169,8 @@
           g.plain.map(function (u) { return h('option', { value: u.id, selected: u.id === st.unit || null }, u.label); }));
     var kusei = (D.kusei || []).filter(function (k) { return k.kind === st.kind; });
     setKids(root,
-      seg([['area', '広さ'], ['height', '高さ']], 'kind', reset),
-      seg([['fwd', '数字から換算'], ['rev', '何個分から逆算']], 'dir', reset),
-      h('label', { class: 'lbl', for: 'dome-n', text: st.dir === 'rev' ? '文京区の単位で、いくつ分？' : (st.kind === 'area' ? '広さを入れる（自宅の広さでも）' : '高さを入れる（身長でも）') }),
+      seg([['area', '広さ'], ['height', '高さ'], ['people', '人数']], 'kind', reset),
+      h('label', { class: 'lbl', for: 'dome-n', text: st.dir === 'rev' ? '文京区の単位で、いくつ分？' : (st.kind === 'area' ? '広さを入れる（自宅の広さでも）' : st.kind === 'people' ? '人数を入れる（クラスの人数でも）' : '高さを入れる（身長でも）') }),
       h('div', { class: 'row' }, input, select),
       st.dir === 'fwd' && g.familiar.length ? h('div', null,
         h('span', { class: 'lbl', text: '身近なものから選ぶ' }),
@@ -172,6 +178,8 @@
           return h('button', { type: 'button', onclick: function () { st.preset = u; st.text = ''; build(); } }, u.name);
         }))) : null,
       h('div', { id: 'dome-out' }),
+      h('span', { class: 'lbl', text: '換算の向き' }),
+      seg([['fwd', '数字から換算'], ['rev', '何個分から逆算']], 'dir', reset),
       h('h2', { text: '区政モード（試験運用）' }),
       kusei.length
         ? h('div', { class: 'kusei' },
@@ -182,7 +190,7 @@
                 root.querySelector('#dome-out').scrollIntoView({ behavior: 'smooth', block: 'center' });
               } }, h('span', null, k.name, k.note ? h('small', { class: 'small', text: k.note }) : null), h('b', { text: fmt(k.value) + ' ' + k.unit }));
             }))
-        : h('div', { class: 'empty', text: st.kind === 'area' ? '区の数字を確かめているところです。' : '高さの区政モードは、これから用意します。' }));
+        : h('div', { class: 'empty', text: st.kind === 'height' ? '高さの区政モードは、これから用意します。' : '区の数字を確かめているところです。' }));
     draw();
   }
 

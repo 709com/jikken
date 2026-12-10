@@ -1,0 +1,532 @@
+<!doctype html>
+<!-- このファイルは「ビー玉水平器」の本体です。iPhoneを傾けると画面のビー玉が低いほうへ転がり、まん中の円に入ると「水平です」と知らせます。 -->
+<!-- 傾きはその場の表示に使うだけで、保存も送信もしません。iPhoneの中に残すのは「使い方の切替」と「ずれ直しの値」だけです。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ビー玉水平器</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="ビー玉水平器">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1f7a6b">
+<style>
+  :root { --bg:#f2f7f5; --card:#fff; --text:#1b2633; --sub:#5a6675; --accent:#1f7a6b; --accent-soft:#dcefea; --line:#d9e3df; --danger:#c8372d; --ok:#1f9d55; --ok-soft:#dff5e6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#10171a; --card:#1a2428; --text:#e9eef4; --sub:#9aa6b4; --accent:#5cc7b2; --accent-soft:#1c3a36; --line:#2a383b; --danger:#ef6b61; --ok:#4ad07f; --ok-soft:#173a26; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { overflow-x:hidden; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.5; }
+  main { max-width:560px; margin:0 auto; padding:calc(10px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:2px 0 8px; }
+  h1 { font-size:1.25rem; margin:0; }
+  button { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 12px; white-space:nowrap; }
+  #update { display:none; background:var(--accent); color:#fff; border-radius:12px; padding:10px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; }
+  #update button { background:#fff; color:#1f7a6b; border-radius:99px; padding:6px 14px; font-weight:700; }
+
+  /* 切替ボタン（2つ並び） */
+  .seg { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .seg button { background:var(--card); border:2px solid var(--line); border-radius:12px; padding:8px 6px; font-weight:700; line-height:1.25; min-height:52px; }
+  .seg button small { display:block; font-weight:400; font-size:.72rem; color:var(--sub); }
+  .seg button.on { border-color:var(--accent); background:var(--accent-soft); }
+
+  /* 「水平です」の表示 */
+  #status { margin:8px 0 6px; text-align:center; font-weight:800; font-size:1.25rem; border-radius:12px; padding:6px 8px; background:var(--card); border:1px solid var(--line); color:var(--sub); transition:background .2s, color .2s; }
+  #status.ok { background:var(--ok); color:#fff; border-color:var(--ok); }
+
+  /* ビー玉の舞台 */
+  #stage { width:min(100%, calc(100vh - 400px)); width:min(100%, calc(100dvh - 400px)); min-width:210px; aspect-ratio:1; margin:0 auto; position:relative; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  #cv { position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+  .nums { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  .nums.one { grid-template-columns:1fr; }
+  .num { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:6px 8px; text-align:center; }
+  .num .lab { font-size:.78rem; color:var(--sub); display:block; }
+  .num b { font-size:1.7rem; font-variant-numeric:tabular-nums; line-height:1.2; display:block; }
+  .num .dir { font-size:.8rem; color:var(--sub); display:block; min-height:1.3em; }
+
+  .actions { display:flex; gap:8px; margin-top:10px; }
+  .primary { background:var(--accent); color:#fff; border-radius:12px; padding:13px 12px; font-weight:700; flex:1; }
+  @media (prefers-color-scheme: dark) { .primary { color:#06231e; } }
+  .plain { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .note { font-size:.8rem; color:var(--sub); margin:8px 0 0; }
+  #msg { min-height:1.4em; font-size:.85rem; color:var(--accent); font-weight:700; margin:6px 0 0; text-align:center; }
+  footer { text-align:center; font-size:.78rem; color:var(--sub); margin-top:12px; }
+
+  /* はじめの画面・設定の画面 */
+  .sheet { position:fixed; inset:0; background:var(--bg); overflow:auto; display:none; z-index:10; }
+  .sheet.open { display:block; }
+  .sheet .inner { max-width:560px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom)); }
+  .sheet h2 { font-size:1.2rem; margin:4px 0 10px; }
+  .sheet h3 { font-size:.95rem; margin:18px 0 6px; }
+  .big { display:block; width:100%; background:var(--accent); color:#fff; border-radius:16px; padding:18px; font-size:1.3rem; font-weight:800; margin-top:16px; }
+  @media (prefers-color-scheme: dark) { .big { color:#06231e; } }
+  .wide { display:block; width:100%; margin-top:10px; }
+  .hero { font-size:4rem; text-align:center; margin:10px 0 0; }
+  ul.how { padding-left:1.2em; margin:6px 0; }
+  ul.how li { margin-bottom:4px; }
+</style>
+</head>
+<body>
+<main>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <header>
+    <h1>🔮 ビー玉水平器</h1>
+    <button class="iconbtn" id="open-settings">⚙️ 設定</button>
+  </header>
+
+  <div class="seg" id="mode">
+    <button data-m="flat">平置き<small>机の上に置く</small></button>
+    <button data-m="wall">立てて当てる<small>ポスター・額をまっすぐ</small></button>
+  </div>
+
+  <div id="status" data-level="0">はじめるを押してください</div>
+
+  <div id="stage"><canvas id="cv" aria-label="ビー玉が転がる画面"></canvas></div>
+
+  <div class="nums" id="nums">
+    <div class="num"><span class="lab">左右の傾き</span><b id="n-x">0.0°</b><span class="dir" id="d-x"></span></div>
+    <div class="num" id="box-y"><span class="lab">前後の傾き</span><b id="n-y">0.0°</b><span class="dir" id="d-y"></span></div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="zero">今の傾きを0にする</button>
+    <button class="plain" id="zero-clear" style="display:none">ずれ直しを消す</button>
+  </div>
+  <p id="msg" role="status"></p>
+  <p class="note" id="src-note"></p>
+  <div class="actions"><button class="plain" id="src-toggle" style="flex:1"></button></div>
+  <footer>傾きはこの画面の表示に使うだけで、保存も送信もしません。</footer>
+</main>
+
+<!-- はじめの画面 -->
+<div class="sheet open" id="start">
+  <div class="inner">
+    <div class="hero">🔮</div>
+    <h2 style="text-align:center">ビー玉水平器</h2>
+    <p>iPhoneを傾けると、ビー玉が低いほうへコロコロ転がります。まん中の円に入ったら「水平」です。</p>
+    <p class="note">「はじめる」を押すと、iPhoneが「動きと向きを使ってよいか」を聞くことがあります。「許可」を押してください。傾きはこの画面の表示に使うだけで、保存も送信もしません。</p>
+    <button class="big" id="start-btn">はじめる</button>
+    <button class="plain wide" id="start-manual">傾きを使わず、指で動かして遊ぶ</button>
+  </div>
+</div>
+
+<!-- 設定の画面 -->
+<div class="sheet" id="settings">
+  <div class="inner">
+    <header><h2 style="margin:0">設定と使い方</h2><button class="iconbtn" id="close-settings">とじる</button></header>
+    <h3>音</h3>
+    <div class="seg" id="sound">
+      <button data-s="0">音なし</button>
+      <button data-s="1">音あり<small>ふちに当たるとコツン</small></button>
+    </div>
+    <p class="note">iPhoneの横の消音スイッチ（マナーモード）が入っていると、音は鳴りません。</p>
+    <h3>使い方</h3>
+    <ul class="how">
+      <li><b>平置き</b>：机や棚の上にiPhoneを寝かせて置きます。ビー玉がまん中の円に入れば水平です。</li>
+      <li><b>立てて当てる</b>：iPhoneを立てて、ふちをポスターや額の上の辺に当てます。縦向きでも横向きでも使えます。</li>
+      <li><b>今の傾きを0にする</b>：ケースの厚みなどでずれるとき、平らだと分かっている所に置いて押すと、そこを0として測ります。</li>
+      <li>数字の「右が低い」などは、iPhoneのどちら側が下がっているかを表します。</li>
+    </ul>
+    <p class="note">これは遊びと目安のための道具です。iPhoneのセンサーやケースの形で誤差が出るので、正確さが必要な工事などには専用の水平器を使ってください。</p>
+    <footer>ビー玉水平器　版 <span id="ver"></span></footer>
+  </div>
+</div>
+
+<script>
+// ===== 基本 =====
+const APP_VERSION = '1.0.0';
+const $ = (id) => document.getElementById(id);
+const KEY = 'suihei:settings';
+const RAD = 180 / Math.PI;
+
+// 画面のはしが何度にあたるか、ビー玉の大きさ、水平とみなす範囲（すべて「度」で持つ）
+const RANGE = 6;      // 舞台の半径＝6度ぶん
+const BALL = 0.9;     // ビー玉の半径（度に直した大きさ）
+const OK_IN = 0.5;    // まん中から0.5度以内に入ったら「水平」
+const OK_OUT = 0.65;  // 0.65度より外へ出たら「水平」をやめる（ちらつき防止）
+const ZERO_MAX = 20;  // ずれ直しで0にできるのは20度まで
+
+// ===== 保存（切替とずれ直しだけ。iPhoneの中だけ） =====
+const num = (v, lim) => (typeof v === 'number' && isFinite(v) && Math.abs(v) <= lim) ? v : 0;
+let st = { mode: 'flat', sound: false, off: { fx: 0, fy: 0, w: 0 } };
+try {
+  const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (o && typeof o === 'object') {
+    if (o.mode === 'flat' || o.mode === 'wall') st.mode = o.mode;
+    st.sound = o.sound === true;
+    if (o.off && typeof o.off === 'object') st.off = { fx: num(o.off.fx, ZERO_MAX), fy: num(o.off.fy, ZERO_MAX), w: num(o.off.w, ZERO_MAX) };
+  }
+} catch (e) { /* 壊れていたら初期値で始める */ }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+
+// ===== 傾きの読み取り =====
+let src = 'none';                 // 'sensor'（傾き）か 'manual'（指）
+let wantManual = false;           // 自分で「指」を選んだか
+let gotSensor = false;            // 傾きが一度でも届いたか
+let gRaw = { x: 0, y: 0, z: -1 }; // 重力の向き（届いたまま）
+let g = { x: 0, y: 0, z: -1 };    // 重力の向き（なめらかにしたもの）
+const man = { x: 0, y: 0 };       // 指で決めた傾き（度）
+const manOff = { fx: 0, fy: 0, w: 0 }; // 指のときのずれ直し（保存しない）
+let lastWall = 0;
+
+function screenAngle() {
+  if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
+  return typeof window.orientation === 'number' ? window.orientation : 0;
+}
+function onOrientation(e) {
+  if (e.beta == null || e.gamma == null || !isFinite(e.beta) || !isFinite(e.gamma)) return;
+  const b = e.beta / RAD, c = e.gamma / RAD;
+  // 傾きの2つの角度から、iPhoneから見た「下（重力）」の向きを出す
+  let x = Math.cos(b) * Math.sin(c), y = -Math.sin(b);
+  const z = -Math.cos(b) * Math.cos(c);
+  // 画面が横向きに回っているときは、画面の向きに合わせて回す
+  const a = screenAngle() / RAD;
+  if (a) { const x2 = x * Math.cos(a) - y * Math.sin(a), y2 = x * Math.sin(a) + y * Math.cos(a); x = x2; y = y2; }
+  gRaw = { x, y, z };
+  if (!gotSensor) { gotSensor = true; g = { x, y, z }; if (!wantManual && src !== 'none') setSource('sensor'); }
+}
+
+function setSource(s) {
+  src = s;
+  $('src-toggle').style.display = gotSensor ? '' : 'none';
+  $('src-toggle').textContent = s === 'sensor' ? '傾きを使わず、指で動かす' : 'iPhoneの傾きで動かす';
+  if (s === 'sensor') $('src-note').textContent = st.mode === 'flat' ? 'iPhoneを机などに寝かせて置いてください。' : 'iPhoneを立てて、ふちをポスターや額の辺に当ててください。';
+  else $('src-note').textContent = (gotSensor ? '' : 'この端末では傾きを読み取れませんでした。') + '指で画面のビー玉のあたりをなぞると、傾きを変えられます。';
+  showOffset();
+}
+
+async function start(manual) {
+  $('start').classList.remove('open');
+  wantManual = manual;
+  if (st.sound) audioOn();
+  if (!manual) {
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const r = await DeviceOrientationEvent.requestPermission();
+        if (r !== 'granted') { say('傾きの許可がないので、指で動かす方法にしました。'); }
+      }
+    } catch (e) { /* 聞けなかったときは、下の「届かない」扱いになる */ }
+  }
+  window.addEventListener('deviceorientation', onOrientation);
+  setSource(gotSensor && !manual ? 'sensor' : 'manual');
+  if (!manual && !gotSensor) {
+    $('src-note').textContent = '傾きを読み取っています…';
+    setTimeout(() => { if (!gotSensor) setSource('manual'); }, 1500);
+  }
+  keepAwake();
+  running = true; last = 0; requestAnimationFrame(frame);
+}
+
+// 測っている間、画面が暗くならないようにする（使える端末だけ）
+let wake = null;
+function keepAwake() {
+  if (!navigator.wakeLock || document.hidden) return;
+  navigator.wakeLock.request('screen').then((w) => { wake = w; }).catch(() => {});
+}
+
+// ===== いまの傾き（度）を出す =====
+function readTilt() {
+  if (src !== 'sensor') return st.mode === 'flat' ? { x: man.x, y: man.y, hint: '' } : { x: man.x, y: 0, hint: '' };
+  if (st.mode === 'flat') {
+    const x = Math.max(-90, Math.min(90, Math.atan2(g.x, -g.z) * RAD));
+    const y = Math.max(-90, Math.min(90, Math.atan2(-g.y, -g.z) * RAD));
+    return { x, y, hint: -g.z < 0.7 ? '立てて使うときは「立てて当てる」に切り替えてください。' : '' };
+  }
+  if (Math.hypot(g.x, g.y) < 0.4) return { x: lastWall, y: 0, hint: 'iPhoneを立ててください。寝かせて使うときは「平置き」です。' };
+  let r = Math.atan2(g.x, -g.y) * RAD;
+  r -= 90 * Math.round(r / 90); // 縦向きでも横向きでも、近いほうのまっすぐを0にする
+  lastWall = r;
+  return { x: r, y: 0, hint: '' };
+}
+function offs() { return src === 'sensor' ? st.off : manOff; }
+
+// ===== ビー玉の動き =====
+const ball = { x: 0, y: 0, vx: 0, vy: 0, rot: 0 };
+let level = false, tilt = { x: 0, y: 0, hint: '' }, cur = { x: 0, y: 0 };
+const W0 = 9, DAMP = 0.26, BOUNCE = 0.55, LIM = RANGE - BALL;
+
+function step(dt) {
+  const ax = W0 * W0 * (cur.x - ball.x) - 2 * DAMP * W0 * ball.vx;
+  const ay = W0 * W0 * (cur.y - ball.y) - 2 * DAMP * W0 * ball.vy;
+  ball.vx += ax * dt; ball.vy += ay * dt;
+  ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+  if (st.mode === 'flat') {
+    const d = Math.hypot(ball.x, ball.y);
+    if (d > LIM) { // 丸いふちで跳ね返る
+      const nx = ball.x / d, ny = ball.y / d, vn = ball.vx * nx + ball.vy * ny;
+      ball.x = nx * LIM; ball.y = ny * LIM;
+      if (vn > 0) { ball.vx -= (1 + BOUNCE) * vn * nx; ball.vy -= (1 + BOUNCE) * vn * ny; if (vn > 5) knock(vn); }
+    }
+  } else {
+    ball.y = 0; ball.vy = 0;
+    if (Math.abs(ball.x) > LIM) { // 管のはしで跳ね返る
+      const s = Math.sign(ball.x), vn = ball.vx * s;
+      ball.x = s * LIM;
+      if (vn > 0) { ball.vx = -BOUNCE * ball.vx; if (vn > 5) knock(vn); }
+    }
+  }
+  ball.rot += (ball.vx + ball.vy * 0.6) * dt / BALL;
+}
+
+// ===== 数字と「水平です」の表示 =====
+function fmt(v) { const a = Math.abs(v); if (a < 0.05) return '0.0°'; return (v > 0 ? '+' : '−') + a.toFixed(1) + '°'; }
+function dirWord(v, plus, minus) { return Math.abs(v) < 0.05 ? 'ぴったり' : (v > 0 ? plus : minus); }
+let shown = '';
+function showNumbers() {
+  const flat = st.mode === 'flat';
+  const tx = fmt(cur.x), ty = fmt(cur.y);
+  const key = [st.mode, tx, ty, level, tilt.hint, src].join('|');
+  if (key === shown) return;
+  shown = key;
+  $('n-x').textContent = tx;
+  $('d-x').textContent = dirWord(cur.x, flat ? '右が低い' : '右が下がっている', flat ? '左が低い' : '左が下がっている');
+  $('n-y').textContent = ty;
+  $('d-y').textContent = dirWord(cur.y, '手前が低い', '奥が低い');
+  const s = $('status');
+  s.classList.toggle('ok', level);
+  s.dataset.level = level ? '1' : '0';
+  s.textContent = level ? (flat ? '✨ 水平です！' : '✨ まっすぐです！') : (tilt.hint ? '向きを直してください' : '傾いています');
+  if (src === 'sensor' && tilt.hint) $('src-note').textContent = tilt.hint;
+}
+
+// ===== 絵をかく =====
+const cv = $('cv'), ctx = cv.getContext('2d');
+let S = 300, dpr = 1;
+function resize() {
+  const r = $('stage').getBoundingClientRect();
+  S = Math.max(100, r.width); dpr = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
+}
+if (window.ResizeObserver) new ResizeObserver(resize).observe($('stage'));
+window.addEventListener('resize', resize);
+const darkMq = window.matchMedia('(prefers-color-scheme: dark)');
+
+function drawBall(x, y, r) {
+  // かげ
+  ctx.fillStyle = 'rgba(0,0,0,.28)';
+  ctx.beginPath(); ctx.ellipse(x + r * 0.18, y + r * 0.3, r * 1.02, r * 0.95, 0, 0, 7); ctx.fill();
+  // ガラス玉
+  const gr = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+  if (level) { gr.addColorStop(0, '#d9ffe6'); gr.addColorStop(0.45, '#39c977'); gr.addColorStop(1, '#0f6b3a'); }
+  else { gr.addColorStop(0, '#dff3ff'); gr.addColorStop(0.45, '#3d9be0'); gr.addColorStop(1, '#173f8a'); }
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  // 中のもよう（転がると回る）
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r * 0.96, 0, 7); ctx.clip();
+  ctx.translate(x, y); ctx.rotate(ball.rot);
+  ctx.lineCap = 'round'; ctx.lineWidth = r * 0.2;
+  const cols = ['rgba(255,214,79,.85)', 'rgba(255,120,150,.8)', 'rgba(255,255,255,.7)'];
+  for (let i = 0; i < 3; i++) {
+    ctx.rotate(Math.PI * 2 / 3);
+    ctx.strokeStyle = cols[i];
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(r * 0.55, -r * 0.35, r * 0.6, r * 0.45); ctx.stroke();
+  }
+  ctx.restore();
+  // ふちの暗さと、光の当たり
+  const ed = ctx.createRadialGradient(x, y, r * 0.6, x, y, r);
+  ed.addColorStop(0, 'rgba(0,0,0,0)'); ed.addColorStop(1, 'rgba(0,0,30,.35)');
+  ctx.fillStyle = ed; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.beginPath(); ctx.ellipse(x - r * 0.38, y - r * 0.42, r * 0.24, r * 0.15, -0.6, 0, 7); ctx.fill();
+}
+
+function draw() {
+  const dark = darkMq.matches;
+  const okCol = dark ? '#4ad07f' : '#1f9d55', line = dark ? 'rgba(255,255,255,.22)' : 'rgba(20,60,50,.25)';
+  const c = S / 2;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, S, S);
+  if (st.mode === 'flat') {
+    const R = S / 2 - 5, k = R / RANGE;
+    // お皿
+    const bg = ctx.createRadialGradient(c, c, R * 0.1, c, c, R);
+    if (dark) { bg.addColorStop(0, '#2b3b40'); bg.addColorStop(1, '#162226'); } else { bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#cfe3dd'); }
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(c, c, R, 0, 7); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = dark ? '#4b6a66' : '#7fa89e'; ctx.stroke();
+    // 目もり（2度・4度）と十字
+    ctx.lineWidth = 1; ctx.strokeStyle = line;
+    for (const d of [2, 4]) { ctx.beginPath(); ctx.arc(c, c, d * k, 0, 7); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(c - R, c); ctx.lineTo(c + R, c); ctx.moveTo(c, c - R); ctx.lineTo(c, c + R); ctx.stroke();
+    // まん中の円（ここに入れば水平）
+    const rr = (BALL + OK_IN) * k;
+    if (level) { ctx.fillStyle = dark ? 'rgba(74,208,127,.28)' : 'rgba(31,157,85,.2)'; ctx.beginPath(); ctx.arc(c, c, rr + 8, 0, 7); ctx.fill(); }
+    ctx.lineWidth = 3; ctx.strokeStyle = level ? okCol : (dark ? '#8fb7af' : '#4f8177');
+    ctx.beginPath(); ctx.arc(c, c, rr, 0, 7); ctx.stroke();
+    drawBall(c + ball.x * k, c + ball.y * k, BALL * k);
+  } else {
+    const L = S / 2 - 12, k = L / RANGE, r = BALL * k, ty = S * 0.68, h = r + 7;
+    // 本当の水平の線（iPhoneが傾くと、線は水平のまま残る）
+    ctx.save(); ctx.translate(c, S * 0.27); ctx.rotate(-cur.x / RAD);
+    ctx.setLineDash([10, 7]); ctx.lineWidth = 3; ctx.strokeStyle = level ? okCol : (dark ? '#8fb7af' : '#4f8177');
+    ctx.beginPath(); ctx.moveTo(-S, 0); ctx.lineTo(S, 0); ctx.stroke(); ctx.setLineDash([]);
+    ctx.restore();
+    ctx.fillStyle = dark ? '#9aa6b4' : '#5a6675'; ctx.font = '13px -apple-system,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('点線が本当の水平です', c, S * 0.27 + (cur.x > 12 || cur.x < -12 ? S * 0.2 : 30));
+    // 棒の形の管
+    const x0 = c - L - 4, x1 = c + L + 4;
+    ctx.beginPath(); ctx.moveTo(x0 + h, ty - h); ctx.lineTo(x1 - h, ty - h); ctx.arc(x1 - h, ty, h, -Math.PI / 2, Math.PI / 2);
+    ctx.lineTo(x0 + h, ty + h); ctx.arc(x0 + h, ty, h, Math.PI / 2, Math.PI * 1.5); ctx.closePath();
+    const tg = ctx.createLinearGradient(0, ty - h, 0, ty + h);
+    if (dark) { tg.addColorStop(0, '#34484d'); tg.addColorStop(1, '#172327'); } else { tg.addColorStop(0, '#ffffff'); tg.addColorStop(1, '#c6ddd6'); }
+    ctx.fillStyle = tg; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = dark ? '#4b6a66' : '#7fa89e'; ctx.stroke();
+    // まん中のしるし（この間に入ればまっすぐ）
+    const m = (BALL + OK_IN) * k;
+    if (level) { ctx.fillStyle = dark ? 'rgba(74,208,127,.28)' : 'rgba(31,157,85,.2)'; ctx.fillRect(c - m, ty - h, m * 2, h * 2); }
+    ctx.lineWidth = 3; ctx.strokeStyle = level ? okCol : (dark ? '#8fb7af' : '#4f8177');
+    ctx.beginPath(); ctx.moveTo(c - m, ty - h); ctx.lineTo(c - m, ty + h); ctx.moveTo(c + m, ty - h); ctx.lineTo(c + m, ty + h); ctx.stroke();
+    drawBall(c + ball.x * k, ty, r);
+  }
+}
+
+// ===== 毎コマの処理 =====
+let running = false, last = 0;
+function frame(t) {
+  if (!running) return;
+  let dt = last ? (t - last) / 1000 : 0.016; last = t;
+  if (dt > 0.05) dt = 0.05;
+  // センサーの細かいふるえをならす
+  const a = 1 - Math.exp(-dt / 0.07);
+  g.x += (gRaw.x - g.x) * a; g.y += (gRaw.y - g.y) * a; g.z += (gRaw.z - g.z) * a;
+  tilt = readTilt();
+  const o = offs();
+  cur = st.mode === 'flat' ? { x: tilt.x - o.fx, y: tilt.y - o.fy } : { x: tilt.x - o.w, y: 0 };
+  step(dt / 2); step(dt / 2);
+  const d = Math.hypot(ball.x, ball.y), sp = Math.hypot(ball.vx, ball.vy);
+  const was = level;
+  if (tilt.hint) level = false;
+  else if (!level) level = d < OK_IN && sp < 3;
+  else level = d < OK_OUT;
+  if (level && !was) chime();
+  showNumbers();
+  draw();
+  requestAnimationFrame(frame);
+}
+
+// ===== 指でなぞって傾きを変える（センサーの代わり） =====
+let dragging = false;
+function dragTo(e) {
+  const r = $('stage').getBoundingClientRect();
+  const k = (st.mode === 'flat' ? r.width / 2 - 5 : r.width / 2 - 12) / RANGE;
+  const lim = 15;
+  man.x = Math.max(-lim, Math.min(lim, (e.clientX - r.left - r.width / 2) / k)) + manOff[st.mode === 'flat' ? 'fx' : 'w'];
+  man.y = Math.max(-lim, Math.min(lim, (e.clientY - r.top - r.height / 2) / k)) + manOff.fy;
+}
+$('stage').addEventListener('pointerdown', (e) => {
+  if (src !== 'manual') return;
+  dragging = true; try { $('stage').setPointerCapture(e.pointerId); } catch (x) {}
+  dragTo(e); e.preventDefault();
+});
+$('stage').addEventListener('pointermove', (e) => { if (dragging && src === 'manual') dragTo(e); });
+['pointerup', 'pointercancel'].forEach((n) => $('stage').addEventListener(n, () => { dragging = false; }));
+
+// ===== ずれ直し =====
+let msgTimer = 0;
+function say(t) { $('msg').textContent = t; clearTimeout(msgTimer); msgTimer = setTimeout(() => { $('msg').textContent = ''; }, 5000); }
+function showOffset() {
+  const o = offs();
+  const on = st.mode === 'flat' ? (Math.abs(o.fx) >= 0.05 || Math.abs(o.fy) >= 0.05) : Math.abs(o.w) >= 0.05;
+  $('zero-clear').style.display = on ? '' : 'none';
+}
+$('zero').onclick = () => {
+  if (src === 'none') return;
+  const t = readTilt(), o = offs();
+  if (t.hint) { say('この向きでは0にできません。' + t.hint); return; }
+  if (Math.abs(t.x) > ZERO_MAX || Math.abs(t.y) > ZERO_MAX) { say('傾きが大きすぎて0にできません（' + ZERO_MAX + '度まで）。'); return; }
+  if (st.mode === 'flat') { o.fx = t.x; o.fy = t.y; } else { o.w = t.x; }
+  if (src === 'sensor') save();
+  showOffset(); say('今の傾きを0にしました。');
+};
+$('zero-clear').onclick = () => {
+  const o = offs();
+  if (st.mode === 'flat') { o.fx = 0; o.fy = 0; } else { o.w = 0; }
+  if (src === 'sensor') save();
+  showOffset(); say('ずれ直しを消しました。');
+};
+
+// ===== 切替 =====
+function setMode(m) {
+  st.mode = m; save();
+  document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+  $('box-y').style.display = m === 'flat' ? '' : 'none';
+  $('nums').classList.toggle('one', m !== 'flat');
+  ball.vy = 0; if (m !== 'flat') ball.y = 0;
+  level = false; shown = '';
+  if (src !== 'none') setSource(src);
+  if (!running) { resize(); draw(); }
+}
+document.querySelectorAll('#mode button').forEach((b) => { b.onclick = () => setMode(b.dataset.m); });
+$('src-toggle').onclick = () => { wantManual = src === 'sensor'; setSource(wantManual ? 'manual' : 'sensor'); shown = ''; };
+$('start-btn').onclick = () => start(false);
+$('start-manual').onclick = () => start(true);
+$('open-settings').onclick = () => $('settings').classList.add('open');
+$('close-settings').onclick = () => $('settings').classList.remove('open');
+
+// ===== 音（設定で「音あり」にしたときだけ） =====
+let ac = null;
+function audioOn() {
+  try {
+    if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC(); }
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+  } catch (e) { ac = null; }
+}
+function beep(f0, f1, dur, vol, delay) {
+  if (!st.sound || !ac || ac.state !== 'running') return;
+  const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), v = ac.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(v).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+let lastKnock = 0;
+function knock(vn) { const n = performance.now(); if (n - lastKnock < 60) return; lastKnock = n; beep(700, 320, 0.07, Math.min(0.3, vn / 80)); }
+function chime() { beep(880, 880, 0.18, 0.15); beep(1320, 1320, 0.3, 0.15, 0.12); }
+function showSound() { document.querySelectorAll('#sound button').forEach((b) => b.classList.toggle('on', (b.dataset.s === '1') === st.sound)); }
+document.querySelectorAll('#sound button').forEach((b) => { b.onclick = () => {
+  st.sound = b.dataset.s === '1'; save(); showSound();
+  if (st.sound) { audioOn(); setTimeout(chime, 80); }
+}; });
+document.addEventListener('pointerdown', () => { if (st.sound && ac && ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); });
+
+// ===== 画面を離れたら止める・戻ったら再開する =====
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    running = false;
+    if (ac) ac.suspend().catch(() => {});
+    if (wake) { wake.release().catch(() => {}); wake = null; }
+  } else if (src !== 'none') {
+    if (!running) { running = true; last = 0; requestAnimationFrame(frame); }
+    keepAwake();
+  }
+});
+
+// ===== オフライン動作と更新の受け取り（サービスワーカー） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    reloaded = true; location.reload();
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = APP_VERSION;
+showSound();
+setMode(st.mode);
+resize(); draw();
+</script>
+</body>
+</html>

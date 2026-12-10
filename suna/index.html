@@ -1,0 +1,784 @@
+<!doctype html>
+<!-- このファイルは「砂あそび」の本体です。指でなぞると砂・水・火・木・石などの粒が出て、積もる・流れる・燃える様子を楽しめます。じゆうに遊ぶ画面と、12面のミッションがあります。 -->
+<!-- クリアの記録と、じゆうに遊んだ画面は、端末の中（localStorage）だけに保存します。外部へは一切送信しません。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>砂あそび</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="砂あそび">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#b7791f">
+<style>
+  :root { --bg:#fbf6ea; --card:#fff; --text:#2a2318; --sub:#6d6352; --accent:#b7791f; --accent-soft:#f6e7c8; --line:#e6dcc6; --danger:#c8372d; --star:#f2b100; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#16130e; --card:#231e16; --text:#f1eadb; --sub:#a99f8b; --accent:#e0a84a; --accent-soft:#3a2e17; --line:#3a3326; --danger:#ef6b61; --star:#ffc929; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.5; overscroll-behavior:none; }
+  main { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 0 10px; }
+  h1 { font-size:1.4rem; margin:0; }
+  h2 { font-size:1.05rem; margin:18px 0 8px; display:flex; justify-content:space-between; align-items:baseline; }
+  h2 small { font-weight:400; color:var(--sub); font-size:.85rem; }
+  button { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 12px; }
+  #update { display:none; background:var(--accent); color:#fff; border-radius:12px; padding:10px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; }
+  #update button { background:#fff; color:var(--accent); border-radius:99px; padding:6px 14px; font-weight:700; }
+  .big { display:block; width:100%; background:var(--accent); color:#fff; border-radius:16px; padding:16px; font-size:1.25rem; font-weight:700; box-shadow:0 3px 0 rgba(0,0,0,.18); }
+  .big small { display:block; font-size:.8rem; font-weight:400; opacity:.9; }
+  #levels { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .lv { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:8px 4px 6px; text-align:center; min-height:92px; display:flex; flex-direction:column; justify-content:space-between; align-items:center; }
+  .lv .n { font-size:1.3rem; font-weight:800; color:var(--accent); line-height:1.1; }
+  .lv .t { font-size:.72rem; line-height:1.25; word-break:keep-all; overflow-wrap:anywhere; }
+  .lv .s { font-size:.95rem; letter-spacing:1px; color:var(--line); }
+  .lv .s b { color:var(--star); font-weight:400; }
+  .lv.done { border-color:var(--accent); }
+  .note { font-size:.8rem; color:var(--sub); margin:10px 0 0; }
+
+  /* あそぶ画面（全面） */
+  #play { position:fixed; inset:0; background:var(--bg); display:none; flex-direction:column; z-index:10;
+          padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #play.open { display:flex; }
+  .bar { display:flex; align-items:center; gap:6px; padding:6px 8px; }
+  .bar .ttl { flex:1; min-width:0; font-weight:700; font-size:.95rem; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bar button { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 10px; font-size:.85rem; white-space:nowrap; }
+  #goal { font-size:.82rem; padding:0 10px 4px; text-align:center; min-height:1.3em; line-height:1.3; }
+  #stage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; position:relative; }
+  #box { position:relative; border-radius:6px; overflow:hidden; box-shadow:0 0 0 2px var(--line); touch-action:none; }
+  #cv { display:block; width:100%; height:100%; image-rendering:pixelated; image-rendering:crisp-edges; image-rendering:pixelated; }
+  #ov { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  #tools { padding:6px 6px 8px; }
+  .trow { display:flex; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:2px; scrollbar-width:none; }
+  .trow::-webkit-scrollbar { display:none; }
+  .tool { flex:0 0 auto; min-width:58px; background:var(--card); border:2px solid var(--line); border-radius:12px; padding:5px 8px 4px; text-align:center; font-size:.82rem; font-weight:700; line-height:1.2; }
+  .tool i { display:block; width:22px; height:14px; border-radius:4px; margin:0 auto 2px; border:1px solid rgba(0,0,0,.25); }
+  .tool small { display:block; font-weight:400; font-size:.72rem; color:var(--sub); }
+  .tool.on { border-color:var(--accent); background:var(--accent-soft); }
+  .tool.out { opacity:.4; }
+  .mini { flex:0 0 auto; background:var(--card); border:2px solid var(--line); border-radius:12px; padding:6px 10px; font-size:.82rem; }
+  .mini.on { border-color:var(--accent); background:var(--accent-soft); }
+  #go { flex:0 0 auto; background:#2f8fd8; color:#fff; border-radius:12px; padding:6px 12px; font-weight:700; font-size:.9rem; }
+  #go:disabled { opacity:.45; }
+
+  /* 結果 */
+  #result { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.45); padding:20px; }
+  #result.open { display:flex; }
+  #result .panel { background:var(--card); border-radius:20px; padding:20px 18px; width:100%; max-width:340px; text-align:center; }
+  #result h3 { margin:0 0 4px; font-size:1.5rem; }
+  #stars { font-size:3rem; line-height:1.2; color:var(--line); }
+  #stars span { display:inline-block; }
+  #stars span.on { color:var(--star); animation:pop .5s both; }
+  #stars span.on:nth-child(2) { animation-delay:.25s; } #stars span.on:nth-child(3) { animation-delay:.5s; }
+  @keyframes pop { 0% { transform:scale(0) rotate(-90deg); } 70% { transform:scale(1.4); } 100% { transform:scale(1); } }
+  #result p { margin:6px 0; font-size:.9rem; }
+  #result .btns { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+  .primary { background:var(--accent); color:#fff; border-radius:12px; padding:12px 18px; font-weight:700; }
+  .plain { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 16px; }
+  .danger { color:var(--danger); }
+
+  .sheet { position:fixed; inset:0; background:var(--bg); overflow:auto; display:none; z-index:30; }
+  .sheet.open { display:block; }
+  .sheet .inner { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  .sheet h2 { display:block; font-size:1.15rem; margin:4px 0 12px; }
+  .sheet h3 { font-size:1rem; margin:16px 0 6px; }
+  .sheet p, .sheet li { font-size:.9rem; }
+  .sheet ul { padding-left:1.2em; margin:6px 0; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+</style>
+</head>
+<body>
+<main id="home">
+  <header>
+    <h1>砂あそび</h1>
+    <button class="iconbtn" id="info-btn">せつめい</button>
+  </header>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <button class="big" id="free-btn">じゆうに あそぶ<small>すな・みず・ひ・き・いし… なんでも出せるよ</small></button>
+  <h2>ミッション <small id="total"></small></h2>
+  <div id="levels"></div>
+  <p class="note">つかう りょうが すくないほど ★が ふえます。時間は はかりません。ゆっくり かんがえて だいじょうぶ。</p>
+  <p class="note">クリアの記録は、この端末の中だけに保存します。</p>
+</main>
+
+<section id="play">
+  <div class="bar">
+    <button id="back">← もどる</button>
+    <div class="ttl" id="ttl"></div>
+    <button id="retry">やりなおす</button>
+  </div>
+  <div id="goal"></div>
+  <div id="stage"><div id="box"><canvas id="cv" width="100" height="130"></canvas><canvas id="ov"></canvas></div></div>
+  <div id="tools">
+    <div class="trow" id="trow"></div>
+    <div class="trow" id="trow2" style="margin-top:6px"></div>
+  </div>
+</section>
+
+<div id="result"><div class="panel">
+  <h3 id="r-title"></h3>
+  <div id="stars"><span>★</span><span>★</span><span>★</span></div>
+  <p id="r-msg"></p>
+  <div class="btns">
+    <button class="primary" id="r-next">つぎの ミッションへ</button>
+    <button class="plain" id="r-again">もういちど</button>
+    <button class="plain" id="r-list">いちらんに もどる</button>
+  </div>
+</div></div>
+
+<div id="info" class="sheet"><div class="inner">
+  <h2>砂あそびの せつめい</h2>
+  <p>がめんを 指で なぞると、えらんだ ざいりょうの つぶが 出ます。</p>
+  <ul>
+    <li><b>すな</b>：下に おちて、山になる。水には しずむ</li>
+    <li><b>みず</b>：ひくい ほうへ ながれる。火を けす</li>
+    <li><b>いし</b>：うごかない かべ</li>
+    <li><b>き</b>：うごかない。火が つくと もえる</li>
+    <li><b>ひ</b>：上に のぼる。木・草・あぶらに もえうつる</li>
+    <li><b>くさ</b>：水に ふれると ふえる。よく もえる</li>
+    <li><b>あぶら</b>：水に うく。よく もえる</li>
+    <li><b>かやく</b>：火が つくと はじける</li>
+  </ul>
+  <h3>ミッション</h3>
+  <p>つかえる ざいりょうと りょうが きまっています。もくひょうを たっせいすると クリア。つかった りょうが すくないほど ★が ふえます（★1〜3）。じゃぐちが ある面は「ながす」ボタンを おすと 水が 出はじめます。</p>
+  <h3>大人の方へ</h3>
+  <p>クリアの記録と「じゆうに あそぶ」の画面は、この端末の中だけに保存します。外部への送信はありません。カメラ・マイク・位置情報は使いません。</p>
+  <div class="actions">
+    <button class="plain danger" id="reset-btn">クリアの記録を消す</button>
+  </div>
+  <p class="note">版 <span id="ver"></span></p>
+  <div class="actions"><button class="primary" id="info-close">とじる</button></div>
+</div></div>
+
+<script>
+'use strict';
+const APP_VERSION = '1.0.0';
+const $ = (id) => document.getElementById(id);
+
+// ===== 粒の種類 =====
+const W = 100, H = 130, N = W * H;
+const E = 0, STONE = 1, SAND = 2, WATER = 3, WOOD = 4, FIRE = 5, SMOKE = 6, STEAM = 7, OIL = 8, PLANT = 9, BURN = 10, EMBER = 11, FLAG = 12, POWDER = 13, BURNP = 14;
+// 重さ（大きいほど下へ。9は動かないもの）
+const D = [0, 9, 3, 2, 9, 0, 0, 0, 1, 9, 9, 9, 9, 3, 9];
+const TOOLS = {
+  sand:   { el: SAND,   name: 'すな',   color: '#dfbc6e', flow: true },
+  water:  { el: WATER,  name: 'みず',   color: '#3f86e6', flow: true },
+  stone:  { el: STONE,  name: 'いし',   color: '#8a8f98' },
+  wood:   { el: WOOD,   name: 'き',     color: '#8c5a32' },
+  fire:   { el: FIRE,   name: 'ひ',     color: '#ff7a1a' },
+  plant:  { el: PLANT,  name: 'くさ',   color: '#3fae4a' },
+  oil:    { el: OIL,    name: 'あぶら', color: '#6a4c93', flow: true },
+  powder: { el: POWDER, name: 'かやく', color: '#4a4a55', flow: true },
+  erase:  { el: E,      name: 'けす',   color: '#1a2238' },
+};
+
+let g = new Uint8Array(N), life = new Uint8Array(N), mv = new Uint8Array(N);
+let tick = 0, seed = 1;
+// 毎回同じ動きを再現できる乱数（テストで解き方を確かめるため）
+function rnd() { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+
+let mode = 'free';      // 'free'（じゆう）か 'mission'
+let level = null, levelIdx = -1;
+let emitters = [], conds = [], budget = {}, used = {};
+let failed = '', won = false, okTicks = 0, started = false;
+const hist = new Int32Array(16);
+
+function swap(i, j) {
+  const t = g[j], l = life[j];
+  g[j] = g[i]; life[j] = life[i]; g[i] = t; life[i] = l;
+  mv[j] = 1; if (t !== E) mv[i] = 1;
+}
+function fall(i, x, y, d) {
+  if (y >= H - 1) return false;
+  const b = i + W, tb = g[b];
+  if (D[tb] < d && (D[tb] === 0 || rnd() < 0.6)) { swap(i, b); return true; }
+  let dx = rnd() < 0.5 ? -1 : 1;
+  for (let s = 0; s < 2; s++, dx = -dx) {
+    const nx = x + dx; if (nx < 0 || nx >= W) continue;
+    if (D[g[i + dx]] < d && D[g[b + dx]] < d) { swap(i, b + dx); return true; }
+  }
+  return false;
+}
+function flowSide(i, x, y, d) {
+  let dir = rnd() < 0.5 ? -1 : 1;
+  for (let s = 0; s < 2; s++, dir = -dir) {
+    let j = i, nx = x, n = 0;
+    while (n < 3) {
+      const xx = nx + dir; if (xx < 0 || xx >= W) break;
+      if (D[g[j + dir]] !== 0) break;
+      j += dir; nx = xx; n++;
+      if (y < H - 1 && D[g[j + W]] < d) break;
+    }
+    if (n) { swap(i, j); return; }
+  }
+}
+function rise(i, x, y) {
+  const r = rnd(); const dx = r < 0.5 ? 0 : (r < 0.75 ? -1 : 1);
+  const nx = x + dx; if (nx < 0 || nx >= W) return;
+  if (y > 0 && g[i - W + dx] === E) swap(i, i - W + dx);
+  else if (dx && g[i + dx] === E) swap(i, i + dx);
+}
+function explode(j) {
+  const cx = j % W, cy = (j / W) | 0;
+  g[j] = FIRE; life[j] = 15;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const x = cx + dx, y = cy + dy; if (x < 0 || x >= W || y < 0 || y >= H) continue;
+    const k = y * W + x;
+    if (g[k] === E && rnd() < 0.6) { g[k] = FIRE; life[k] = 5 + (rnd() * 10 | 0); }
+  }
+}
+function ignite(j, pw) {
+  const n = g[j];
+  if (n === WOOD) { if (rnd() < pw) { g[j] = BURN; life[j] = 50 + (rnd() * 40 | 0); } }
+  else if (n === PLANT) { if (rnd() < 0.4) { g[j] = BURNP; life[j] = 25 + (rnd() * 10 | 0); } }
+  else if (n === OIL) { if (rnd() < 0.5) { g[j] = FIRE; life[j] = 20 + (rnd() * 20 | 0); } }
+  else if (n === POWDER) explode(j);
+}
+// まわり8マスに火をうつす。となり（上下左右）に水があれば、その場所を返す
+function spread(i, x, y, pw) {
+  let wj = -1;
+  for (let dy = -1; dy <= 1; dy++) {
+    const yy = y + dy; if (yy < 0 || yy >= H) continue;
+    for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const xx = x + dx; if (xx < 0 || xx >= W) continue;
+      const j = yy * W + xx, n = g[j];
+      if (n === E || n === STONE) continue;
+      if (n === WATER) { if (!dx || !dy) wj = j; }
+      else if (n === WOOD || n === PLANT || n === OIL || n === POWDER) ignite(j, pw);
+    }
+  }
+  return wj;
+}
+function waterNear(i, x, y) {
+  if (x > 0 && g[i - 1] === WATER) return i - 1;
+  if (x < W - 1 && g[i + 1] === WATER) return i + 1;
+  if (y > 0 && g[i - W] === WATER) return i - W;
+  if (y < H - 1 && g[i + W] === WATER) return i + W;
+  return -1;
+}
+
+// ===== 1コマ進める =====
+function step() {
+  tick++;
+  mv.fill(0);
+  for (const e of emitters) {
+    if (e.on && e.left > 0) {
+      const i = e.y * W + e.x;
+      if (g[i] === E) { g[i] = e.el; life[i] = 0; e.left--; if (e.left === 0) e.doneTick = tick; }
+    }
+  }
+  for (let y = H - 1; y >= 0; y--) {
+    const ltr = ((tick + y) & 1) === 0;
+    for (let k = 0; k < W; k++) {
+      const x = ltr ? k : W - 1 - k, i = y * W + x, t = g[i];
+      if (t === E || t === STONE || t === WOOD || mv[i]) continue;
+      switch (t) {
+        case SAND: case POWDER: fall(i, x, y, 3); break;
+        case WATER: if (!fall(i, x, y, 2)) flowSide(i, x, y, 2); break;
+        case OIL: if (!fall(i, x, y, 1)) flowSide(i, x, y, 1); break;
+        case SMOKE:
+          if (life[i] <= 1) { g[i] = E; break; }
+          life[i]--; rise(i, x, y); break;
+        case STEAM:
+          if (life[i] <= 1) { g[i] = rnd() < 0.3 ? WATER : E; life[i] = 0; break; }
+          life[i]--; rise(i, x, y); break;
+        case FIRE: {
+          if (life[i] <= 1) { if (rnd() < 0.2) { g[i] = SMOKE; life[i] = 30 + (rnd() * 30 | 0); } else g[i] = E; break; }
+          life[i]--;
+          const wj = spread(i, x, y, 0.10);
+          if (wj >= 0) { g[i] = STEAM; life[i] = 40 + (rnd() * 40 | 0); break; }
+          if (rnd() < 0.6) rise(i, x, y);
+          break;
+        }
+        case BURN: case BURNP: {
+          if (life[i] <= 1) { if (rnd() < 0.1) { g[i] = SMOKE; life[i] = 40; } else g[i] = E; break; }
+          life[i]--;
+          const wj = spread(i, x, y, 0.08);
+          if (wj >= 0) { g[wj] = STEAM; life[wj] = 40 + (rnd() * 40 | 0); g[i] = t === BURN ? WOOD : PLANT; break; }
+          if (y > 0 && g[i - W] === E && rnd() < 0.25) { g[i - W] = FIRE; life[i - W] = 8 + (rnd() * 8 | 0); mv[i - W] = 1; }
+          break;
+        }
+        case EMBER: {
+          const wj = waterNear(i, x, y);
+          if (wj >= 0) { g[wj] = STEAM; life[wj] = 40 + (rnd() * 40 | 0); g[i] = E; break; }
+          if (y > 0 && g[i - W] === E && rnd() < 0.15) { g[i - W] = FIRE; life[i - W] = 10 + (rnd() * 10 | 0); mv[i - W] = 1; }
+          break;
+        }
+        case PLANT: {
+          const wj = waterNear(i, x, y);
+          if (wj >= 0 && rnd() < 0.05) { g[wj] = PLANT; life[wj] = 0; mv[wj] = 1; }
+          break;
+        }
+        case FLAG: {
+          const a = x > 0 ? g[i - 1] : 0, b = x < W - 1 ? g[i + 1] : 0, c = y > 0 ? g[i - W] : 0;
+          if (a === WATER || b === WATER || c === WATER) failed = 'wet';
+          else if (a === FIRE || b === FIRE || c === FIRE || a === BURN || b === BURN) failed = 'burn';
+          break;
+        }
+      }
+    }
+  }
+  if (mode === 'mission') check();
+}
+
+// ===== クリアの判定 =====
+function countIn(c) {
+  let n = 0;
+  for (let y = c.y0; y <= c.y1; y++) for (let x = c.x0, i = y * W + x; x <= c.x1; x++, i++) if (g[i] === c.el) n++;
+  return n;
+}
+function check() {
+  if (won || failed) return;
+  hist.fill(0);
+  for (let i = 0; i < N; i++) hist[g[i]]++;
+  let ok = true;
+  for (const c of conds) {
+    if (c.t === 'fill') { c.now = countIn(c); if (c.now < c.need) ok = false; }
+    else if (c.t === 'none') { let n = 0; for (const e of c.els) n += hist[e]; c.now = n; if (n > 0) ok = false; }
+    else if (c.t === 'count') { c.now = hist[c.el]; if (c.now < c.need) ok = false; }
+    else if (c.t === 'drained') {
+      let done = emitters.length > 0, last = 0;
+      for (const e of emitters) { if (e.left > 0) done = false; else last = Math.max(last, e.doneTick); }
+      if (!done || tick - last < 240) ok = false;
+    }
+  }
+  okTicks = ok ? okTicks + 1 : 0;
+  if (okTicks >= 45) won = true;
+}
+function totalUsed() { let n = 0; for (const k in used) n += used[k]; return n; }
+function starsNow() { const u = totalUsed(); return u <= level.stars[0] ? 3 : (u <= level.stars[1] ? 2 : 1); }
+
+// ===== 面を作る道具 =====
+function rect(x0, y0, x1, y1, t, lf) {
+  for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) { g[y * W + x] = t; life[y * W + x] = lf || 0; }
+}
+function eachLine(x0, y0, x1, y1, fn) {
+  let dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx - dy;
+  for (;;) { fn(x0, y0); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 > -dy) { err -= dy; x0 += sx; } if (e2 < dx) { err += dx; y0 += sy; } }
+}
+function line(x0, y0, x1, y1, t, th) { eachLine(x0, y0, x1, y1, (x, y) => rect(x, y, x, y + (th || 2) - 1, t)); }
+function disc(cx, cy, r, t) { for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r + r && x >= 0 && x < W && y >= 0 && y < H) g[y * W + x] = t; }
+// コップ：左上(x,y)・外がわの幅w・高さh。中の広さを返す
+function cup(x, y, w, h) {
+  rect(x, y, x + 1, y + h - 1, STONE); rect(x + w - 2, y, x + w - 1, y + h - 1, STONE); rect(x, y + h - 2, x + w - 1, y + h - 1, STONE);
+  return { x0: x + 2, y0: y, x1: x + w - 3, y1: y + h - 3 };
+}
+function floor() { rect(0, 127, 99, 129, STONE); }
+function tap(x, y, el, total) { rect(x - 2, y - 4, x + 2, y - 1, STONE); return { x, y, el, left: total, total, on: false, doneTick: 0 }; }
+function fill(r, el, need) { return { t: 'fill', x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, el, need, now: 0 }; }
+
+// ===== ミッション12面 =====
+const LEVELS = [
+  { id: 'm1', name: 'コップに水を', goal: 'コップの 点線の中に 水を ためよう', tools: { water: 320 }, stars: [245, 285],
+    build() { floor(); const c = cup(34, 92, 32, 35); return { conds: [fill(c, WATER, 220)] }; } },
+  { id: 'm2', name: 'ふたつのコップ', goal: 'ふたつの コップに 水を ためよう。山の てっぺんに ながすと…？', tools: { water: 340 }, stars: [290, 315],
+    build() { floor(); const a = cup(6, 95, 30, 32), b = cup(64, 95, 30, 32);
+      line(50, 52, 24, 78, STONE); line(50, 52, 76, 78, STONE);
+      return { conds: [fill(a, WATER, 130), fill(b, WATER, 130)] }; } },
+  { id: 'm3', name: '木をもやそう', goal: '木を ぜんぶ もやそう。火は すこしだけ', tools: { fire: 6 }, stars: [3, 4],
+    build() { floor(); rect(47, 98, 52, 126, WOOD); disc(50, 84, 13, WOOD); rect(8, 119, 28, 126, WOOD);
+      rect(72, 100, 99, 102, STONE); rect(78, 86, 94, 99, WOOD); rect(76, 82, 96, 85, WOOD);
+      return { conds: [{ t: 'none', els: [WOOD, BURN], now: 0 }] }; } },
+  { id: 'm4', name: 'はたをまもれ', goal: 'すなで 水を せきとめて、はたを ぬらさないで！ じゅんびが できたら「ながす」', tools: { sand: 260 }, stars: [110, 180],
+    build() { floor(); line(0, 40, 60, 70, STONE);
+      rect(90, 110, 90, 126, FLAG, 1); rect(91, 110, 97, 115, FLAG);
+      return { emitters: [tap(12, 12, WATER, 380)], conds: [{ t: 'drained' }] }; } },
+  { id: 'm5', name: '砂のすべり台', goal: 'すなを コップまで すべらせよう。どこに おとす？', tools: { sand: 140 }, stars: [118, 130],
+    build() { floor(); rect(52, 78, 99, 80, STONE); line(12, 48, 69, 105, STONE); rect(36, 70, 41, 82, E);
+      const c = cup(68, 106, 30, 21); return { conds: [fill(c, SAND, 100)] }; } },
+  { id: 'm6', name: 'たき火をけそう', goal: '3つの たき火を 水で けそう。やねの下は どうする？', tools: { water: 200 }, stars: [120, 160],
+    build() { floor(); rect(62, 104, 99, 106, STONE); rect(40, 112, 41, 126, STONE); rect(80, 125, 83, 126, EMBER);
+      rect(6, 70, 26, 72, STONE); rect(14, 68, 17, 69, EMBER);
+      cup(70, 58, 24, 22); rect(80, 76, 83, 77, EMBER);
+      return { conds: [{ t: 'none', els: [EMBER], now: 0 }] }; } },
+  { id: 'm7', name: '草をそだてよう', goal: 'くさを うえて 水を あげよう。くさを いっぱいに！', tools: { plant: 8, water: 170 }, stars: [130, 150],
+    build() { floor(); cup(20, 100, 60, 27); rect(22, 119, 77, 124, SAND);
+      return { conds: [{ t: 'count', el: PLANT, need: 110, now: 0 }] }; } },
+  { id: 'm8', name: 'とびらをもやせ', goal: '木の とびらを もやして、すなを コップへ おとそう', tools: { fire: 3 }, stars: [1, 2],
+    build() { floor(); rect(20, 30, 21, 60, STONE); rect(78, 30, 79, 60, STONE); rect(49, 30, 50, 62, STONE);
+      rect(22, 58, 48, 60, WOOD); rect(51, 58, 77, 60, WOOD); rect(22, 44, 48, 57, SAND); rect(51, 44, 77, 57, SAND);
+      const c = cup(50, 95, 32, 32); return { conds: [fill(c, SAND, 250)] }; } },
+  { id: 'm9', name: '石の水路', goal: 'いしで 水の 道を つくって、コップに ためよう。できたら「ながす」', tools: { stone: 240 }, stars: [185, 215],
+    build() { floor(); const c = cup(66, 98, 30, 29);
+      return { emitters: [tap(20, 12, WATER, 320)], conds: [fill(c, WATER, 170)] }; } },
+  { id: 'm10', name: 'あなをうめよう', goal: '水が あなに おちてしまう…。すなで あなを うめて コップへ！', tools: { sand: 330 }, stars: [180, 245],
+    build() { rect(0, 90, 39, 129, STONE); rect(40, 110, 55, 129, STONE); rect(56, 90, 70, 129, STONE); rect(71, 127, 99, 129, STONE);
+      rect(22, 68, 23, 89, STONE); const c = cup(71, 96, 28, 31);
+      return { emitters: [tap(31, 40, WATER, 420)], conds: [fill(c, WATER, 200)] }; } },
+  { id: 'm11', name: '草のどうかせん', goal: '火は 1回だけ。くさで 木を つないで、ぜんぶ もやそう', tools: { plant: 110, fire: 1 }, stars: [76, 92],
+    build() { floor(); rect(8, 110, 24, 126, WOOD); rect(42, 60, 58, 72, WOOD); rect(42, 73, 58, 75, STONE);
+      rect(76, 100, 92, 112, WOOD); rect(74, 113, 94, 115, STONE);
+      return { conds: [{ t: 'none', els: [WOOD, BURN, BURNP], now: 0 }] }; } },
+  { id: 'm12', name: 'さいごの挑戦', goal: 'ふたを もやし、いしで 道を つくって、コップに 水を。はたは ぬらさない！', tools: { fire: 2, stone: 110, water: 250 }, stars: [270, 300],
+    build() { floor(); const c = cup(40, 96, 30, 31); rect(40, 93, 69, 95, WOOD); rect(30, 60, 80, 62, STONE);
+      rect(12, 112, 12, 126, FLAG, 1); rect(13, 112, 19, 117, FLAG);
+      return { conds: [fill(c, WATER, 170)] }; } },
+];
+
+function clearGrid() { g.fill(0); life.fill(0); tick = 0; }
+function startLevel(idx, sd) {
+  mode = 'mission'; levelIdx = idx; level = LEVELS[idx];
+  clearGrid(); seed = sd === undefined ? 1000 + idx * 77 : sd;
+  const r = level.build();
+  emitters = r.emitters || []; conds = r.conds;
+  budget = Object.assign({}, level.tools); used = {};
+  for (const k in budget) used[k] = 0;
+  failed = ''; won = false; okTicks = 0; started = false; shown = false;
+  tool = Object.keys(budget)[0];
+}
+function startEmit() { started = true; for (const e of emitters) e.on = true; }
+
+// ===== 粒を置く =====
+let tool = 'sand', brushR = 3;
+const cand = new Int32Array(200);
+function paint(tl, cx, cy) {
+  const m = mode === 'mission';
+  if (m && (won || failed || !(budget[tl] > 0))) return 0;
+  const T = TOOLS[tl]; if (!T) return 0;
+  let placed = 0;
+  const inb = (x, y) => x >= 0 && x < W && y >= 0 && y < H;
+  if (tl === 'fire') {
+    const r = m ? 1 : brushR;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy > r * r + r) continue;
+      const x = cx + dx, y = cy + dy; if (!inb(x, y)) continue;
+      const i = y * W + x, n = g[i];
+      if (n === WOOD) { g[i] = BURN; life[i] = 50 + (rnd() * 40 | 0); placed++; }
+      else if (n === PLANT) { g[i] = BURNP; life[i] = 25 + (rnd() * 10 | 0); placed++; }
+      else if (n === OIL) { g[i] = FIRE; life[i] = 30; placed++; }
+      else if (n === POWDER) { explode(i); placed++; }
+      else if (n === E && ((!dx && !dy) || (!m && rnd() < 0.5))) { g[i] = FIRE; life[i] = 25 + (rnd() * 20 | 0); placed++; }
+    }
+    if (m) { if (placed) { budget.fire--; used.fire++; } return placed ? 1 : 0; }
+    return placed;
+  }
+  if (T.flow) {
+    const r = m ? 2 : brushR; let nc = 0;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy > r * r + r) continue;
+      const x = cx + dx, y = cy + dy; if (!inb(x, y)) continue;
+      if (D[g[y * W + x]] === 0 && nc < 200) cand[nc++] = y * W + x;
+    }
+    if (m) {
+      for (let k = 0; k < 2 && nc > 0 && budget[tl] > 0; k++) {
+        const p = rnd() * nc | 0; const i = cand[p]; cand[p] = cand[--nc];
+        g[i] = T.el; life[i] = 0; budget[tl]--; used[tl]++; placed++;
+      }
+    } else {
+      for (let k = 0; k < nc; k++) if (rnd() < 0.3) { g[cand[k]] = T.el; life[cand[k]] = 0; placed++; }
+    }
+    return placed;
+  }
+  // 動かないもの（石・木・草）と、けしゴム
+  if (m) {
+    const sz = tl === 'plant' ? 1 : 2;
+    for (let dy = 0; dy < sz; dy++) for (let dx = 0; dx < sz; dx++) {
+      const x = cx + dx, y = cy + dy; if (!inb(x, y) || budget[tl] <= 0) continue;
+      const i = y * W + x;
+      if (D[g[i]] === 0) { g[i] = T.el; life[i] = 0; budget[tl]--; used[tl]++; placed++; }
+    }
+    return placed;
+  }
+  const r = brushR;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (dx * dx + dy * dy > r * r + r) continue;
+    const x = cx + dx, y = cy + dy; if (!inb(x, y)) continue;
+    const i = y * W + x;
+    if (tl === 'erase') { g[i] = E; life[i] = 0; placed++; }
+    else if (tl === 'plant') { if (g[i] === E && rnd() < 0.5) { g[i] = PLANT; placed++; } }
+    else if (D[g[i]] < 9) { g[i] = T.el; life[i] = 0; placed++; }
+  }
+  return placed;
+}
+function paintLine(tl, x0, y0, x1, y1) { eachLine(x0, y0, x1, y1, (x, y) => paint(tl, x, y)); }
+
+// ===== 画面に描く =====
+const cv = $('cv'), ctx = cv.getContext('2d'), ov = $('ov'), octx = ov.getContext('2d');
+const img = ctx.createImageData(W, H), px = new Uint32Array(img.data.buffer);
+const nz = new Uint8Array(N); for (let i = 0; i < N; i++) nz[i] = (Math.imul(i + 7, 2654435761) >>> 24);
+const bgRow = new Uint32Array(H);
+const rgb = (r, gg, b) => (255 << 24) | (b << 16) | (gg << 8) | r;
+for (let y = 0; y < H; y++) { const k = y / H; bgRow[y] = rgb(14 + 14 * k | 0, 22 + 16 * k | 0, 42 + 22 * k | 0); }
+let frame = 0;
+function render() {
+  frame++;
+  for (let y = 0, i = 0; y < H; y++) {
+    const bg = bgRow[y];
+    for (let x = 0; x < W; x++, i++) {
+      const t = g[i]; if (t === E) { px[i] = bg; continue; }
+      const n = nz[i]; let c;
+      switch (t) {
+        case STONE: { const v = 118 + (n >> 3); c = rgb(v, v + 4, v + 12); break; }
+        case SAND: { const v = n >> 3; c = rgb(206 + v, 172 + v, 96 + v); break; }
+        case WATER: { const v = ((n + frame * 3) & 63) >> 2; c = rgb(40 + v, 112 + v, 222 + v); break; }
+        case WOOD: { const v = ((x * 3 + (n >> 6)) % 5) * 6; c = rgb(126 + v, 80 + v, 44 + (v >> 1)); break; }
+        case FIRE: { const r = Math.random(); c = r < 0.33 ? rgb(255, 232, 90) : (r < 0.7 ? rgb(255, 150, 30) : rgb(240, 70, 20)); break; }
+        case BURN: case BURNP: { const r = Math.random(); c = r < 0.5 ? rgb(255, 120, 20) : rgb(200, 50, 10); break; }
+        case EMBER: { c = ((n + frame) & 15) < 8 ? rgb(255, 90, 20) : rgb(210, 40, 10); break; }
+        case SMOKE: { const v = 60 + (life[i] >> 1); c = rgb(v, v, v + 8); break; }
+        case STEAM: { const v = 150 + (life[i] >> 1); c = rgb(v, v + 10, Math.min(255, v + 30)); break; }
+        case OIL: { const v = n >> 4; c = rgb(96 + v, 66 + v, 138 + v); break; }
+        case PLANT: { c = n < 14 ? rgb(255, 140, 190) : rgb(40 + (n >> 3), 150 + (n >> 2), 60 + (n >> 4)); break; }
+        case FLAG: { c = life[i] === 1 ? rgb(236, 236, 236) : rgb(232, 58 + (n >> 4), 64); break; }
+        case POWDER: { const v = n >> 3; c = n > 235 ? rgb(190, 90, 60) : rgb(62 + v, 62 + v, 74 + v); break; }
+        default: c = bg;
+      }
+      px[i] = c;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  drawOverlay();
+}
+let cell = 3, dpr = 1;
+function layout() {
+  const st = $('stage'); const w = st.clientWidth - 8, h = st.clientHeight - 6;
+  if (w <= 0 || h <= 0) return;
+  cell = Math.min(w / W, h / H);
+  const bw = Math.floor(W * cell), bh = Math.floor(H * cell);
+  $('box').style.width = bw + 'px'; $('box').style.height = bh + 'px';
+  dpr = Math.min(3, window.devicePixelRatio || 1);
+  ov.width = Math.round(bw * dpr); ov.height = Math.round(bh * dpr);
+  cell = bw / W;
+}
+function drawOverlay() {
+  octx.setTransform(dpr * cell, 0, 0, dpr * cell, 0, 0);
+  octx.clearRect(0, 0, W, H);
+  if (mode !== 'mission') return;
+  octx.font = '700 4.2px -apple-system, "Hiragino Sans", sans-serif'; octx.textAlign = 'center';
+  for (const c of conds) {
+    if (c.t !== 'fill') continue;
+    const ok = c.now >= c.need;
+    octx.strokeStyle = ok ? '#7dff9a' : '#ffffff'; octx.lineWidth = 0.5; octx.setLineDash([1.5, 1.5]);
+    octx.strokeRect(c.x0 + 0.25, c.y0 + 0.25, c.x1 - c.x0 + 0.5, c.y1 - c.y0 + 0.5); octx.setLineDash([]);
+    const txt = Math.min(c.now, c.need) + ' / ' + c.need;
+    octx.lineWidth = 1.2; octx.strokeStyle = 'rgba(0,0,0,.7)'; octx.strokeText(txt, (c.x0 + c.x1 + 1) / 2, c.y0 - 2);
+    octx.fillStyle = ok ? '#7dff9a' : '#fff'; octx.fillText(txt, (c.x0 + c.x1 + 1) / 2, c.y0 - 2);
+  }
+  for (const e of emitters) {
+    octx.fillStyle = '#cfd6e2'; octx.fillRect(e.x - 3, e.y - 6, 7, 2);
+    const txt = 'じゃぐち のこり ' + e.left;
+    octx.textAlign = e.x < 50 ? 'left' : 'right';
+    octx.lineWidth = 1.2; octx.strokeStyle = 'rgba(0,0,0,.7)'; octx.strokeText(txt, e.x + (e.x < 50 ? 5 : -5), e.y - 2);
+    octx.fillStyle = '#9fd0ff'; octx.fillText(txt, e.x + (e.x < 50 ? 5 : -5), e.y - 2);
+    octx.textAlign = 'center';
+  }
+}
+
+// ===== 道具のボタン =====
+function buildTools() {
+  const row = $('trow'), row2 = $('trow2'); row.innerHTML = ''; row2.innerHTML = '';
+  const names = mode === 'mission' ? Object.keys(level.tools) : Object.keys(TOOLS);
+  for (const k of names) {
+    const b = document.createElement('button'); b.className = 'tool'; b.dataset.k = k;
+    b.innerHTML = '<i style="background:' + TOOLS[k].color + '"></i>' + TOOLS[k].name + (mode === 'mission' ? '<small></small>' : '');
+    b.onclick = () => { tool = k; refreshTools(); };
+    row.appendChild(b);
+  }
+  if (mode === 'mission') {
+    if (emitters.length) {
+      const b = document.createElement('button'); b.id = 'go'; b.textContent = '▶ ながす';
+      b.onclick = () => { startEmit(); refreshTools(); };
+      row.appendChild(b);
+    }
+    row2.style.display = 'none';
+  } else {
+    row2.style.display = 'flex';
+    [['小', 1], ['中', 3], ['大', 6]].forEach(([n, r]) => {
+      const b = document.createElement('button'); b.className = 'mini sz'; b.dataset.r = r; b.textContent = 'ふで ' + n;
+      b.onclick = () => { brushR = r; refreshTools(); };
+      row2.appendChild(b);
+    });
+    const c = document.createElement('button'); c.className = 'mini danger'; c.id = 'wipe'; c.textContent = 'ぜんぶ けす';
+    c.onclick = () => { if (confirm('かいたものを ぜんぶ けしますか？')) { clearGrid(); saveFree(); } };
+    row2.appendChild(c);
+  }
+  refreshTools();
+}
+let lastSig = '';
+function refreshTools() {
+  for (const b of $('trow').querySelectorAll('.tool')) {
+    const k = b.dataset.k;
+    b.classList.toggle('on', k === tool);
+    if (mode === 'mission') {
+      b.querySelector('small').textContent = 'のこり ' + budget[k];
+      b.classList.toggle('out', budget[k] <= 0);
+    }
+  }
+  for (const b of $('trow2').querySelectorAll('.sz')) b.classList.toggle('on', +b.dataset.r === brushR);
+  const go = $('go'); if (go) { go.disabled = started; go.textContent = started ? 'ながれ中' : '▶ ながす'; }
+}
+
+// ===== 指の操作（何本でも同時に） =====
+const ptrs = new Map();
+function cellOf(ev) { const r = cv.getBoundingClientRect(); return [Math.floor((ev.clientX - r.left) / r.width * W), Math.floor((ev.clientY - r.top) / r.height * H)]; }
+const box = $('box');
+box.addEventListener('pointerdown', (ev) => {
+  ev.preventDefault(); try { box.setPointerCapture(ev.pointerId); } catch (e) {}
+  const [x, y] = cellOf(ev); ptrs.set(ev.pointerId, { x, y });
+  paint(tool, x, y);
+});
+box.addEventListener('pointermove', (ev) => {
+  const p = ptrs.get(ev.pointerId); if (!p) return;
+  const [x, y] = cellOf(ev);
+  if (x === p.x && y === p.y) return;
+  // 火はミッションでは「おした回数」で数えるので、なぞっても増やさない
+  if (!(mode === 'mission' && (tool === 'fire' || TOOLS[tool].flow))) paintLine(tool, p.x, p.y, x, y);
+  p.x = x; p.y = y;
+});
+const up = (ev) => { ptrs.delete(ev.pointerId); if (mode === 'free') saveFree(); };
+box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+box.addEventListener('contextmenu', (ev) => ev.preventDefault());
+
+// ===== 動かしつづける =====
+let running = false, lastT = 0, acc = 0, shown = false;
+function loop(t) {
+  if (!running) return;
+  requestAnimationFrame(loop);
+  let dt = t - lastT; lastT = t; if (dt > 100) dt = 100;
+  acc += dt; let n = 0;
+  while (acc >= 16.6 && n < 3) {
+    acc -= 16.6; n++;
+    if (mode === 'free' || TOOLS[tool].flow) for (const p of ptrs.values()) paint(tool, p.x, p.y);
+    step();
+  }
+  if (acc > 50) acc = 0;
+  render();
+  if (mode === 'mission') {
+    const sig = JSON.stringify(budget) + started;
+    if (sig !== lastSig) { lastSig = sig; refreshTools(); }
+    if ((won || failed) && !shown) { shown = true; setTimeout(showResult, won ? 500 : 300); }
+  }
+}
+function run() { if (running) return; running = true; lastT = performance.now(); acc = 0; requestAnimationFrame(loop); }
+function stop() { running = false; ptrs.clear(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); if (mode === 'free' && $('play').classList.contains('open')) saveFree(); } else if ($('play').classList.contains('open') && !$('result').classList.contains('open')) run(); });
+window.addEventListener('resize', () => { if ($('play').classList.contains('open')) layout(); });
+
+// ===== 保存（端末の中だけ） =====
+const K_CLEAR = 'suna:clear', K_FREE = 'suna:free';
+function loadClear() {
+  const out = {};
+  try {
+    const o = JSON.parse(localStorage.getItem(K_CLEAR) || '{}');
+    if (o && typeof o === 'object') for (const L of LEVELS) { const v = Math.floor(Number(o[L.id])); if (v >= 1 && v <= 3) out[L.id] = v; }
+  } catch (e) {}
+  return out;
+}
+let clear = loadClear();
+function saveClear() { try { localStorage.setItem(K_CLEAR, JSON.stringify(clear)); } catch (e) {} }
+function saveFree() {
+  try { let s = ''; for (let i = 0; i < N; i++) s += String.fromCharCode(48 + g[i]); localStorage.setItem(K_FREE, s); } catch (e) {}
+}
+function loadFree() {
+  clearGrid();
+  try {
+    const s = localStorage.getItem(K_FREE);
+    if (s && s.length === N) for (let i = 0; i < N; i++) {
+      let t = s.charCodeAt(i) - 48;
+      if (!(t >= 0 && t <= 14) || t === FLAG || t === EMBER) t = E;
+      if (t === FIRE || t === SMOKE || t === STEAM) t = E;
+      if (t === BURN) t = WOOD; if (t === BURNP) t = PLANT;
+      g[i] = t;
+    }
+  } catch (e) {}
+}
+
+// ===== 画面の切りかえ =====
+function renderHome() {
+  const box = $('levels'); box.innerHTML = ''; let sum = 0;
+  LEVELS.forEach((L, i) => {
+    const s = clear[L.id] || 0; sum += s;
+    const b = document.createElement('button'); b.className = 'lv' + (s ? ' done' : '');
+    b.innerHTML = '<span class="n">' + (i + 1) + '</span><span class="t">' + L.name + '</span><span class="s"><b>' + '★'.repeat(s) + '</b>' + '★'.repeat(3 - s) + '</span>';
+    b.onclick = () => openMission(i);
+    box.appendChild(b);
+  });
+  $('total').textContent = '★ ' + sum + ' / ' + LEVELS.length * 3;
+}
+function openPlay() { $('play').classList.add('open'); $('result').classList.remove('open'); layout(); buildTools(); lastSig = ''; render(); run(); }
+function openMission(i) {
+  startLevel(i);
+  $('ttl').textContent = (i + 1) + '　' + level.name; $('goal').textContent = level.goal; $('retry').style.display = '';
+  openPlay();
+}
+function openFree() {
+  mode = 'free'; level = null; emitters = []; conds = []; failed = ''; won = false; seed = (Date.now() & 0xffffff) | 1;
+  loadFree(); if (!TOOLS[tool]) tool = 'sand'; tool = 'sand';
+  $('ttl').textContent = 'じゆうに あそぶ'; $('goal').textContent = 'ざいりょうを えらんで、指で なぞってね'; $('retry').style.display = 'none';
+  openPlay();
+}
+function closePlay() { if (mode === 'free') saveFree(); stop(); $('play').classList.remove('open'); $('result').classList.remove('open'); renderHome(); }
+function showResult() {
+  if (!$('play').classList.contains('open') || mode !== 'mission') return;
+  stop();
+  const sp = $('stars').children;
+  if (won) {
+    const s = starsNow();
+    if (!(clear[level.id] >= s)) { clear[level.id] = s; saveClear(); }
+    $('r-title').textContent = 'クリア！';
+    for (let i = 0; i < 3; i++) sp[i].className = i < s ? 'on' : '';
+    $('stars').style.display = '';
+    $('r-msg').textContent = 'つかった りょう：' + totalUsed() + (s < 3 ? '（' + level.stars[s === 2 ? 0 : 1] + ' いかで ★' + (s + 1) + '）' : '　さいこう！');
+    $('r-next').style.display = levelIdx < LEVELS.length - 1 ? '' : 'none';
+  } else {
+    $('r-title').textContent = 'ざんねん…';
+    $('stars').style.display = 'none';
+    $('r-msg').textContent = failed === 'wet' ? 'はたが ぬれてしまった！ もういちど やってみよう' : 'はたが もえてしまった！ もういちど やってみよう';
+    $('r-next').style.display = 'none';
+  }
+  $('result').classList.add('open');
+}
+$('free-btn').onclick = openFree;
+$('back').onclick = closePlay;
+$('retry').onclick = () => openMission(levelIdx);
+$('r-again').onclick = () => openMission(levelIdx);
+$('r-next').onclick = () => openMission(levelIdx + 1);
+$('r-list').onclick = closePlay;
+$('info-btn').onclick = () => $('info').classList.add('open');
+$('info-close').onclick = () => $('info').classList.remove('open');
+$('reset-btn').onclick = () => { if (confirm('クリアの記録（★）を ぜんぶ消します。よろしいですか？')) { clear = {}; saveClear(); renderHome(); alert('消しました'); } };
+
+// ===== 動作確認用の入口（テストで「全面が解けること」を確かめるために使う） =====
+window.SUNA = {
+  W, H, LEVELS,
+  start(i, sd) { startLevel(i, sd); },
+  go() { startEmit(); },
+  paint(tl, x, y) { return paint(tl, x, y); },
+  line(tl, x0, y0, x1, y1) { paintLine(tl, x0, y0, x1, y1); },
+  step(n) { for (let k = 0; k < (n || 1); k++) step(); },
+  state() { return { won, failed, used: totalUsed(), stars: won ? starsNow() : 0, budget: Object.assign({}, budget), tick, conds: conds.map((c) => ({ t: c.t, now: c.now, need: c.need })), emit: emitters.map((e) => e.left) }; },
+  dump() { const ch = ' #.~W^\'"oP*eF:*'; let s = ''; for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) s += ch[g[y * W + x]]; s += '\n'; } return s; },
+  count(el) { let n = 0; for (let i = 0; i < N; i++) if (g[i] === el) n++; return n; },
+};
+
+// ===== オフライン動作と更新の受け取り（サービスワーカー） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded || $('play').classList.contains('open')) return; // あそんでいる途中は読み込み直さない
+    reloaded = true; location.reload();
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = APP_VERSION;
+renderHome();
+</script>
+</body>
+</html>

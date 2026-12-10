@@ -1,0 +1,477 @@
+<!doctype html>
+<!-- このファイルは「空中楽器」の本体です。iPhoneを左右に傾けると音の高さが、前後に傾けると音の大きさ（または音色）が変わる、さわらない楽器です。 -->
+<!-- 音はその場で鳴らすだけで、録音も保存も送信もしません。iPhoneの中に残すのは「音色などの切替」だけです。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>空中楽器</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="空中楽器">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#5b3fa8">
+<style>
+  :root { --bg:#f5f3fb; --card:#fff; --text:#1f1b33; --sub:#615a78; --accent:#5b3fa8; --accent-soft:#e8e1f8; --line:#ddd7ec; --danger:#c8372d; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12101c; --card:#1d1a2b; --text:#eeeaf8; --sub:#a39cba; --accent:#b39bf2; --accent-soft:#2c2548; --line:#2f2a44; --danger:#ef6b61; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { overflow-x:hidden; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.5; }
+  main { max-width:560px; margin:0 auto; padding:calc(10px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:2px 0 8px; }
+  h1 { font-size:1.25rem; margin:0; }
+  button { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 12px; white-space:nowrap; }
+  #update { display:none; background:var(--accent); color:#fff; border-radius:12px; padding:10px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; }
+  #update button { background:#fff; color:#5b3fa8; border-radius:99px; padding:6px 14px; font-weight:700; }
+
+  /* 楽器の舞台（いつも夜空の色） */
+  #stage { position:relative; height:calc(100vh - 345px); height:calc(100dvh - 345px); min-height:230px; border-radius:18px; overflow:hidden; background:#140f2e;
+           touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  #cv { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #note { position:absolute; top:8px; left:0; right:0; text-align:center; color:#fff; font-size:3.4rem; font-weight:800; line-height:1.1; pointer-events:none; text-shadow:0 2px 14px rgba(0,0,0,.6); }
+  #sub { position:absolute; top:70px; left:0; right:0; text-align:center; color:rgba(255,255,255,.8); font-size:.85rem; pointer-events:none; font-variant-numeric:tabular-nums; }
+  #hint { position:absolute; left:10px; right:10px; top:52%; text-align:center; color:rgba(255,255,255,.9); font-size:1rem; font-weight:700; pointer-events:none; text-shadow:0 1px 8px rgba(0,0,0,.7); }
+  #latch { position:absolute; right:10px; bottom:38px; background:#fff; color:#3b2580; border-radius:99px; padding:12px 18px; font-weight:800; font-size:1.05rem; box-shadow:0 3px 12px rgba(0,0,0,.4); display:none; }
+
+  .lab { font-size:.72rem; color:var(--sub); margin:8px 0 3px; }
+  .seg { display:grid; gap:5px; }
+  .seg.c2 { grid-template-columns:1fr 1fr; } .seg.c3 { grid-template-columns:1fr 1fr 1fr; } .seg.c4 { grid-template-columns:repeat(4,1fr); }
+  .seg button { background:var(--card); border:2px solid var(--line); border-radius:11px; padding:8px 2px; font-weight:700; font-size:.84rem; min-height:42px; line-height:1.2; }
+  .seg button.on { border-color:var(--accent); background:var(--accent-soft); }
+  .seg button small { display:block; font-weight:400; font-size:.72rem; color:var(--sub); }
+  .note { font-size:.8rem; color:var(--sub); margin:8px 0 0; }
+  .warn { background:#fff5e0; color:#6b4a00; border-radius:10px; padding:8px 10px; font-size:.82rem; margin-top:10px; }
+  @media (prefers-color-scheme: dark) { .warn { background:#3a2e12; color:#f3dca6; } }
+  footer { text-align:center; font-size:.78rem; color:var(--sub); margin-top:12px; }
+
+  /* はじめの画面・設定の画面 */
+  .sheet { position:fixed; inset:0; background:var(--bg); overflow:auto; display:none; z-index:10; }
+  .sheet.open { display:block; }
+  .sheet .inner { max-width:560px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom)); }
+  .sheet h2 { font-size:1.2rem; margin:4px 0 10px; }
+  .sheet h3 { font-size:.95rem; margin:18px 0 6px; }
+  .big { display:block; width:100%; background:var(--accent); color:#fff; border-radius:16px; padding:18px; font-size:1.3rem; font-weight:800; margin-top:16px; }
+  @media (prefers-color-scheme: dark) { .big { color:#1a1036; } }
+  .hero { font-size:4rem; text-align:center; margin:10px 0 0; }
+  ul.how { padding-left:1.2em; margin:6px 0; }
+  ul.how li { margin-bottom:4px; }
+</style>
+</head>
+<body>
+<main>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <header>
+    <h1>🎶 空中楽器</h1>
+    <button class="iconbtn" id="open-settings">⚙️ 設定</button>
+  </header>
+
+  <div id="stage" data-playing="0" data-hz="0">
+    <canvas id="cv" aria-label="音の動きが見える画面"></canvas>
+    <div id="note">♪</div>
+    <div id="sub"></div>
+    <div id="hint"></div>
+    <button id="latch">▶ 鳴らす</button>
+  </div>
+
+  <div class="lab">音色</div>
+  <div class="seg c4" id="wave">
+    <button data-v="sine">やわらか</button><button data-v="triangle">ふえ</button><button data-v="square">ゲーム</button><button data-v="sawtooth">ラッパ</button>
+  </div>
+  <div class="lab">音の高さのそろえ方</div>
+  <div class="seg c3" id="scale">
+    <button data-v="major">ドレミ</button><button data-v="penta">5つの音</button><button data-v="free">なめらか</button>
+  </div>
+  <div class="lab">鳴らし方</div>
+  <div class="seg c2" id="play">
+    <button data-v="hold">押している間だけ</button><button data-v="on">鳴りっぱなし</button>
+  </div>
+
+  <p class="note" id="src-note"></p>
+  <div class="warn">音が出ないときは、iPhoneの横の消音スイッチ（マナーモード）を切り、音量を上げてください。</div>
+  <footer>音も傾きもこの場で使うだけで、録音・保存・送信はしません。</footer>
+</main>
+
+<!-- はじめの画面 -->
+<div class="sheet open" id="start">
+  <div class="inner">
+    <div class="hero">🎶</div>
+    <h2 style="text-align:center">空中楽器</h2>
+    <p>iPhoneを左右に傾けると、音の高さが変わります。手前を起こすと、音が大きくなります。空中で動かして演奏する楽器です。</p>
+    <div class="warn">音が出ます。iPhoneの横の消音スイッチ（マナーモード）が入っていると鳴らないことがあります。まわりの人にも気をつけてください。</div>
+    <p class="note">「はじめる」を押すと、iPhoneが「動きと向きを使ってよいか」を聞くことがあります。「許可」を押してください。断っても、画面を指でなぞって演奏できます。音も傾きもこの場で使うだけで、録音・保存・送信はしません。</p>
+    <button class="big" id="start-btn">はじめる</button>
+  </div>
+</div>
+
+<!-- 設定の画面 -->
+<div class="sheet" id="settings">
+  <div class="inner">
+    <header><h2 style="margin:0">設定と使い方</h2><button class="iconbtn" id="close-settings">とじる</button></header>
+    <h3>演奏のしかた</h3>
+    <div class="seg c2" id="input">
+      <button data-v="tilt">iPhoneを傾ける</button><button data-v="touch">指でなぞる</button>
+    </div>
+    <h3>前後の傾き（指のときは上下）で変えるもの</h3>
+    <div class="seg c2" id="fb">
+      <button data-v="vol">音の大きさ</button><button data-v="tone">音色の明るさ</button>
+    </div>
+    <h3>音の高さの範囲</h3>
+    <div class="seg c3" id="oct">
+      <button data-v="-1">低め</button><button data-v="0">ふつう</button><button data-v="1">高め</button>
+    </div>
+    <h3>使い方</h3>
+    <ul class="how">
+      <li><b>傾けて演奏</b>：左へ傾けると低い音、右へ傾けると高い音。手前を起こすほど大きく（または明るく）なります。</li>
+      <li><b>指で演奏</b>：画面の左ほど低い音、右ほど高い音。上ほど大きく（または明るく）なります。</li>
+      <li><b>ドレミ</b>：ドレミファソラシの音にぴったり合います。<b>5つの音</b>：ド・レ・ミ・ソ・ラだけ。<b>なめらか</b>：音がつながって変わります。</li>
+      <li>画面の光の玉が、いま鳴らしている場所です。たての線が、それぞれの音の場所です。</li>
+    </ul>
+    <p class="note">音の高さは、ラ＝440ヘルツの平均律（ピアノなどで広く使われる決め方）で計算しています。</p>
+    <footer>空中楽器　版 <span id="ver"></span></footer>
+  </div>
+</div>
+
+<script>
+// ===== 基本 =====
+const APP_VERSION = '1.0.0';
+const $ = (id) => document.getElementById(id);
+const KEY = 'gakki:settings';
+const RAD = 180 / Math.PI;
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+// 音色ごとの音量（かたい音は小さめにして、耳にやさしく）
+const WAVES = { sine: 0.5, triangle: 0.5, square: 0.15, sawtooth: 0.17 };
+// そろえる音（ドから数えた半音の数）
+const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], penta: [0, 2, 4, 7, 9], free: null };
+const NAMES = ['ド', 'ド♯', 'レ', 'レ♯', 'ミ', 'ファ', 'ファ♯', 'ソ', 'ソ♯', 'ラ', 'ラ♯', 'シ'];
+const ABC = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const SPAN = 24; // 画面の左はしから右はしまでで2オクターブ
+
+// ===== 保存（切替だけ。iPhoneの中だけ） =====
+let st = { wave: 'sine', scale: 'major', play: 'hold', fb: 'vol', oct: 0, input: 'tilt' };
+try {
+  const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (o && typeof o === 'object') {
+    if (typeof o.wave === 'string' && Object.prototype.hasOwnProperty.call(WAVES, o.wave)) st.wave = o.wave;
+    if (typeof o.scale === 'string' && Object.prototype.hasOwnProperty.call(SCALES, o.scale)) st.scale = o.scale;
+    if (o.play === 'hold' || o.play === 'on') st.play = o.play;
+    if (o.fb === 'vol' || o.fb === 'tone') st.fb = o.fb;
+    if (o.oct === -1 || o.oct === 0 || o.oct === 1) st.oct = o.oct;
+    if (o.input === 'tilt' || o.input === 'touch') st.input = o.input;
+  }
+} catch (e) { /* 壊れていたら初期値で始める */ }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+
+// ===== いまの状態 =====
+let started = false, gotSensor = false, sensorDenied = false;
+let pressed = false, latched = false, pointerId = null;
+let pos = 0.5, vol = 0.7;       // 横の位置（0〜1＝音の高さ）、たての位置（0〜1＝大きさ・明るさ）
+let curNote = null;             // そろえているときの今の音
+let hz = 0, midiNow = 60;
+const useTilt = () => st.input === 'tilt' && gotSensor;
+const isPlaying = () => started && !!ac && (st.play === 'hold' ? pressed : latched);
+const lowNote = () => 60 + 12 * st.oct; // 60＝まん中のド
+
+// ===== 傾きの読み取り =====
+let gRaw = { x: 0, y: -0.5, z: -0.87 }, g = { x: 0, y: -0.5, z: -0.87 };
+function screenAngle() {
+  if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
+  return typeof window.orientation === 'number' ? window.orientation : 0;
+}
+function onOrientation(e) {
+  if (e.beta == null || e.gamma == null || !isFinite(e.beta) || !isFinite(e.gamma)) return;
+  const b = e.beta / RAD, c = e.gamma / RAD;
+  // 傾きの2つの角度から、iPhoneから見た「下（重力）」の向きを出す
+  let x = Math.cos(b) * Math.sin(c), y = -Math.sin(b);
+  const z = -Math.cos(b) * Math.cos(c);
+  const a = screenAngle() / RAD;
+  if (a) { const x2 = x * Math.cos(a) - y * Math.sin(a), y2 = x * Math.sin(a) + y * Math.cos(a); x = x2; y = y2; }
+  gRaw = { x, y, z };
+  if (!gotSensor) { gotSensor = true; g = { x, y, z }; showAll(); }
+}
+
+// ===== 音を作る部品 =====
+let ac = null, osc, lfo, lfoGain, filt, gate, master, an, wave = null;
+function initAudio() {
+  if (ac) return true;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    ac = new AC();
+    osc = ac.createOscillator(); osc.type = st.wave; osc.frequency.value = 440;
+    lfo = ac.createOscillator(); lfo.frequency.value = 5.5;          // 音をほんの少しゆらす
+    lfoGain = ac.createGain(); lfoGain.gain.value = 0;
+    filt = ac.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 6000;
+    gate = ac.createGain(); gate.gain.value = 0;                     // 鳴らす・止める
+    master = ac.createGain(); master.gain.value = 0.9;
+    const delay = ac.createDelay(1); delay.delayTime.value = 0.26;   // やまびこ（ひびき）
+    const fbk = ac.createGain(); fbk.gain.value = 0.3;
+    const wet = ac.createGain(); wet.gain.value = 0.22;
+    an = ac.createAnalyser(); an.fftSize = 1024; wave = new Uint8Array(an.fftSize);
+    lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+    osc.connect(filt); filt.connect(gate); gate.connect(master);
+    gate.connect(delay); delay.connect(fbk); fbk.connect(delay); delay.connect(wet); wet.connect(master);
+    master.connect(an); master.connect(ac.destination);
+    osc.start(); lfo.start();
+    return true;
+  } catch (e) { ac = null; return false; }
+}
+function resumeAudio() { if (ac && ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); }
+
+// 横の位置から、鳴らす音を決める
+function pickNote() {
+  const lo = lowNote(), f = lo + pos * SPAN, set = SCALES[st.scale];
+  if (!set) { curNote = null; return f; }
+  let best = lo, bd = 99;
+  for (let n = lo; n <= lo + SPAN; n++) {
+    if (set.indexOf((n - lo) % 12) < 0) continue;
+    const d = Math.abs(f - n); if (d < bd) { bd = d; best = n; }
+  }
+  // 境目でガタガタしないよう、少しだけ今の音にねばる
+  if (curNote != null && best !== curNote && curNote >= lo && curNote <= lo + SPAN && set.indexOf((curNote - lo) % 12) >= 0 && Math.abs(f - curNote) < bd + 0.3) best = curNote;
+  curNote = best;
+  return best;
+}
+
+function updateAudio() {
+  const m = pickNote();
+  midiNow = m; hz = 440 * Math.pow(2, (m - 69) / 12);
+  if (!ac) return;
+  const t = ac.currentTime, on = isPlaying();
+  const loud = st.fb === 'vol' ? 0.12 + 0.88 * vol * vol : 0.75;
+  const cut = st.fb === 'tone' ? 350 * Math.pow(2, vol * 4.8) : 7000;
+  osc.frequency.setTargetAtTime(hz, t, st.scale === 'free' ? 0.03 : 0.018);
+  lfoGain.gain.setTargetAtTime(hz * 0.004, t, 0.05);
+  filt.frequency.setTargetAtTime(cut, t, 0.03);
+  gate.gain.setTargetAtTime(on ? WAVES[st.wave] * loud : 0, t, on ? 0.02 : 0.05);
+}
+
+// ===== 絵をかく =====
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 300, H = 300, dpr = 1;
+function resize() {
+  const r = $('stage').getBoundingClientRect();
+  W = Math.max(100, r.width); H = Math.max(100, r.height); dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+}
+if (window.ResizeObserver) new ResizeObserver(resize).observe($('stage'));
+window.addEventListener('resize', resize);
+
+const sparks = [], trail = [];
+let glow = 0, tsec = 0;
+function draw(dt) {
+  const on = isPlaying();
+  glow += ((on ? 1 : 0) - glow) * Math.min(1, dt * 8);
+  const hue = 200 + pos * 160; // 低い音は青、高い音は赤むらさき
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, 'hsl(' + hue + ',55%,' + (9 + glow * 9) + '%)'); bg.addColorStop(1, 'hsl(' + (hue + 40) + ',60%,' + (5 + glow * 5) + '%)');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // それぞれの音の場所（たての線と名前）
+  const lo = lowNote(), set = SCALES[st.scale] || SCALES.major, near = Math.round(midiNow);
+  ctx.font = '700 11px -apple-system,sans-serif'; ctx.textAlign = 'center';
+  let i = 0;
+  for (let n = lo; n <= lo + SPAN; n++) {
+    if (set.indexOf((n - lo) % 12) < 0) continue;
+    const x = 12 + (n - lo) / SPAN * (W - 24), hit = n === near;
+    ctx.fillStyle = hit ? 'rgba(255,255,255,' + (0.25 + glow * 0.45) + ')' : 'rgba(255,255,255,.1)';
+    ctx.fillRect(x - (hit ? 2 : 0.5), 0, hit ? 4 : 1, H - 30);
+    ctx.fillStyle = hit ? '#fff' : 'rgba(255,255,255,.55)';
+    ctx.fillText(NAMES[(n - lo) % 12], x, H - (i % 2 ? 5 : 18));
+    i++;
+  }
+
+  // 音の波
+  const mid = H * 0.62, amp = H * 0.2;
+  ctx.lineJoin = 'round';
+  for (let pass = 0; pass < 2; pass++) {
+    ctx.beginPath();
+    const N = 160;
+    for (let k = 0; k <= N; k++) {
+      let y;
+      if (an && wave) y = (wave[Math.floor(k / N * 511)] - 128) / 128 * 2.2;
+      else y = 0;
+      y = Math.max(-1, Math.min(1, y)) + Math.sin(k * 0.12 + tsec * 2) * 0.03;
+      const px = k / N * W, py = mid + y * amp;
+      if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+    ctx.strokeStyle = pass ? 'hsla(' + hue + ',100%,85%,.95)' : 'hsla(' + hue + ',100%,60%,.3)';
+    ctx.lineWidth = pass ? 2 : 9; ctx.stroke();
+  }
+
+  // 光の玉（いま鳴らしている場所）と、しっぽ・火花
+  const ox = 12 + pos * (W - 24), oy = (1 - vol) * (H - 60) + 20;
+  trail.push({ x: ox, y: oy }); if (trail.length > 16) trail.shift();
+  trail.forEach((p, j) => {
+    ctx.fillStyle = 'hsla(' + hue + ',100%,75%,' + (j / trail.length * 0.18 * (0.4 + glow)) + ')';
+    ctx.beginPath(); ctx.arc(p.x, p.y, 6 + j * 0.8, 0, 7); ctx.fill();
+  });
+  if (on) for (let k = 0; k < 2; k++) if (sparks.length < 140) {
+    const a = Math.random() * 6.283, s = 30 + Math.random() * 90;
+    sparks.push({ x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30, life: 1, hue: hue + Math.random() * 50 - 25 });
+  }
+  for (let k = sparks.length - 1; k >= 0; k--) {
+    const p = sparks[k]; p.life -= dt * 1.3;
+    if (p.life <= 0) { sparks.splice(k, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 40 * dt;
+    ctx.fillStyle = 'hsla(' + p.hue + ',100%,78%,' + p.life * 0.9 + ')';
+    ctx.beginPath(); ctx.arc(p.x, p.y, 1.2 + p.life * 2.6, 0, 7); ctx.fill();
+  }
+  const rr = 16 + vol * 12 + glow * 10 + Math.sin(tsec * 9) * glow * 2;
+  const og = ctx.createRadialGradient(ox, oy, 1, ox, oy, rr * 2.4);
+  og.addColorStop(0, 'hsla(' + hue + ',100%,92%,' + (0.55 + glow * 0.45) + ')');
+  og.addColorStop(0.35, 'hsla(' + hue + ',100%,65%,' + (0.25 + glow * 0.4) + ')');
+  og.addColorStop(1, 'hsla(' + hue + ',100%,60%,0)');
+  ctx.fillStyle = og; ctx.beginPath(); ctx.arc(ox, oy, rr * 2.4, 0, 7); ctx.fill();
+}
+
+// ===== 文字の表示 =====
+let shown = '';
+function showText() {
+  const on = isPlaying(), n = Math.round(midiNow);
+  const name = NAMES[((n % 12) + 12) % 12], abc = ABC[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
+  const key = [name, abc, Math.round(hz), on, st.play, useTilt(), started].join('|');
+  if (key === shown) return;
+  shown = key;
+  $('note').textContent = name;
+  $('note').style.opacity = on ? 1 : 0.45;
+  $('sub').textContent = abc + '・' + Math.round(hz) + 'ヘルツ';
+  $('hint').textContent = on ? '' : (st.play === 'hold' ? (useTilt() ? '画面を押している間、鳴ります' : '画面をなぞると鳴ります') : '「鳴らす」を押してください');
+  $('stage').dataset.playing = on ? '1' : '0';
+  $('stage').dataset.hz = String(Math.round(hz * 10) / 10);
+  $('latch').style.display = st.play === 'on' ? 'block' : 'none';
+  $('latch').textContent = latched ? '■ とめる' : '▶ 鳴らす';
+}
+
+// ===== 毎コマの処理 =====
+let running = false, last = 0;
+function frame(t) {
+  if (!running) return;
+  let dt = last ? (t - last) / 1000 : 0.016; last = t;
+  if (dt > 0.05) dt = 0.05;
+  tsec += dt;
+  if (useTilt()) {
+    const a = 1 - Math.exp(-dt / 0.06); // センサーの細かいふるえをならす
+    g.x += (gRaw.x - g.x) * a; g.y += (gRaw.y - g.y) * a; g.z += (gRaw.z - g.z) * a;
+    const lr = Math.atan2(g.x, Math.max(0.15, -g.z)) * RAD;        // 左右の傾き（度）
+    const fb = Math.atan2(-g.y, -g.z) * RAD;                        // 手前の起こし具合（度）
+    pos = clamp01((lr + 40) / 80);   // 左40度〜右40度で、はしからはしまで
+    vol = clamp01((fb - 5) / 50);    // 5度〜55度で、小さい〜大きい
+  }
+  updateAudio();
+  if (an && wave) an.getByteTimeDomainData(wave);
+  draw(dt);
+  showText();
+  requestAnimationFrame(frame);
+}
+
+// ===== 指の操作 =====
+const stage = $('stage');
+function touchTo(e) {
+  if (useTilt()) return;
+  const r = stage.getBoundingClientRect();
+  pos = clamp01((e.clientX - r.left - 12) / (r.width - 24));
+  vol = clamp01(1 - (e.clientY - r.top - 20) / (r.height - 60));
+}
+stage.addEventListener('pointerdown', (e) => {
+  if (e.target === $('latch') || !started) return;
+  resumeAudio();
+  pointerId = e.pointerId; pressed = true;
+  try { stage.setPointerCapture(e.pointerId); } catch (x) {}
+  touchTo(e); e.preventDefault();
+});
+stage.addEventListener('pointermove', (e) => { if (pressed && e.pointerId === pointerId) touchTo(e); });
+['pointerup', 'pointercancel'].forEach((n) => stage.addEventListener(n, (e) => { if (e.pointerId === pointerId) { pressed = false; pointerId = null; } }));
+stage.addEventListener('contextmenu', (e) => e.preventDefault());
+$('latch').onclick = () => { resumeAudio(); latched = !latched; shown = ''; };
+
+// ===== 切替 =====
+function showAll() {
+  const mark = (id, v) => document.querySelectorAll('#' + id + ' button').forEach((b) => b.classList.toggle('on', b.dataset.v === String(v)));
+  mark('wave', st.wave); mark('scale', st.scale); mark('play', st.play); mark('fb', st.fb); mark('oct', st.oct); mark('input', useTilt() ? 'tilt' : 'touch');
+  const what = st.fb === 'vol' ? '音が大きく' : '音が明るく';
+  let s;
+  if (useTilt()) s = '左右に傾けると音の高さが変わり、手前を起こすほど' + what + 'なります。';
+  else {
+    s = '画面をなぞって演奏します。横＝音の高さ、上ほど' + what + 'なります。';
+    if (started && !gotSensor) s = (sensorDenied ? '傾きの許可がないので、' : 'この端末では傾きを読み取れないので、') + '指で演奏する方法にしました。' + s;
+  }
+  $('src-note').textContent = s;
+  shown = '';
+}
+function bind(id, fn) { document.querySelectorAll('#' + id + ' button').forEach((b) => { b.onclick = () => { fn(b.dataset.v); save(); showAll(); }; }); }
+bind('wave', (v) => { st.wave = v; if (osc) osc.type = v; });
+bind('scale', (v) => { st.scale = v; curNote = null; });
+bind('play', (v) => { st.play = v; latched = false; pressed = false; });
+bind('fb', (v) => { st.fb = v; });
+bind('oct', (v) => { st.oct = Number(v); curNote = null; });
+bind('input', (v) => {
+  st.input = v;
+  if (v === 'tilt' && !gotSensor) setTimeout(() => { $('src-note').textContent = 'この端末では傾きを読み取れないので、指でなぞって演奏してください。'; }, 0);
+});
+$('open-settings').onclick = () => { latched = false; pressed = false; $('settings').classList.add('open'); };
+$('close-settings').onclick = () => $('settings').classList.remove('open');
+
+// ===== はじめる（ここで音の準備と、傾きの許可をもらう） =====
+$('start-btn').onclick = async () => {
+  const ok = initAudio();
+  resumeAudio();
+  $('start').classList.remove('open');
+  started = true;
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const r = await DeviceOrientationEvent.requestPermission();
+      if (r !== 'granted') sensorDenied = true;
+    }
+  } catch (e) { sensorDenied = true; }
+  window.addEventListener('deviceorientation', onOrientation);
+  showAll();
+  if (!ok) $('src-note').textContent = 'この端末では音を出す仕組みが使えませんでした。';
+  resize();
+  running = true; last = 0; requestAnimationFrame(frame);
+};
+
+// ===== 画面を離れたら音を止める =====
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    pressed = false; latched = false; running = false; shown = '';
+    if (ac) { try { gate.gain.cancelScheduledValues(ac.currentTime); gate.gain.setValueAtTime(0, ac.currentTime); } catch (e) {} ac.suspend().catch(() => {}); }
+  } else if (started) {
+    resumeAudio();
+    if (!running) { running = true; last = 0; requestAnimationFrame(frame); }
+  }
+});
+window.addEventListener('pagehide', () => { pressed = false; latched = false; if (ac) ac.suspend().catch(() => {}); });
+
+// ===== オフライン動作と更新の受け取り（サービスワーカー） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    reloaded = true; location.reload();
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = APP_VERSION;
+showAll();
+resize(); draw(0.016); showText();
+</script>
+</body>
+</html>

@@ -1,0 +1,574 @@
+<!doctype html>
+<!-- このファイルは「世界の名所コンパス」の本体です。今いる場所から、世界・日本・文京区の名所がどちらの方向に何kmあるかを、大きな矢印で指します。 -->
+<!-- 場所と向きは、このiPhoneの中で矢印を描くのに使うだけです。保存も送信もしません。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>世界の名所コンパス</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="名所コンパス">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1f6f8b">
+<style>
+  :root { --bg:#eef5f7; --card:#fff; --text:#16252c; --sub:#56666e; --accent:#1f6f8b; --accent-soft:#dcecf1; --line:#d6e1e5; --danger:#c8372d;
+          --arrow:#e8532b; --hit:#1f9d5c; --ring:#fff; --north:#d0342c; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f171b; --card:#19242a; --text:#e8f0f3; --sub:#98a8b0; --accent:#63b7d2; --accent-soft:#1b3540; --line:#2a3940; --danger:#ef6b61;
+            --arrow:#ff7a4d; --hit:#4ccf8a; --ring:#19242a; --north:#ff6b61; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.5; }
+  main { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 0 10px; }
+  h1 { font-size:1.25rem; margin:0; }
+  button { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 12px; white-space:nowrap; }
+  #update { display:none; background:var(--accent); color:#fff; border-radius:12px; padding:10px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; }
+  #update button { background:#fff; color:var(--accent); border-radius:99px; padding:6px 14px; font-weight:700; }
+  .primary { background:var(--accent); color:#fff; border-radius:14px; padding:14px 18px; font-weight:700; font-size:1.05rem; }
+  @media (prefers-color-scheme: dark) { .primary { color:#0f171b; } }
+  .plain { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 14px; }
+  .note { font-size:.8rem; color:var(--sub); margin:8px 0 0; }
+
+  #start { width:100%; margin-bottom:8px; }
+  #where { font-size:.86rem; color:var(--sub); text-align:center; margin:2px 0 6px; }
+  #msg { display:none; background:#fff5e0; color:#6b4a00; border-radius:10px; padding:8px 10px; font-size:.85rem; margin-bottom:8px; }
+  @media (prefers-color-scheme: dark) { #msg { background:#3a2e12; color:#f3dca6; } }
+
+  .stage { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:12px 12px 14px; text-align:center; }
+  #cv { display:block; margin:0 auto; touch-action:none; max-width:100%; }
+  #t-name { font-size:1.35rem; font-weight:800; margin-top:4px; word-break:break-word; }
+  #t-place { font-size:.85rem; color:var(--sub); }
+  #t-km { font-size:2.3rem; font-weight:800; color:var(--accent); line-height:1.2; margin-top:4px; font-variant-numeric:tabular-nums; }
+  #t-km small { font-size:1rem; font-weight:700; margin-left:4px; }
+  #t-dir { font-size:1rem; font-weight:700; }
+  #t-hint { font-size:.85rem; color:var(--sub); margin-top:4px; min-height:2.6em; }
+  #t-hint.hit { color:var(--hit); font-weight:800; font-size:1.05rem; }
+  #t-trip { font-size:.8rem; color:var(--sub); margin-top:2px; }
+
+  .modes { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px; }
+  .modes button { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:10px 1px; font-size:.8rem; font-weight:700; white-space:nowrap; }
+  .modes button.on { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+
+  .fun { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0; }
+  .fun button { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 2px; font-weight:700; white-space:nowrap; font-size:.95rem; }
+  .fun button.on { background:var(--accent-soft); border-color:var(--accent); }
+
+  .tabs { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:8px; }
+  .tabs button { background:var(--card); border:1px solid var(--line); border-radius:99px; padding:9px 4px; font-weight:700; }
+  .tabs button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  @media (prefers-color-scheme: dark) { .tabs button.on { color:#0f171b; } }
+  .row { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:7px; }
+  .row.on { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset; }
+  .row .e { font-size:1.6rem; width:1.4em; text-align:center; flex:none; }
+  .row .n { flex:1; min-width:0; }
+  .row .n b { display:block; word-break:break-word; line-height:1.3; }
+  .row .n span { font-size:.78rem; color:var(--sub); }
+  .row .k { font-size:.86rem; color:var(--sub); text-align:right; flex:none; font-variant-numeric:tabular-nums; }
+  .row .a { flex:none; width:30px; height:30px; border-radius:50%; background:var(--accent-soft); display:flex; align-items:center; justify-content:center; }
+  .row .a i { display:block; width:0; height:0; border-left:7px solid transparent; border-right:7px solid transparent; border-bottom:16px solid var(--arrow); }
+
+  .sheet { position:fixed; inset:0; background:var(--bg); overflow:auto; display:none; z-index:10; }
+  .sheet.open { display:block; }
+  .sheet .inner { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  .sheet h2 { font-size:1.15rem; margin:4px 0 12px; }
+  .sheet h3 { font-size:.95rem; margin:18px 0 6px; }
+  .sheet p { font-size:.9rem; margin:6px 0; }
+  table { width:100%; border-collapse:collapse; font-size:.76rem; table-layout:fixed; }
+  td, th { border-bottom:1px solid var(--line); padding:5px 3px; text-align:left; vertical-align:top; overflow-wrap:anywhere; word-break:break-all; }
+  th:nth-child(1) { width:32%; } th:nth-child(2) { width:19%; } th:nth-child(3) { width:21%; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+  footer { text-align:center; font-size:.78rem; color:var(--sub); margin-top:16px; }
+</style>
+</head>
+<body>
+<main>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <header>
+    <h1>🧭 世界の名所コンパス</h1>
+    <button class="iconbtn" id="open-info">ℹ️ 説明</button>
+  </header>
+
+  <button class="primary" id="start">▶ はじめる（場所と向きを使う）</button>
+  <div id="msg"></div>
+  <div id="where"></div>
+
+  <div class="stage">
+    <canvas id="cv" aria-label="コンパス。指で回せます"></canvas>
+    <div id="t-name"></div>
+    <div id="t-place"></div>
+    <div id="t-km"></div>
+    <div id="t-dir"></div>
+    <div id="t-hint"></div>
+    <div id="t-trip"></div>
+    <div class="modes">
+      <button id="m-sensor">📱 センサー</button>
+      <button id="m-manual">👆 指で回す</button>
+      <button id="m-north">⬆️ 北を上</button>
+    </div>
+  </div>
+
+  <div class="fun">
+    <button id="dice">🎲 どこかを指す</button>
+    <button id="anti">🕳️ 地球の裏側</button>
+  </div>
+
+  <div class="tabs">
+    <button data-tab="world">🌍 世界</button>
+    <button data-tab="japan">🗾 日本</button>
+    <button data-tab="bunkyo">🏠 文京区</button>
+  </div>
+  <div id="list"></div>
+
+  <p class="note">場所と向きは、この画面の矢印を描くのに使うだけです。保存も送信もしません。</p>
+  <p class="note">名所の位置（緯度・経度）の出典：ウィキペディア日本語版・英語版の各記事（2026年12月に確認）。くわしくは「ℹ️ 説明」へ。距離と向きは計算による目安です。</p>
+  <footer>版 <span id="ver"></span></footer>
+</main>
+
+<!-- 説明と出典 -->
+<div class="sheet" id="info">
+  <div class="inner">
+    <h2>ℹ️ 説明と出典</h2>
+    <h3>あそびかた</h3>
+    <p>「はじめる」を押して、場所と向きの利用を許可します。iPhoneを平らに持って体ごと回すと、矢印が動きます。矢印がまっすぐ上を向いたら、その先に名所があります。</p>
+    <p>許可しないとき・センサーがないときは、「文京シビックセンターから」として動きます。コンパスを指でぐるっと回すか、「北を上」で地図のように見られます。</p>
+    <h3>矢印の向きについて</h3>
+    <p>矢印は「大圏（たいけん）方位」＝地球儀の上で、今いる場所と名所のあいだに糸をピンと張ったとき、糸が出ていく向きです。いちばん近い道のりの出発の向きなので、平らな世界地図で見る向きとはちがって見えることがあります（東京からニューヨークは、東ではなく北北東です）。</p>
+    <p>距離は、地球を半径6,371kmの球とみなして、その糸の長さを計算したものです（目安）。「地球の裏側」で出る、まっすぐ掘ったときの長さ（地球の直径）は約12,742kmとして出しています。</p>
+    <p>iPhoneのコンパスは、まわりの金属や磁石で数度〜十数度ずれることがあります。</p>
+    <h3>名所の位置の出典</h3>
+    <p>下の緯度・経度は、ウィキペディアの各記事に書かれた座標です（「日」＝日本語版、「英」＝英語版。2026年12月に1件ずつ確認）。北極点・南極点は定義どおり北緯90度・南緯90度です。</p>
+    <table id="src"></table>
+    <div class="actions"><button class="plain" id="info-close">閉じる</button></div>
+  </div>
+</div>
+
+<script>
+// ===== 版数（sw.js の VERSION と同じ番号にする） =====
+const APP_VERSION = '1.0.0';
+const $ = (id) => document.getElementById(id);
+
+// ===== 名所の一覧（緯度・経度はウィキペディアの各記事の座標。s は出典の版：ja＝日本語版、en＝英語版、def＝定義） =====
+// [id, 絵文字, 名前, 場所, 緯度, 経度, 出典の版, 出典の記事名]
+const WORLD = [
+  ['pyramid','🔺','ギザの大ピラミッド','エジプト',29.97917,31.13417,'en','Great Pyramid of Giza'],
+  ['eiffel','🗼','エッフェル塔','フランス・パリ',48.85822,2.29450,'en','Eiffel Tower'],
+  ['liberty','🗽','自由の女神','アメリカ・ニューヨーク',40.68917,-74.04444,'en','Statue of Liberty'],
+  ['machu','🏔️','マチュピチュ','ペルー',-13.16333,-72.54556,'en','Machu Picchu'],
+  ['taj','🕌','タージ・マハル','インド',27.17500,78.04190,'en','Taj Mahal'],
+  ['wall','🧱','万里の長城（八達嶺）','中国',40.35431,116.00652,'ja','八達嶺長城'],
+  ['opera','🎭','シドニー・オペラハウス','オーストラリア',-33.85681,151.21514,'en','Sydney Opera House'],
+  ['colosseum','🏟️','コロッセオ','イタリア・ローマ',41.89030,12.49220,'en','Colosseum'],
+  ['bigben','🕰️','ビッグ・ベン','イギリス・ロンドン',51.50070,-0.12450,'en','Big Ben'],
+  ['stonehenge','🪨','ストーンヘンジ','イギリス',51.17889,-1.82611,'en','Stonehenge'],
+  ['parthenon','🏛️','パルテノン神殿','ギリシャ・アテネ',37.97150,23.72660,'en','Parthenon'],
+  ['sagrada','⛪','サグラダ・ファミリア','スペイン・バルセロナ',41.40369,2.17433,'en','Sagrada Família'],
+  ['pisa','🗼','ピサの斜塔','イタリア',43.72306,10.39639,'en','Leaning Tower of Pisa'],
+  ['neusch','🏰','ノイシュヴァンシュタイン城','ドイツ',47.55750,10.74944,'en','Neuschwanstein Castle'],
+  ['basil','🏰','聖ワシリイ大聖堂','ロシア・モスクワ',55.75250,37.62306,'en',"Saint Basil's Cathedral"],
+  ['hagia','🕌','アヤソフィア','トルコ・イスタンブール',41.00833,28.98000,'en','Hagia Sophia'],
+  ['petra','🏜️','ペトラ遺跡','ヨルダン',30.32861,35.44194,'en','Petra'],
+  ['burj','🏙️','ブルジュ・ハリファ','アラブ首長国連邦・ドバイ',25.19720,55.27420,'en','Burj Khalifa'],
+  ['everest','🏔️','エベレスト','ネパール・中国',27.98833,86.92528,'en','Mount Everest'],
+  ['potala','🏯','ポタラ宮','中国・チベット',29.65778,91.11694,'en','Potala Palace'],
+  ['forbidden','🏯','紫禁城（故宮）','中国・北京',39.91583,116.39083,'en','Forbidden City'],
+  ['angkor','🛕','アンコール・ワット','カンボジア',13.41250,103.86667,'en','Angkor Wat'],
+  ['merlion','🦁','マーライオン公園','シンガポール',1.28683,103.85453,'en','Merlion Park'],
+  ['borobudur','🛕','ボロブドゥール','インドネシア',-7.60800,110.20400,'en','Borobudur'],
+  ['uluru','🪨','ウルル（エアーズロック）','オーストラリア',-25.34500,131.03611,'en','Uluru'],
+  ['kilimanjaro','🌋','キリマンジャロ','タンザニア',-3.07583,37.35333,'en','Mount Kilimanjaro'],
+  ['victoria','💦','ビクトリアの滝','ザンビア・ジンバブエ',-17.92444,25.85667,'en','Victoria Falls'],
+  ['niagara','💦','ナイアガラの滝','カナダ・アメリカ',43.07990,-79.07470,'en','Niagara Falls'],
+  ['goldengate','🌉','ゴールデン・ゲート・ブリッジ','アメリカ・サンフランシスコ',37.81972,-122.47861,'en','Golden Gate Bridge'],
+  ['canyon','🏜️','グランド・キャニオン','アメリカ',36.30000,-112.75000,'en','Grand Canyon'],
+  ['chichen','🔺','チチェン・イッツァ','メキシコ',20.68306,-88.56861,'en','Chichen Itza'],
+  ['christ','✝️','コルコバードのキリスト像','ブラジル・リオデジャネイロ',-22.95194,-43.21056,'en','Christ the Redeemer (statue)'],
+  ['iguazu','💦','イグアスの滝','アルゼンチン・ブラジル',-25.68667,-54.44472,'en','Iguazu Falls'],
+  ['galapagos','🐢','ガラパゴス諸島','エクアドル',-0.50000,-90.50000,'en','Galápagos Islands'],
+  ['npole','🐻‍❄️','北極点','北のてっぺん',90,0,'def',''],
+  ['spole','🐧','南極点','南のてっぺん',-90,0,'def','']
+];
+const JAPAN = [
+  ['fuji','🗻','富士山','静岡県・山梨県',35.36083,138.72750,'en','Mount Fuji'],
+  ['tower','🗼','東京タワー','東京都港区',35.65861,139.74556,'en','Tokyo Tower'],
+  ['skytree','🗼','東京スカイツリー','東京都墨田区',35.71014,139.81083,'ja','東京スカイツリー'],
+  ['tocho','🏢','東京都庁舎','東京都新宿区',35.68950,139.69175,'ja','東京都庁舎'],
+  ['clock','🕰️','札幌市時計台','北海道',43.06250,141.35361,'ja','札幌市時計台'],
+  ['kinkaku','✨','金閣寺','京都府',35.03950,135.72850,'en','Kinkaku-ji'],
+  ['todai','🦌','東大寺','奈良県',34.68897,135.83983,'ja','東大寺'],
+  ['osaka','🏯','大阪城','大阪府',34.68722,135.52583,'ja','大坂城'],
+  ['himeji','🏯','姫路城','兵庫県',34.83938,134.69410,'ja','姫路城'],
+  ['shuri','🏯','首里城','沖縄県',26.21703,127.71948,'ja','首里城']
+];
+const BUNKYO = [
+  ['civic','🏢','文京シビックセンター','春日',35.70787,139.75242,'ja','文京区役所'],
+  ['dome','⚾','東京ドーム','後楽',35.70583,139.75194,'ja','東京ドーム'],
+  ['korakuen','🌳','小石川後楽園','後楽',35.70511,139.74989,'ja','小石川後楽園'],
+  ['kodokan','🥋','講道館','春日',35.70806,139.75333,'ja','講道館'],
+  ['yushima','⛩️','湯島天満宮（湯島天神）','湯島',35.70786,139.76783,'ja','湯島天満宮'],
+  ['yasuda','🎓','東京大学 安田講堂','本郷',35.71333,139.76194,'ja','安田講堂'],
+  ['nezu','⛩️','根津神社','根津',35.72021,139.76069,'ja','根津神社'],
+  ['shokubutsu','🌿','小石川植物園','白山',35.71750,139.74653,'ja','東京大学大学院理学系研究科附属植物園'],
+  ['rikugien','🌸','六義園','本駒込',35.73306,139.74667,'ja','六義園'],
+  ['gokokuji','🛕','護国寺','大塚',35.72175,139.72564,'ja','護国寺'],
+  ['higo','🍁','肥後細川庭園','目白台',35.71314,139.72258,'ja','肥後細川庭園']
+];
+const TABS = { world: WORLD, japan: JAPAN, bunkyo: BUNKYO };
+const ALL = [].concat(WORLD, JAPAN, BUNKYO).map((a) => ({ id:a[0], emoji:a[1], name:a[2], place:a[3], lat:a[4], lon:a[5], src:a[6], page:a[7] }));
+const byId = {}; ALL.forEach((t) => { byId[t.id] = t; });
+const CIVIC = byId.civic;
+
+// ===== 計算（大圏距離と大圏方位） =====
+const R_KM = 6371, RAD = Math.PI / 180;
+function distanceKm(la1, lo1, la2, lo2) {
+  const dLa = (la2 - la1) * RAD, dLo = (lo2 - lo1) * RAD;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(la1 * RAD) * Math.cos(la2 * RAD) * Math.sin(dLo / 2) ** 2;
+  return 2 * R_KM * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function bearingDeg(la1, lo1, la2, lo2) {
+  const p1 = la1 * RAD, p2 = la2 * RAD, dLo = (lo2 - lo1) * RAD;
+  const y = Math.sin(dLo) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dLo);
+  return (Math.atan2(y, x) / RAD + 360) % 360;
+}
+const DIR16 = ['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
+const dirName = (deg) => DIR16[Math.round(deg / 22.5) % 16];
+const fmtKm = (km) => km < 10 ? (Math.round(km * 10) / 10).toFixed(1) : Math.round(km).toLocaleString('ja-JP');
+const fmtLatLon = (lat, lon) => (lat >= 0 ? '北緯' : '南緯') + Math.abs(lat).toFixed(1) + '度・' + (lon >= 0 ? '東経' : '西経') + Math.abs(lon).toFixed(1) + '度';
+
+// ===== いまの状態 =====
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('houi:' + k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('houi:' + k, v); } catch (e) {} }
+};
+let origin = { lat: CIVIC.lat, lon: CIVIC.lon, real: false };   // 位置が取れるまでは文京シビックセンター
+let target = byId[store.get('target', '')] || byId.eiffel;
+let antiMode = false;                                            // 「まっすぐ掘ったら」を表示中か
+let tab = TABS[store.get('tab', '')] ? store.get('tab', '') : 'world';
+let mode = 'manual';                                             // 'sensor'＝センサーで動く／'manual'＝指で回す
+let sensorSeen = false;
+let heading = 0, shown = 0;                                      // iPhoneの頭が向いている方位（度）と、画面に出している値
+let dirty = true, cur = { km: 0, brg: 0 };
+
+function setMsg(t) { $('msg').textContent = t || ''; $('msg').style.display = t ? 'block' : 'none'; }
+
+// ===== 表示の更新（文字の部分） =====
+function refresh() {
+  $('where').textContent = origin.real ? '📍 いまいる場所から' : '📍 文京シビックセンターから（場所は使っていません）';
+  const hint = $('t-hint');
+  hint.classList.remove('hit');
+  if (antiMode) {
+    const la = -origin.lat, lo = origin.lon > 0 ? origin.lon - 180 : origin.lon + 180;
+    let near = null, nd = Infinity;
+    ALL.forEach((t) => { const d = distanceKm(la, lo, t.lat, t.lon); if (d < nd) { nd = d; near = t; } });
+    $('t-name').textContent = '🕳️ 地球のちょうど裏側';
+    $('t-place').textContent = fmtLatLon(la, lo);
+    $('t-km').innerHTML = '12,742<small>km</small>';
+    $('t-dir').textContent = '向き：ま下（地球の中心を通ってまっすぐ掘ると）';
+    hint.textContent = '裏側からいちばん近い名所は「' + near.name + '」（そこから約' + fmtKm(nd) + 'km）';
+    $('t-trip').textContent = '地面の上を行くと約' + fmtKm(Math.PI * R_KM) + 'km。どの向きに出発しても同じ遠さです。';
+  } else {
+    const km = distanceKm(origin.lat, origin.lon, target.lat, target.lon);
+    const brg = bearingDeg(origin.lat, origin.lon, target.lat, target.lon);
+    cur = { km, brg };
+    $('t-name').textContent = target.emoji + ' ' + target.name;
+    $('t-place').textContent = target.place;
+    if (km < 0.05) {
+      $('t-km').textContent = 'ここです！';
+      $('t-dir').textContent = '';
+      $('t-trip').textContent = '';
+    } else {
+      $('t-km').innerHTML = fmtKm(km) + '<small>km</small>';
+      $('t-dir').textContent = '向き：' + dirName(brg) + '（北から時計回りに' + Math.round(brg) % 360 + '度）';
+      const walkH = km / 4, flyH = km / 900;
+      $('t-trip').textContent = km >= 300
+        ? '計算上：飛行機（時速900km）で約' + (flyH < 1 ? Math.round(flyH * 60) + '分' : (flyH < 10 ? flyH.toFixed(1) : Math.round(flyH)) + '時間') + '、休まず歩く（時速4km）と約' + Math.round(walkH / 24).toLocaleString('ja-JP') + '日'
+        : '計算上：歩く（時速4km）と約' + (walkH < 1 ? Math.max(1, Math.round(walkH * 60)) + '分' : (walkH < 10 ? walkH.toFixed(1) : Math.round(walkH)) + '時間');
+    }
+  }
+  $('m-sensor').classList.toggle('on', mode === 'sensor');
+  $('m-manual').classList.toggle('on', mode === 'manual');
+  $('anti').classList.toggle('on', antiMode);
+  renderList();
+  dirty = true;
+}
+
+function renderList() {
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  const box = $('list'); box.textContent = '';
+  TABS[tab].forEach((a) => {
+    const t = byId[a[0]];
+    const km = distanceKm(origin.lat, origin.lon, t.lat, t.lon);
+    const b = document.createElement('button');
+    b.className = 'row' + (!antiMode && t === target ? ' on' : '');
+    const e = document.createElement('span'); e.className = 'e'; e.textContent = t.emoji;
+    const n = document.createElement('span'); n.className = 'n';
+    const nb = document.createElement('b'); nb.textContent = t.name;
+    const ns = document.createElement('span'); ns.textContent = t.place;
+    n.append(nb, ns);
+    const k = document.createElement('span'); k.className = 'k'; k.textContent = km < 0.05 ? 'ここ' : fmtKm(km) + ' km';
+    const ar = document.createElement('span'); ar.className = 'a';
+    const i = document.createElement('i'); i.dataset.brg = bearingDeg(origin.lat, origin.lon, t.lat, t.lon);
+    ar.append(i);
+    b.append(e, n, k, ar);
+    b.onclick = () => { pick(t); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    box.append(b);
+  });
+}
+function pick(t) { target = t; antiMode = false; store.set('target', t.id); refresh(); }
+
+// ===== コンパスを描く =====
+const cv = $('cv'), ctx = cv.getContext('2d');
+let size = 300, css = {};
+function readColors() {
+  const s = getComputedStyle(document.documentElement);
+  ['--card','--text','--sub','--accent','--accent-soft','--line','--arrow','--hit','--ring','--north','--bg'].forEach((k) => { css[k] = s.getPropertyValue(k).trim(); });
+}
+function resize() {
+  const w = Math.min(cv.parentElement.clientWidth - 24, 340, Math.max(220, window.innerHeight * 0.46));
+  size = Math.max(200, Math.floor(w));
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.style.width = size + 'px'; cv.style.height = size + 'px';
+  cv.width = Math.round(size * dpr); cv.height = Math.round(size * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  dirty = true;
+}
+function angDiff(a, b) { return ((a - b + 540) % 360) - 180; }
+
+function draw(now) {
+  const c = size / 2, r = c - 16;
+  ctx.clearRect(0, 0, size, size);
+  // iPhoneの頭の向きを示す印（動かない）
+  ctx.fillStyle = css['--sub'];
+  ctx.beginPath(); ctx.moveTo(c, 2); ctx.lineTo(c - 8, 14); ctx.lineTo(c + 8, 14); ctx.closePath(); ctx.fill();
+
+  ctx.save(); ctx.translate(c, c);
+  // 文字盤（北が回る）
+  ctx.save(); ctx.rotate(-shown * RAD);
+  ctx.fillStyle = css['--ring']; ctx.strokeStyle = css['--line']; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  for (let d = 0; d < 360; d += 10) {
+    const big = d % 90 === 0, mid = d % 30 === 0;
+    ctx.save(); ctx.rotate(d * RAD);
+    ctx.strokeStyle = d === 0 ? css['--north'] : css['--sub']; ctx.lineWidth = big ? 3 : mid ? 2 : 1;
+    ctx.beginPath(); ctx.moveTo(0, -r + 3); ctx.lineTo(0, -r + (big ? 14 : mid ? 11 : 7)); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.font = '800 ' + Math.round(size * 0.075) + 'px -apple-system,"Hiragino Sans",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  [['北', 0], ['東', 90], ['南', 180], ['西', 270]].forEach((p) => {
+    ctx.save(); ctx.rotate(p[1] * RAD); ctx.translate(0, -r + 30); ctx.rotate(-p[1] * RAD + shown * RAD);
+    ctx.fillStyle = p[1] === 0 ? css['--north'] : css['--sub']; ctx.fillText(p[0], 0, 0);
+    ctx.restore();
+  });
+  ctx.restore();
+
+  if (antiMode) {
+    // 「地球の裏側」：穴に吸い込まれていく輪
+    const t = (now / 1400) % 1;
+    for (let i = 0; i < 5; i++) {
+      const f = 1 - ((i + t) / 5);
+      ctx.strokeStyle = css['--accent']; ctx.globalAlpha = 0.15 + 0.7 * (1 - f); ctx.lineWidth = 2 + 5 * f;
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(1, (r - 50) * f), 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = css['--text']; ctx.beginPath(); ctx.arc(0, 0, size * 0.09, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = css['--card']; ctx.font = '800 ' + Math.round(size * 0.06) + 'px -apple-system,"Hiragino Sans",sans-serif';
+    ctx.fillText('ま下', 0, 1);
+  } else if (cur.km >= 0.05) {
+    const rel = angDiff(cur.brg, shown);
+    const hit = mode === 'sensor' && Math.abs(rel) < 6;
+    const col = hit ? css['--hit'] : css['--arrow'];
+    const L = r - 44, w = size * 0.085;
+    ctx.save(); ctx.rotate(rel * RAD);
+    ctx.shadowColor = col; ctx.shadowBlur = hit ? 18 + 8 * Math.sin(now / 150) : 6;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(0, -L); ctx.lineTo(w * 1.9, -L + w * 2.6); ctx.lineTo(w * 0.7, -L + w * 2.6);
+    ctx.lineTo(w * 0.7, L * 0.45); ctx.lineTo(-w * 0.7, L * 0.45); ctx.lineTo(-w * 0.7, -L + w * 2.6); ctx.lineTo(-w * 1.9, -L + w * 2.6);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // まん中に名所の絵
+    ctx.fillStyle = css['--card']; ctx.strokeStyle = col; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, size * 0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.font = Math.round(size * 0.1) + 'px -apple-system,"Apple Color Emoji",sans-serif';
+    ctx.fillStyle = css['--text']; ctx.fillText(target.emoji, 0, 2);
+  } else {
+    ctx.font = Math.round(size * 0.2) + 'px -apple-system,"Apple Color Emoji",sans-serif';
+    ctx.fillText(target.emoji, 0, 4);
+  }
+  ctx.restore();
+}
+
+let lastHint = '', lastListAngle = 999, raf = 0;
+function frame(now) {
+  raf = requestAnimationFrame(frame);
+  const d = angDiff(heading, shown);
+  const moving = Math.abs(d) > 0.05;
+  if (moving) shown = (shown + (Math.abs(d) < 0.3 ? d : d * 0.2) + 360) % 360;
+  const rel = angDiff(cur.brg, shown);
+  const hit = !antiMode && mode === 'sensor' && cur.km >= 0.05 && Math.abs(rel) < 6;
+  if (moving || dirty || antiMode || hit) draw(now);
+  // 下のひとこと
+  if (!antiMode) {
+    let h;
+    if (cur.km < 0.05) h = 'いま、この名所のすぐそばにいます。';
+    else if (mode === 'sensor') h = hit ? '🎯 この先です！ まっすぐ ' + fmtKm(cur.km) + ' km' : (rel > 0 ? '右へ回ってみよう ↻' : '左へ回ってみよう ↺');
+    else h = Math.abs(shown) < 0.5 || Math.abs(shown - 360) < 0.5 ? '北を上にした向きです。コンパスは指で回せます。' : 'コンパスを指で回して、北を本当の北に合わせると、矢印の先に名所があります。';
+    if (h !== lastHint) { lastHint = h; $('t-hint').textContent = h; $('t-hint').classList.toggle('hit', hit); }
+  } else lastHint = '';
+  // 一覧の小さな矢印
+  if (dirty || Math.abs(angDiff(shown, lastListAngle)) > 1) {
+    lastListAngle = shown;
+    document.querySelectorAll('#list .a i').forEach((i) => { i.style.transform = 'rotate(' + (Number(i.dataset.brg) - shown).toFixed(1) + 'deg)'; });
+  }
+  dirty = false;
+}
+
+// ===== 指でコンパスを回す =====
+let drag = null;
+function pointAngle(e) { const b = cv.getBoundingClientRect(); return Math.atan2(e.clientY - (b.top + b.height / 2), e.clientX - (b.left + b.width / 2)) / RAD; }
+cv.addEventListener('pointerdown', (e) => {
+  if (mode === 'sensor') { setManual(); }
+  drag = { a: pointAngle(e) }; try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const a = pointAngle(e), d = angDiff(a, drag.a);
+  drag.a = a; heading = (heading - d + 360) % 360; shown = heading; dirty = true;
+});
+const endDrag = () => { drag = null; };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+
+function setManual() { mode = 'manual'; refresh(); }
+$('m-manual').onclick = () => { setManual(); setMsg(''); };
+$('m-north').onclick = () => { mode = 'manual'; heading = 0; refresh(); };
+$('m-sensor').onclick = () => { startSensor(); };
+
+// ===== 向きのセンサー =====
+let listening = false, sensorTimer = 0;
+function onOrient(e) {
+  let h = null;
+  if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) h = e.webkitCompassHeading;       // iPhone
+  else if (e.absolute === true && typeof e.alpha === 'number') h = 360 - e.alpha;                                      // そのほかの端末
+  if (h === null) return;
+  const so = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : 0;
+  h = (h + so + 360) % 360;
+  if (!sensorSeen) { sensorSeen = true; clearTimeout(sensorTimer); if (wantSensor) { mode = 'sensor'; setMsg(''); refresh(); } }
+  if (mode === 'sensor') heading = h;
+}
+let wantSensor = false;
+async function startSensor() {
+  wantSensor = true;
+  try {
+    if (!window.DeviceOrientationEvent) throw new Error('none');
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const r = await DeviceOrientationEvent.requestPermission();   // iPhoneでは、ボタンを押した中で許可を求める
+      if (r !== 'granted') { noSensor('向きのセンサーが許可されませんでした。コンパスを指で回すか、「北を上」で見てください。'); return; }
+    }
+    if (!listening) {
+      listening = true;
+      window.addEventListener('deviceorientation', onOrient);
+      window.addEventListener('deviceorientationabsolute', onOrient);
+    }
+    if (sensorSeen) { mode = 'sensor'; setMsg(''); refresh(); }
+    else { clearTimeout(sensorTimer); sensorTimer = setTimeout(() => { if (!sensorSeen) noSensor('この端末では向きのセンサーが使えないようです。コンパスを指で回すか、「北を上」で見てください。'); }, 2500); }
+  } catch (err) {
+    noSensor('この端末では向きのセンサーが使えません。コンパスを指で回すか、「北を上」で見てください。');
+  }
+}
+function noSensor(text) { wantSensor = false; mode = 'manual'; setMsg(text); refresh(); }
+
+// ===== 今いる場所 =====
+function locate() {
+  if (!navigator.geolocation) { refresh(); return; }
+  navigator.geolocation.getCurrentPosition((p) => {
+    const la = p.coords.latitude, lo = p.coords.longitude;
+    if (typeof la === 'number' && typeof lo === 'number' && !isNaN(la) && !isNaN(lo)) { origin = { lat: la, lon: lo, real: true }; refresh(); }
+  }, () => {
+    origin = { lat: CIVIC.lat, lon: CIVIC.lon, real: false };
+    const m = $('msg').textContent;
+    setMsg((m ? m + ' ' : '') + '場所は使えませんでした。「文京シビックセンターから」の向きと距離で動きます。');
+    refresh();
+  }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
+}
+
+$('start').onclick = async () => {
+  $('start').textContent = '🔄 場所と向きを取り直す';
+  $('start').className = 'plain'; $('start').style.width = '100%';
+  setMsg('');
+  await startSensor();   // 先に向き（ボタンを押した中で許可を求める必要があるため）
+  locate();
+};
+
+// ===== おたのしみ =====
+$('dice').onclick = () => {
+  const pool = ALL.filter((t) => t !== target && distanceKm(origin.lat, origin.lon, t.lat, t.lon) >= 0.05);
+  let n = 0; const spin = setInterval(() => {
+    const t = pool[Math.floor(Math.random() * pool.length)];
+    target = t; antiMode = false; refresh();
+    if (++n >= 8) { clearInterval(spin); pick(t); for (const k in TABS) if (TABS[k].some((a) => a[0] === t.id)) tab = k; store.set('tab', tab); refresh(); }
+  }, 90);
+};
+$('anti').onclick = () => { antiMode = !antiMode; refresh(); };
+document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; store.set('tab', tab); refresh(); }; });
+
+// ===== 説明と出典 =====
+(function buildSources() {
+  const tb = $('src');
+  const head = document.createElement('tr');
+  ['名所', '緯度', '経度', '出典'].forEach((h) => { const th = document.createElement('th'); th.textContent = h; head.append(th); });
+  tb.append(head);
+  ALL.forEach((t) => {
+    const tr = document.createElement('tr');
+    const cells = [t.name, t.lat.toFixed(5), t.lon.toFixed(5), t.src === 'def' ? '定義' : (t.src === 'ja' ? '日「' : '英「') + t.page + '」'];
+    cells.forEach((v, i) => { const td = document.createElement('td'); td.textContent = v; if (i === 1 || i === 2) td.className = 'num'; tr.append(td); });
+    tb.append(tr);
+  });
+})();
+$('open-info').onclick = () => { $('info').classList.add('open'); $('info').scrollTop = 0; };
+$('info-close').onclick = () => $('info').classList.remove('open');
+
+// ===== 画面を離れたら止める・戻ったら動かす =====
+document.addEventListener('visibilitychange', () => {
+  cancelAnimationFrame(raf);
+  if (!document.hidden) { dirty = true; raf = requestAnimationFrame(frame); }
+});
+window.addEventListener('resize', resize);
+if (window.matchMedia) {
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const onScheme = () => { readColors(); dirty = true; };
+  if (mq.addEventListener) mq.addEventListener('change', onScheme); else if (mq.addListener) mq.addListener(onScheme);
+}
+
+// ===== オフライン動作と更新の受け取り（サービスワーカー） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    reloaded = true; location.reload();
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = APP_VERSION;
+readColors(); resize(); refresh();
+raf = requestAnimationFrame(frame);
+</script>
+</body>
+</html>

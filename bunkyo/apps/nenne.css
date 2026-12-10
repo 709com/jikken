@@ -13,7 +13,8 @@
 .nn-meter i { display:block; height:4px; width:0; background:var(--shu); transition:width .4s; }
 .nn-list { border-top:0; background:var(--glass); border:var(--edge); border-radius:20px; box-shadow:var(--gloss); overflow:hidden; }
 .nn-list li { border-bottom:1px solid rgba(255,255,255,.07); }
-.nn-list b { font-weight:500; }
-.nn-list button[aria-pressed="true"] { background:linear-gradient(180deg,#d6ee76,#a9c740); }
+.nn-list b { font-family:var(--mincho); font-weight:700; letter-spacing:.05em; }
+.nn-list button[aria-pressed="true"] { background:var(--gold); }
+.nn-list button[aria-pressed="true"], .nn-list button[aria-pressed="true"] span { color:#1a1203; }
 .nn-meter, .nn-meter i { height:8px; border-radius:99px; }
 .nn-meter i { box-shadow:0 0 10px var(--shu); }

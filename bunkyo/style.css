@@ -149,3 +149,11 @@ dialog h2 { margin-top:0; }
   #view::before { content:"丘の上の、静謐。\A文京、という称号。"; left:0; font-size:26px; }
   #view::after { content:"全6窓口\A堂々完成"; right:0; font-size:34px; }
 }
+
+/* 「もっと見る」で開く部分 */
+.more { margin:22px 0 0; border:var(--edge); border-radius:18px; background:var(--glass); box-shadow:var(--gloss); padding:0 16px; }
+.more summary { display:flex; justify-content:space-between; align-items:center; min-height:54px; cursor:pointer; list-style:none; font-family:var(--mincho); font-weight:700; color:var(--shu); letter-spacing:.06em; }
+.more summary::-webkit-details-marker { display:none; }
+.more-btn::after { content:"もっと見る ▾"; font-family:var(--gothic); font-size:13px; font-weight:400; color:var(--sub); letter-spacing:0; }
+.more[open] .more-btn::after { content:"閉じる ▴"; }
+.more[open] { padding-bottom:12px; }

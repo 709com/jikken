@@ -180,17 +180,19 @@
       h('div', { id: 'dome-out' }),
       h('span', { class: 'lbl', text: '換算の向き' }),
       seg([['fwd', '数字から換算'], ['rev', '何個分から逆算']], 'dir', reset),
-      h('h2', { text: '区政モード（試験運用）' }),
-      kusei.length
-        ? h('div', { class: 'kusei' },
-            h('p', { class: 'small', text: '区の公式資料で確かめた数字を、同じ換算機にかけます。押すと換算します。' }),
-            kusei.map(function (k) {
-              return h('button', { type: 'button', onclick: function () {
-                st.dir = 'fwd'; st.preset = { name: k.name, one: '', value: k.value }; st.text = ''; build();
-                root.querySelector('#dome-out').scrollIntoView({ behavior: 'smooth', block: 'center' });
-              } }, h('span', null, k.name, k.note ? h('small', { class: 'small', text: k.note }) : null), h('b', { text: fmt(k.value) + ' ' + k.unit }));
-            }))
-        : h('div', { class: 'empty', text: st.kind === 'height' ? '高さの区政モードは、これから用意します。' : '区の数字を確かめているところです。' }));
+      // 区政モード：ふだんは閉じておき、「もっと見る」を押すと開く
+      h('details', { class: 'more', open: st.more || null, ontoggle: function (e) { st.more = e.target.open; } },
+        h('summary', null, h('span', { text: '区政モード（試験運用）' }), h('b', { class: 'more-btn' })),
+        kusei.length
+          ? h('div', { class: 'kusei' },
+              h('p', { class: 'small', text: '区の公式資料で確かめた数字を、同じ換算機にかけます。押すと換算します。' }),
+              kusei.map(function (k) {
+                return h('button', { type: 'button', onclick: function () {
+                  st.dir = 'fwd'; st.preset = { name: k.name, one: '', value: k.value }; st.text = ''; build();
+                  root.querySelector('#dome-out').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } }, h('span', null, k.name, k.note ? h('small', { class: 'small', text: k.note }) : null), h('b', { text: fmt(k.value) + ' ' + k.unit }));
+              }))
+          : h('div', { class: 'empty', text: st.kind === 'height' ? '高さの区政モードは、これから用意します。' : '区の数字を確かめているところです。' })));
     draw();
   }
 

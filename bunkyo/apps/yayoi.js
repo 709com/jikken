@@ -1,5 +1,5 @@
 // このファイルは、三番窓口「弥生コンパス」です。
-// 画面の土器から伸びる光が、「弥生式土器発掘ゆかりの地」の碑の方角を指し、碑までの距離を出します。
+// 画面の土器（計算で描いた自作の絵）から伸びる青白い光線が、「弥生式土器発掘ゆかりの地」の碑の方角を指し、碑までの距離を出します。
 // 碑の位置と説明は data/yayoi.js にあります（公的な資料で確かめたもの）。
 // 現在地と端末の向きは、その場の計算に使うだけです。保存も送信もしません。
 (function () {
@@ -58,16 +58,20 @@
     st.msg = ''; setKids(root, h('div', { class: 'empty', text: '現在地を調べています…' }));
   }
   function stage() {
+    // 青白い光線：土器の中から、輪を突き抜けて外まで伸びる（幅のちがう線を重ねて、光に見せる）
     S.beam = svgEl('g', null,
-      svgEl('line', { x1: 150, y1: 150, x2: 150, y2: 6, class: 'yy-glow' }),
-      svgEl('line', { x1: 150, y1: 150, x2: 150, y2: 6, class: 'yy-beam' }),
-      svgEl('path', { d: 'M150 0 L141 18 H159 Z', class: 'yy-tip' }));
+      svgEl('line', { x1: 150, y1: 150, x2: 150, y2: -240, class: 'yy-glow3' }),
+      svgEl('line', { x1: 150, y1: 150, x2: 150, y2: -240, class: 'yy-glow' }),
+      svgEl('line', { x1: 150, y1: 150, x2: 150, y2: -240, class: 'yy-beam' }),
+      svgEl('line', { x1: 150, y1: 150, x2: 150, y2: -240, class: 'yy-core' }),
+      svgEl('line', { x1: 150, y1: 150, x2: 150, y2: -240, class: 'yy-run' }));
     S.north = svgEl('g', null, svgEl('text', { x: 150, y: 24, class: 'yy-n', 'text-anchor': 'middle' }, '北'), svgEl('line', { x1: 150, y1: 30, x2: 150, y2: 44, class: 'yy-tick' }));
-    var dial = svgEl('svg', { viewBox: '0 0 300 300', class: 'yy-dial', role: 'img', 'aria-label': '土器から伸びる光が、碑の方角を指しています' },
-      svgEl('circle', { cx: 150, cy: 150, r: 146, class: 'yy-ring' }), S.north, S.beam,
-      // 弥生式土器（つぼ形）の線画。自作。
-      svgEl('path', { class: 'yy-pot', d: 'M132 108 H168 M136 108 C137 122 141 126 141 134 C120 142 108 160 108 178 C108 202 126 216 150 216 C174 216 192 202 192 178 C192 160 180 142 159 134 C159 126 163 122 164 108' }),
-      svgEl('path', { class: 'yy-pot2', d: 'M113 166 H187 M110 176 H190 M136 216 H164' }));
+    var dial = svgEl('svg', { viewBox: '0 0 300 300', class: 'yy-dial', role: 'img', 'aria-label': '土器から伸びる青白い光が、碑の方角を指しています' },
+      svgEl('circle', { cx: 150, cy: 150, r: 146, class: 'yy-ring' }), S.north,
+      // 土器の絵（apps/doki.png）。計算で描いた自作の絵で、写真ではありません。作り方は tools/doki.py。
+      svgEl('image', { href: './apps/doki.png', x: 62, y: 62, width: 176, height: 176, class: 'yy-doki' }),
+      S.beam,
+      svgEl('circle', { cx: 150, cy: 150, r: 20, class: 'yy-eye2' }), svgEl('circle', { cx: 150, cy: 150, r: 7, class: 'yy-eye' }));
     S.dist = h('b'); S.unit = h('span'); S.dirTxt = h('p', { class: 'yy-dir' }); S.note = h('p', { class: 'small' });
     setKids(root, dial, h('p', { class: 'yy-dist' }, '碑まで ', S.dist, S.unit), S.dirTxt, S.note,
       h('button', { class: 'btn', type: 'button', onclick: function () { stop(); build(); } }, 'おわる'), about());

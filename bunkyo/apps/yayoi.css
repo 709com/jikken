@@ -3,15 +3,21 @@
 .yy-ring { fill:var(--card); stroke:var(--ink); stroke-width:2.5; }
 .yy-n { font-size:17px; font-weight:700; fill:var(--shu); }
 .yy-tick { stroke:var(--shu); stroke-width:2; }
-.yy-beam { stroke:#2f7fd6; stroke-width:4; stroke-linecap:round; }
-.yy-glow { stroke:#2f7fd6; stroke-width:16; stroke-linecap:round; opacity:.22; }
-.yy-tip { fill:#2f7fd6; }
-.yy-pot { fill:var(--card); stroke:var(--ink); stroke-width:3; stroke-linejoin:round; stroke-linecap:square; }
-.yy-pot2 { fill:none; stroke:var(--ink); stroke-width:1.5; }
 .yy-dist { text-align:center; font-size:20px; font-weight:700; margin:10px 0 0; }
 .yy-dist b { font-size:56px; color:var(--shu); font-variant-numeric:tabular-nums; }
 .yy-dir { text-align:center; font-size:16px; margin:2px 0 0; min-height:26px; }
 .yy-h { font-size:19px; border-bottom:1px solid rgba(255,255,255,.14); padding-bottom:4px; margin:30px 0 8px; }
 .yy-dist b { background:var(--gold); -webkit-background-clip:text; background-clip:text; color:transparent; font-family:var(--mincho); font-weight:700; }
-.yy-beam, .yy-glow { stroke:#f6e27a; } .yy-tip { fill:#f6e27a; }
 .yy-ring { stroke:#c9a227; }
+.yy-dial { overflow:visible; margin:70px auto 10px; }
+.yy-doki { filter:drop-shadow(0 0 10px rgba(90,170,255,.6)); }
+.yy-glow3 { stroke:#3d8bff; stroke-width:46; stroke-linecap:round; opacity:.13; }
+.yy-glow { stroke:#58b4ff; stroke-width:20; stroke-linecap:round; opacity:.32; }
+.yy-beam { stroke:#a9dcff; stroke-width:8; stroke-linecap:round; opacity:.9; }
+.yy-core { stroke:#fff; stroke-width:2.6; stroke-linecap:round; }
+.yy-run { stroke:#fff; stroke-width:5; stroke-linecap:round; stroke-dasharray:3 50; opacity:.85; animation:yy-run .7s linear infinite; }
+.yy-eye { fill:#fff; } .yy-eye2 { fill:#7cc6ff; opacity:.55; animation:yy-pulse 1.6s ease-in-out infinite; }
+.yy-glow, .yy-glow3 { animation:yy-pulse 1.6s ease-in-out infinite; }
+@keyframes yy-run { to { stroke-dashoffset:-53; } }
+@keyframes yy-pulse { 50% { opacity:.2; } }
+@media (prefers-reduced-motion: reduce) { .yy-run, .yy-eye2, .yy-glow, .yy-glow3 { animation:none; } }

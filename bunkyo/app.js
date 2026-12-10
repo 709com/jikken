@@ -1,4 +1,4 @@
-// このファイルは「文京区民アプリ」の骨組みです。最初の画面（6つのタイル）、共通のページ、
+// このファイルは「文京区民専用アプリ」の骨組みです。最初の画面（6つのタイル）、共通のページ、
 // 「新しい機能が届きました」の知らせ、お休みの切り替えを受け持ちます。
 // 各機能（換算機など）は apps/ の中の別ファイルで、ここには書きません。
 (function () {
@@ -41,14 +41,6 @@
     nenne: ['M31 7 A17 17 0 1 0 41 33 A14 14 0 0 1 31 7 Z', 'M8 8 h7 l-7 8 h7'],
     botsu: ['M8 19 H40 V41 H8 Z', 'M5 10 H43 V19 H5 Z', 'M19 27 H29']
   };
-  function sealSvg() { // 角印「本家」
-    var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg');
-    s.setAttribute('viewBox', '0 0 60 60'); s.setAttribute('class', 'seal'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', '本家の印');
-    s.innerHTML = '<rect x="3" y="3" width="54" height="54" rx="3" fill="none" stroke="currentColor" stroke-width="4"/>' +
-      '<text x="30" y="27" text-anchor="middle" font-size="21" font-weight="700" fill="currentColor" font-family="Hiragino Mincho ProN,Yu Mincho,serif">本</text>' +
-      '<text x="30" y="50" text-anchor="middle" font-size="21" font-weight="700" fill="currentColor" font-family="Hiragino Mincho ProN,Yu Mincho,serif">家</text>';
-    return s;
-  }
 
   function today() { // 日本時間の今日（例：2026-11-23）
     return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date());
@@ -95,10 +87,9 @@
     view.replaceChildren(
       h('header', { class: 'mast' },
         h('p', { class: 'doc', text: '区民各位　　　　　文換第一号' }),
-        h('h1', { text: '文京区民アプリ' }),
+        h('h1', { text: '文京区民専用アプリ' }),
         h('p', { class: 'sub', text: '〜本家・東京ドーム換算機〜' }),
-        h('p', { class: 'by', text: '制作：ぶんきょう子育て.ネット（区議会の会派）' }),
-        sealSvg()),
+        h('p', { class: 'by', text: '制作：ぶんきょう子育て.ネット（区議会の会派）' })),
       h('p', { class: 'guide' }, h('span', { text: (C.TILES.every(function (t) { return t.status === 'open'; }) ? '窓口は6つ。番号をえらんでどうぞ。' : '窓口は6つ。支度のできた順に開きます。') }), h('span', { text: '本日 ' + C.TILES.filter(function (t) { return t.status === 'open'; }).length + '／6' })),
       list,
       h('nav', { class: 'foot', 'aria-label': 'このアプリの案内' },

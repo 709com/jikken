@@ -119,11 +119,11 @@
     if (L.ref) text(L.ref, W / 2, 1000, '26px ' + G, 'center', SUB, W - 200);
     var wareki = new Intl.DateTimeFormat('ja-JP-u-ca-japanese', { timeZone: 'Asia/Tokyo', era: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(t);
     text(wareki, 110, 1100, '36px ' + M, 'left');
-    text('文京区民アプリ　東京ドーム換算窓口', 110, 1156, '36px ' + M, 'left');
-    // 角印「本家」
+    text('文京区民専用アプリ　東京ドーム換算窓口', 110, 1156, '36px ' + M, 'left');
+    // 角印「専用」
     c.save(); c.translate(880, 1100); c.rotate(-0.09); c.strokeStyle = SHU; c.lineWidth = 9; c.globalAlpha = 0.9;
     c.strokeRect(-70, -70, 140, 140);
-    text('本', 0, -6, '700 60px ' + M, 'center', SHU); text('家', 0, 54, '700 60px ' + M, 'center', SHU);
+    text('専', 0, -6, '700 60px ' + M, 'center', SHU); text('用', 0, 54, '700 60px ' + M, 'center', SHU);
     c.restore();
     text('この証明書は冗談です。効力はありません。数字の根拠は、アプリ内「数字の出どころ」をご覧ください。', W / 2, 1236, '21px ' + G, 'center', SUB, W - 160);
     text('制作：ぶんきょう子育て.ネット　／　文京区の公式のものではありません　／　株式会社東京ドームとは関係ありません', W / 2, 1270, '21px ' + G, 'center', SUB, W - 160);

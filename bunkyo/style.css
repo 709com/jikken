@@ -1,4 +1,4 @@
-/* このファイルは「文京区民アプリ」の見た目です。
+/* このファイルは「文京区民専用アプリ」の見た目です。
    決まり（0.13.0で一新）：漆黒の地に、金。富豪の持ちものの顔です（中身は冗談のまま）。
    金の縁どりのカード、金箔ふうの見出しと数字、金のボタン（光が走る）。見出しと数字は明朝・洋風の飾り書体。
    昼・夜の切り替えはせず、いつも黒い画面です。特定の会社のロゴや絵は使っていません。 */
@@ -34,13 +34,12 @@ main:focus { outline:none; }
 .noscript { padding:24px; }
 
 /* ── 最初の画面 ── */
-.mast { padding:20px 78px 18px 18px; margin:16px 0 14px; position:relative; background:var(--glass); border:var(--edge); border-radius:24px; box-shadow:var(--gloss); overflow:hidden; }
+.mast { padding:22px 18px 20px; text-align:center; margin:16px 0 14px; position:relative; background:var(--glass); border:var(--edge); border-radius:24px; box-shadow:var(--gloss); overflow:hidden; }
 .mast::after { content:""; position:absolute; left:0; right:0; top:0; height:46%; background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0)); pointer-events:none; }
 .mast .doc { font-size:11px; letter-spacing:.3em; color:var(--sub); margin:0 0 4px; }
-.mast h1 { font-family:var(--mincho); font-size:29px; line-height:1.25; margin:0; letter-spacing:.03em; white-space:nowrap; font-weight:700; background:var(--gold); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 2px 6px rgba(214,170,60,.35)); }
+.mast h1 { font-family:var(--mincho); font-size:31px; line-height:1.25; margin:0; letter-spacing:.08em; white-space:nowrap; font-weight:700; background:var(--gold); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 2px 6px rgba(214,170,60,.35)); }
 .mast .sub { font-family:var(--mincho); font-size:14px; margin:6px 0 0; letter-spacing:.04em; color:var(--shu); font-weight:400; }
 .mast .by { font-size:12px; color:var(--sub); margin:8px 0 0; }
-.seal { position:absolute; right:16px; top:18px; width:58px; height:58px; color:var(--shu); transform:rotate(-6deg); filter:drop-shadow(0 0 10px rgba(246,226,122,.7)); }
 .guide { font-size:13px; color:var(--sub); margin:0 4px 10px; display:flex; justify-content:space-between; align-items:center; }
 .guide span:last-child { color:#1a1203; background:var(--gold); border-radius:999px; padding:1px 12px; font-weight:600; font-variant-numeric:tabular-nums; box-shadow:inset 0 1px 0 rgba(255,255,255,.5); }
 
@@ -134,5 +133,5 @@ dialog::backdrop { background:rgba(0,0,0,.7); -webkit-backdrop-filter:blur(6px);
 dialog h2 { margin-top:0; }
 .pause { text-align:center; padding:22vh 8px 0; }
 .pause h1 { font-family:var(--mincho); font-size:26px; color:var(--shu); }
-@media (max-width:350px) { .mast h1 { font-size:24px; } .tile .name { font-size:13px; } .tile svg { width:72px; height:72px; padding:17px; } }
+@media (max-width:350px) { .mast h1 { font-size:25px; letter-spacing:.04em; } .tile .name { font-size:13px; } .tile svg { width:72px; height:72px; padding:17px; } }
 @media (prefers-reduced-motion: reduce) { .tile, .btn { transition:none; } .btn::after { animation:none; } }

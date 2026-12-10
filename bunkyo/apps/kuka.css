@@ -21,5 +21,6 @@
 .kk-night.ring .clock, .kk-night.ring .at { color:#f3efe4; }
 .kk-night.ring button { background:#f3efe4; color:#000; border-color:#f3efe4; }
 .kk-lyrics p.ln.now { border-radius:0 10px 10px 0; }
-.kk-count, .kk-score b { font-weight:200; color:#fff; text-shadow:0 0 22px rgba(200,226,95,.5); }
+.kk-count, .kk-score b { background:var(--gold); -webkit-background-clip:text; background-clip:text; color:transparent; font-family:var(--mincho); font-weight:700; }
+.kk-lyrics p.ln { font-family:var(--mincho); }
 .kk-time { border-radius:14px; }

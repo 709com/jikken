@@ -34,7 +34,8 @@
 .pz-piece.no .pz-shape { animation:pz-no .3s linear; }
 @keyframes pz-no { 0%,100% { transform:translate(0,0); } 25% { transform:translate(-14px,0); } 75% { transform:translate(14px,0); } }
 @media (prefers-reduced-motion: reduce) { .pz-svg.snap, .pz-svg.fin, .pz-piece.no .pz-shape { animation:none; } }
-.pz-q b { font-weight:400; }
-.pz-land { fill:#17181b; } .pz-edge { stroke:#e9ebee; stroke-width:4; }
+.pz-q b { font-family:var(--mincho); font-weight:700; }
+.pz-land { fill:#0e0b05; } .pz-edge { stroke:#d9b84a; stroke-width:4; }
+.pz-hint { stroke:#5a4a1f; } .pz-ok { stroke:#d9b84a; fill:#f6e27a; } .pz-spot { stroke:#d9b84a; fill:#0e0b05; }
 .pz-shape { stroke:#0c0c0d; }
-.pz-name { fill:#fff; stroke:#0c0c0d; font-weight:600; }
+.pz-name { fill:#fff6c2; stroke:#0a0703; font-family:var(--mincho); }

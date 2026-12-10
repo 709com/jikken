@@ -88,15 +88,15 @@
       h('header', { class: 'mast' },
         h('p', { class: 'doc', text: '区民各位　　　　　文換第一号' }),
         h('h1', { text: '文京区民専用アプリ' }),
-        h('p', { class: 'sub', text: '〜本家・東京ドーム換算機〜' }),
-        h('p', { class: 'by', text: '制作：ぶんきょう子育て.ネット（区議会の会派）' })),
+        h('p', { class: 'sub', text: '〜本家・東京ドーム換算機〜' })),
       h('p', { class: 'guide' }, h('span', { text: (C.TILES.every(function (t) { return t.status === 'open'; }) ? '窓口は6つ。番号をえらんでどうぞ。' : '窓口は6つ。支度のできた順に開きます。') }), h('span', { text: '本日 ' + C.TILES.filter(function (t) { return t.status === 'open'; }).length + '／6' })),
       list,
       h('nav', { class: 'foot', 'aria-label': 'このアプリの案内' },
         h('a', { href: '#/voices' }, '届いた声と、その後'),
         h('a', { href: '#/sources' }, '数字の出どころ'),
         h('a', { href: '#/about' }, 'このアプリについて')),
-      h('p', { class: 'small', text: '冗談のアプリです。株式会社東京ドームとは関係ありません。版 ' + C.VERSION }));
+      h('p', { class: 'small', text: '冗談のアプリです。株式会社東京ドームとは関係ありません。版 ' + C.VERSION }),
+      h('p', { class: 'by', text: '制作：ぶんきょう子育て.ネット（区議会の会派）' }));
   }
   function teaser(t) {
     var d = h('dialog', null,

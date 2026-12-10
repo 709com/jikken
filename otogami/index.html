@@ -480,13 +480,13 @@ const OtoCore = (() => {
   }
   // 鳴った長さ(marks)と、その間の休み(gaps)の列 → 符号の並び
   function classifyMorse(marks, gaps, opt) {
-    opt = opt || {}; const e = estimateUnit(marks, gaps, opt.hint), u = e.u, word = (opt.wordGap || 5) * u;
+    opt = opt || {}; const e = estimateUnit(marks, gaps, opt.hint), u = e.u, word = (opt.wordGap || 4.7) * u; // 響きで音がのびる分、境目を少し手前に置く
     const codes = []; let cur = '';
     for (let i = 0; i < marks.length; i++) {
       cur += marks[i] > e.thr ? '-' : '.';
       if (i < marks.length - 1) {
         const g = gaps[i];
-        if (g >= word) { codes.push(cur, ' '); cur = ''; } else if (g >= 2 * u) { codes.push(cur); cur = ''; }
+        if (g >= word) { codes.push(cur, ' '); cur = ''; } else if (g >= 1.7 * u) { codes.push(cur); cur = ''; }
       }
     }
     if (cur) codes.push(cur);
@@ -514,15 +514,19 @@ const OtoCore = (() => {
       const none = { codes: [], text: '', unit: 0, signal: false }, F = this.frames, nb = this.nb;
       if (F < 20) return none;
       const pct = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(arr.length * p))];
-      // いちばん「鳴ったり止んだり」がはっきりしている高さを選ぶ
-      let bestB = 0, bestC = -1; const step = Math.max(1, Math.floor(F / 3000));
+      // 短くても続けて強く鳴った高さを選ぶ（一瞬の物音は数えない）
+      let bestB = 0, bestV = -1; const step = Math.max(1, Math.floor(F / 3000)), E = this.E;
       for (let b = 0; b < nb; b++) {
-        const s = []; for (let i = 0; i < F; i += step) s.push(this.E[i * nb + b]); s.sort((x, y) => x - y);
-        const c = pct(s, 0.99) / (pct(s, 0.2) + 1e-15); if (c > bestC) { bestC = c; bestB = b; }
+        let mx = 0;
+        for (let i = 2; i < F - 2; i++) { const m = Math.min(E[(i - 2) * nb + b], E[(i - 1) * nb + b], E[i * nb + b], E[(i + 1) * nb + b], E[(i + 2) * nb + b]); if (m > mx) mx = m; }
+        if (mx > bestV) { bestV = mx; bestB = b; }
       }
       const env = new Float32Array(F); for (let i = 0; i < F; i++) env[i] = 10 * Math.log10(this.E[i * nb + bestB] + 1e-15);
-      const sorted = Array.from(env).sort((x, y) => x - y), lo = pct(sorted, 0.25);
-      let hi = -200; for (let i = 2; i < F - 2; i++) { const m = Math.min(env[i - 2], env[i - 1], env[i], env[i + 1], env[i + 2]); if (m > hi) hi = m; }
+      // まわりの高さの音（雑音）の大きさを、くらべる基準にする
+      const fl = [], tmp = [];
+      for (let i = 0; i < F; i += step) { tmp.length = 0; for (let b = 0; b < nb; b++) if (Math.abs(b - bestB) >= 3) tmp.push(this.E[i * nb + b]); tmp.sort((x, y) => x - y); fl.push(tmp[tmp.length >> 1]); }
+      fl.sort((x, y) => x - y); const lo = 10 * Math.log10(pct(fl, 0.5) + 1e-15);
+      const hi = 10 * Math.log10(bestV + 1e-15);
       if (hi - lo < 18) return none; // 雑音だけのときは何も出さない
       const onT = hi - 9, offT = hi - 12; // いちばん強い音より少し下を境目にする（響きの残りを拾わないため）
       let runs = [], on = false, st = 0;
@@ -762,7 +766,7 @@ function morseCheck() {
   return { ok: !r.bad.length && mItems.some((it) => !it.space), mode, text: text.trim() };
 }
 $('m-text').addEventListener('input', morseCheck);
-['m-speed', 'm-light', 'm-sound', 'm-rmode', 't-mode', 't-sound'].forEach((id) => $(id).addEventListener('input', () => { speedLabel(); savePrefs(); }));
+['m-speed', 'm-light', 'm-sound', 'm-rmode', 't-mode', 't-sound'].forEach((id) => $(id).addEventListener('input', () => { speedLabel(); savePrefs(); if (id === 'm-light' || id === 'm-sound') morseCheck(); }));
 // 時間割に沿って、音・光・字の強調を進める
 async function runMorse(items, opt) {
   const segs = C.morseTimeline(items, opt.dot); let total = 0; const ends = segs.map((s) => (total += s.ms));

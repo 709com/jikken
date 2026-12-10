@@ -1,0 +1,590 @@
+<!doctype html>
+<!-- このファイルは「きょうの模様」の本体です。日付をもとに、毎日ちがう模様を1枚だけ描きます（同じ日なら、だれのiPhoneでも同じ模様）。 -->
+<!-- 模様はiPhoneの中で計算して描くだけで、通信はしません。お気に入りの日付はiPhoneの中だけに保存します。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>きょうの模様</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="きょうの模様">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#17142b">
+<style>
+  :root { --bg:#f5f4fa; --card:#fff; --text:#1d1b2e; --sub:#615d78; --accent:#4b3fa0; --accent-soft:#e6e3f6; --line:#dddaea; --danger:#c8372d; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#13111f; --card:#1e1b30; --text:#eeecf7; --sub:#a6a2bd; --accent:#a99cf2; --accent-soft:#2b2647; --line:#322d4c; --danger:#ef6b61; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; overflow:hidden; }
+  body { margin:0; background:#17142b; color:#fff; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.5; }
+  button { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  #stage { position:fixed; inset:0; touch-action:pan-y; }
+  #stage canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transform:scale(1.04); transition:opacity .45s ease, transform .6s ease; }
+  #stage canvas.show { opacity:1; transform:none; }
+  .panel { position:fixed; left:0; right:0; z-index:3; padding:0 12px; transition:opacity .3s, transform .3s; pointer-events:none; }
+  .panel > div { max-width:520px; margin:0 auto; background:rgba(18,16,34,.62); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-radius:18px; padding:10px 12px; pointer-events:auto; box-shadow:0 4px 18px rgba(0,0,0,.25); }
+  #top { top:calc(10px + env(safe-area-inset-top)); }
+  #bottom { bottom:calc(12px + env(safe-area-inset-bottom)); }
+  body.bare #top { opacity:0; transform:translateY(-20px); } body.bare #bottom { opacity:0; transform:translateY(20px); }
+  body.bare .panel > div { pointer-events:none; }
+  .daterow { display:flex; align-items:center; gap:6px; }
+  .daterow .mid { flex:1; min-width:0; text-align:center; }
+  #date-text { font-size:clamp(.95rem, 4.6vw, 1.12rem); font-weight:700; white-space:nowrap; }
+  #style-text { font-size:.8rem; opacity:.85; }
+  .nav { width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,.16); font-size:1.2rem; flex:0 0 auto; }
+  .btns { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .btns button, .btns label { background:rgba(255,255,255,.16); border-radius:12px; padding:10px 2px; font-size:.84rem; font-weight:700; text-align:center; position:relative; overflow:hidden; white-space:nowrap; display:block; cursor:pointer; }
+  .btns .wide { grid-column:1 / -1; background:#fff; color:#1d1b2e; font-size:1rem; padding:13px 4px; }
+  .btns .wide.stop { background:rgba(255,255,255,.35); color:rgba(255,255,255,.9); }
+  .btns input[type=date] { position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:16px; border:none; }
+  #fav.on { background:#ff5d8f; }
+  #msg { font-size:.82rem; text-align:center; min-height:0; margin-top:0; }
+  #msg:not(:empty) { margin-top:8px; }
+  #hint { font-size:.74rem; opacity:.8; text-align:center; margin-top:6px; }
+  #update { display:none; background:#fff; color:#1d1b2e; border-radius:12px; padding:8px 12px; margin-bottom:8px; align-items:center; justify-content:space-between; font-size:.9rem; }
+  #update button { background:#4b3fa0; color:#fff; border-radius:99px; padding:6px 14px; font-weight:700; }
+  /* お気に入り・設定の画面（全面） */
+  .sheet { position:fixed; inset:0; background:var(--bg); color:var(--text); overflow:auto; display:none; z-index:10; }
+  .sheet.open { display:block; }
+  .sheet .inner { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  .sheet header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 0 12px; }
+  .sheet h2 { font-size:1.15rem; margin:0; } .sheet h3 { font-size:1rem; margin:0 0 6px; }
+  .sheet input, .sheet textarea { font:inherit; font-size:16px; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:9px 10px; width:100%; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .lead { font-size:.86rem; color:var(--sub); margin:0 0 10px; }
+  .note { font-size:.8rem; color:var(--sub); margin:8px 0 0; }
+  .warn { background:#fff5e0; color:#6b4a00; border-radius:10px; padding:8px 10px; font-size:.82rem; margin-bottom:10px; }
+  @media (prefers-color-scheme: dark) { .warn { background:#3a2e12; color:#f3dca6; } }
+  .primary { background:var(--accent); color:#fff; border-radius:12px; padding:12px 18px; font-weight:700; }
+  @media (prefers-color-scheme: dark) { .primary { color:#16122b; } }
+  .plain { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; }
+  .danger { color:var(--danger); }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .favrow { display:flex; gap:10px; align-items:center; border-bottom:1px solid var(--line); padding:10px 0; }
+  .favrow:last-child { border-bottom:none; }
+  .favrow canvas { width:54px; height:117px; border-radius:8px; flex:0 0 auto; background:#17142b; cursor:pointer; }
+  .favrow .body { flex:1; min-width:0; }
+  .favrow .d { font-weight:700; }
+  .favrow .rowbtns { display:flex; gap:6px; margin-top:6px; }
+  .favrow .rowbtns button { font-size:.85rem; padding:7px 12px; border-radius:10px; }
+  .empty { color:var(--sub); text-align:center; padding:24px 0; }
+  .err { color:var(--danger); font-size:.85rem; min-height:1.2em; margin-top:6px; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv-a"></canvas><canvas id="cv-b"></canvas></div>
+
+<div class="panel" id="top"><div>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <div class="daterow">
+    <button class="nav" id="prev" aria-label="前の日">◀</button>
+    <div class="mid"><div id="date-text"></div><div id="style-text"></div></div>
+    <button class="nav" id="next" aria-label="次の日">▶</button>
+  </div>
+</div></div>
+
+<div class="panel" id="bottom"><div>
+  <div class="btns">
+    <button id="today">きょう</button>
+    <label id="pick-label">📅 日付をえらぶ<input type="date" id="pick" min="1900-01-01" max="2100-12-31" aria-label="日付をえらぶ（たんじょうびなど）"></label>
+    <button id="fav">♡ お気に入り</button>
+    <button id="open-favs">📚 お気に入り一覧</button>
+    <button id="hide">👁 模様だけ見る</button>
+    <button id="open-settings">⚙️ 設定</button>
+    <button class="wide" id="save">🖼 壁紙として保存</button>
+  </div>
+  <div id="msg" role="status"></div>
+  <div id="hint">左右になぞると、前の日・次の日の模様へ。たんじょうびの日付も入れてみてください。</div>
+</div></div>
+
+<div class="sheet" id="favs">
+  <div class="inner">
+    <header><h2>📚 お気に入りの日付</h2><button class="iconbtn" id="close-favs">とじる</button></header>
+    <div class="warn">名前は自由に付けられますが、個人を特定できる情報（フルネームなど）は書かないでください。このiPhoneの中だけに保存します。</div>
+    <div class="card" id="fav-list"></div>
+  </div>
+</div>
+
+<div class="sheet" id="settings">
+  <div class="inner">
+    <header><h2>⚙️ 設定</h2><button class="iconbtn" id="close-settings">とじる</button></header>
+    <div class="card">
+      <h3>投票日（保存・共有を止める日）</h3>
+      <p class="lead">投票日の当日は、壁紙の保存・共有ができなくなります。1行に1日、「2027-04-25」の形で書いてください。</p>
+      <textarea id="vote-days" rows="3" inputmode="numeric"></textarea>
+      <div class="err" id="vote-err"></div>
+      <div class="actions"><button class="primary" id="vote-save">投票日を保存</button></div>
+    </div>
+    <div class="card">
+      <h3>バックアップ</h3>
+      <p class="lead">お気に入りの日付と設定を、ファイルに書き出したり、読み込んだりできます。</p>
+      <div class="actions">
+        <button class="plain" id="export">書き出す</button>
+        <button class="plain" id="import-btn">読み込む</button>
+        <input type="file" id="import-file" accept="application/json,.json" style="display:none">
+      </div>
+      <div class="err" id="backup-msg" style="color:var(--sub)"></div>
+    </div>
+    <div class="card">
+      <h3>このアプリについて</h3>
+      <p class="lead">模様は、日付を「種」にした計算でiPhoneの中で描いています。同じ日付なら、どのiPhoneでも同じ模様になります。通信はしません。運勢や占いではなく、ただの模様です。</p>
+      <p class="note">アプリの版が変わると、同じ日付でも模様が変わることがあります。</p>
+      <p class="note">版 <span id="ver"></span></p>
+    </div>
+  </div>
+</div>
+
+<script id="core">
+// ===== 日付から模様を描く計算（画面の操作とは切り離してある） =====
+const MoyouCore = (() => {
+  'use strict';
+  const W = 1170, H = 2532, TAU = Math.PI * 2; // 描くときの基準の大きさ（iPhoneの画面の比率）
+  const STYLES = ['なみ', 'うろこ', 'はな', 'きかがく', 'ほしぞら', 'みずたま', 'かぜ', 'まんげきょう'];
+  // 文字から決まった数を作る／その数から、いつも同じ順に出てくる乱数を作る
+  function hash(str) { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^ (h >>> 16)) >>> 0; }
+  function rng(seed) { let a = seed; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+  // 日付の文字（2026-12-10）を確かめる。正しくなければ null
+  function parseDate(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); if (!m) return null;
+    const y = +m[1], mo = +m[2], d = +m[3], t = new Date(Date.UTC(y, mo - 1, d));
+    if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return null;
+    if (y < 1900 || y > 2100) return null;
+    return { y, m: mo, d, n: Math.round(t.getTime() / 86400000), w: t.getUTCDay() };
+  }
+  function fromNumber(n) { const t = new Date(n * 86400000); return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0') + '-' + String(t.getUTCDate()).padStart(2, '0'); }
+  function addDays(s, k) { const p = parseDate(s); if (!p) return s; const r = fromNumber(p.n + k); return parseDate(r) ? r : s; }
+  function label(s) { const p = parseDate(s); if (!p) return ''; return p.y + '年' + p.m + '月' + p.d + '日（' + '日月火水木金土'[p.w] + '）'; }
+  // 作風は8日でひとめぐり（8日のあいだは同じ作風が出ない）
+  function styleOf(s) {
+    const p = parseDate(s), block = Math.floor(p.n / 8), R = rng(hash('moyou-style:' + block)), perm = [0, 1, 2, 3, 4, 5, 6, 7];
+    for (let i = 7; i > 0; i--) { const j = Math.floor(R() * (i + 1)); const t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
+    return perm[((p.n % 8) + 8) % 8];
+  }
+  const hsl = (h, s, l, a) => 'hsla(' + (((h % 360) + 360) % 360).toFixed(1) + ',' + s.toFixed(1) + '%,' + l.toFixed(1) + '%,' + (a == null ? 1 : a) + ')';
+  // その日の色の組み合わせ
+  function palette(R, forceDark) {
+    const h = R() * 360, scheme = Math.floor(R() * 5), dark = forceDark || R() < 0.5;
+    const offs = [[0, 28, -28, 56, -56], [0, 180, 24, 204, -24], [0, 120, 240, 60, 180], [0, 8, -8, 16, -16], [0, 150, 210, 30, -30]][scheme];
+    const cols = offs.map((o, i) => {
+      const s = scheme === 3 ? 35 + R() * 45 : 58 + R() * 34;
+      const l = scheme === 3 ? 22 + i * 15 + R() * 8 : (dark ? 52 + R() * 24 : 40 + R() * 28);
+      return { h: h + o, s, l };
+    });
+    const bg = dark ? [{ h, s: 45, l: 7 + R() * 6 }, { h: h + 30, s: 50, l: 14 + R() * 8 }] : [{ h, s: 40, l: 95 - R() * 4 }, { h: h + 30, s: 45, l: 86 - R() * 6 }];
+    return { h, dark, cols, bg, c: (i, dl, a) => { const k = cols[((i % 5) + 5) % 5]; return hsl(k.h, k.s, Math.max(4, Math.min(96, k.l + (dl || 0))), a); } };
+  }
+  function background(g, P, radial) {
+    let gr;
+    if (radial) { gr = g.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 1500); } else gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, hsl(P.bg[0].h, P.bg[0].s, P.bg[0].l)); gr.addColorStop(1, hsl(P.bg[1].h, P.bg[1].s, P.bg[1].l));
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  }
+  const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, TAU); };
+
+  // ---- なみ ----
+  function nami(g, R, P) {
+    background(g, P);
+    const sx = W * (0.2 + R() * 0.6), sy = H * (0.12 + R() * 0.18), sr = 110 + R() * 130;
+    const glow = g.createRadialGradient(sx, sy, sr * 0.2, sx, sy, sr * 3.2); glow.addColorStop(0, P.c(1, 20, 0.5)); glow.addColorStop(1, P.c(1, 20, 0));
+    g.fillStyle = glow; g.fillRect(0, 0, W, H); circle(g, sx, sy, sr); g.fillStyle = P.c(1, P.dark ? 22 : 8); g.fill();
+    const n = 13 + Math.floor(R() * 12), top = H * (0.22 + R() * 0.12);
+    for (let i = 0; i < n; i++) {
+      const y0 = top + (H - top) * (i / n) * 1.02, amp = 26 + R() * 70, l1 = 380 + R() * 800, l2 = 130 + R() * 260, p1 = R() * TAU, p2 = R() * TAU, a2 = amp * (0.15 + R() * 0.3);
+      g.beginPath(); g.moveTo(-10, H + 10);
+      for (let x = -10; x <= W + 10; x += 12) g.lineTo(x, y0 + amp * Math.sin(x / l1 * TAU + p1) + a2 * Math.sin(x / l2 * TAU + p2));
+      g.lineTo(W + 10, H + 10); g.closePath();
+      const t = i / (n - 1), gr = g.createLinearGradient(0, y0 - amp, 0, y0 + 420);
+      gr.addColorStop(0, P.c(i, (P.dark ? 6 : 12) - t * 14)); gr.addColorStop(1, P.c(i + 1, (P.dark ? -22 : -8) - t * 14));
+      g.fillStyle = gr; g.fill();
+      g.beginPath();
+      for (let x = -10; x <= W + 10; x += 12) { const y = y0 + amp * Math.sin(x / l1 * TAU + p1) + a2 * Math.sin(x / l2 * TAU + p2); if (x < 0) g.moveTo(x, y); else g.lineTo(x, y); }
+      g.strokeStyle = 'rgba(255,255,255,' + (0.25 + R() * 0.35) + ')'; g.lineWidth = 3 + R() * 4; g.stroke();
+    }
+  }
+  // ---- うろこ（半円を重ねた模様） ----
+  function uroko(g, R, P) {
+    background(g, P);
+    const r = 84 + Math.floor(R() * 90), rings = 3 + Math.floor(R() * 3), rows = Math.ceil(H / (r / 2)) + 3, drift = 2 + R() * 5, acc = 0.04 + R() * 0.1;
+    for (let j = 0; j < rows; j++) {
+      const y = -r / 2 + j * r / 2, off = j % 2 ? r : 0, ci = Math.floor(j / drift);
+      for (let x = -r + off; x < W + r; x += 2 * r) {
+        const special = R() < acc, base = special ? ci + 2 : ci;
+        for (let k = 0; k < rings; k++) {
+          circle(g, x, y, r * (1 - k / rings) - (k ? 0 : 0));
+          g.fillStyle = k % 2 ? P.c(base, P.dark ? -30 : 34) : P.c(base, (special ? 8 : 0) - k * 3);
+          g.fill();
+        }
+        circle(g, x, y, r); g.lineWidth = Math.max(3, r * 0.045); g.strokeStyle = P.c(base, P.dark ? -38 : 40); g.stroke();
+      }
+    }
+  }
+  // ---- はな ----
+  function flower(g, x, y, size, n, rot, P, ci, fat) {
+    g.save(); g.translate(x, y); g.rotate(rot);
+    for (let layer = 0; layer < 2; layer++) {
+      const len = size * (layer ? 0.62 : 1), w = len * fat * (layer ? 0.9 : 1);
+      g.fillStyle = P.c(ci + layer, layer ? 14 : 0, 0.93); g.strokeStyle = P.c(ci + layer, P.dark ? -26 : -22, 0.7); g.lineWidth = Math.max(1.5, size * 0.012);
+      for (let i = 0; i < n; i++) {
+        g.save(); g.rotate(i * TAU / n + (layer ? Math.PI / n : 0));
+        g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(w, -len * 0.25, w, -len * 0.85, 0, -len); g.bezierCurveTo(-w, -len * 0.85, -w, -len * 0.25, 0, 0);
+        g.fill(); g.stroke(); g.restore();
+      }
+    }
+    circle(g, 0, 0, size * 0.16); g.fillStyle = P.c(ci + 3, 18); g.fill();
+    for (let i = 0; i < n; i++) { circle(g, Math.cos(i * TAU / n) * size * 0.1, Math.sin(i * TAU / n) * size * 0.1, size * 0.022); g.fillStyle = P.c(ci + 3, -18); g.fill(); }
+    g.restore();
+  }
+  function hana(g, R, P) {
+    background(g, P, true);
+    if (R() < 0.4) { // 大きな一輪
+      const n = 8 + 2 * Math.floor(R() * 5), ringsN = 7 + Math.floor(R() * 4), fat = 0.22 + R() * 0.25;
+      for (let k = 0; k < ringsN; k++) {
+        const size = 1560 * Math.pow(1 - k / ringsN, 1.25) + 60;
+        flower(g, W / 2, H / 2, size, n, (k % 2) * Math.PI / n, P, k, fat * (0.8 + 0.4 * R()));
+      }
+      return;
+    }
+    for (let i = 0; i < 260; i++) { circle(g, R() * W, R() * H, 3 + R() * 9); g.fillStyle = P.c(i, 10, 0.35); g.fill(); }
+    const list = []; const cols = 3, rowsN = 6;
+    for (let j = 0; j < rowsN; j++) for (let i = 0; i < cols; i++) list.push({ x: (i + 0.5 + (R() - 0.5) * 0.8) * W / cols, y: (j + 0.5 + (R() - 0.5) * 0.8) * H / rowsN, s: 120 + R() * 230, k: R() });
+    for (let i = 0; i < 14; i++) list.push({ x: R() * W, y: R() * H, s: 50 + R() * 90, k: R() });
+    list.sort((a, b) => a.k - b.k);
+    for (const f of list) flower(g, f.x, f.y, f.s, 5 + Math.floor(R() * 8), R() * TAU, P, Math.floor(R() * 5), 0.22 + R() * 0.3);
+  }
+  // ---- きかがく ----
+  function kika(g, R, P) {
+    background(g, P);
+    const n = 3 + Math.floor(R() * 5), c = W / n, rows = Math.ceil(H / c), kinds = [], all = [0, 1, 2, 3, 4, 5];
+    const want = 2 + Math.floor(R() * 3); while (kinds.length < want) { const k = all.splice(Math.floor(R() * all.length), 1)[0]; kinds.push(k); }
+    for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) {
+      const x = i * c, y = j * c, a = Math.floor(R() * 5), b = a + 1 + Math.floor(R() * 4), kind = kinds[Math.floor(R() * kinds.length)], q = Math.floor(R() * 4);
+      g.save(); g.beginPath(); g.rect(x, y, c + 1, c + 1); g.clip();
+      g.fillStyle = P.c(a, P.dark ? -18 : 20); g.fillRect(x, y, c + 1, c + 1);
+      g.translate(x + c / 2, y + c / 2); g.rotate(q * Math.PI / 2); g.fillStyle = P.c(b, 0);
+      if (kind === 0) { circle(g, -c / 2, -c / 2, c); g.fill(); circle(g, -c / 2, -c / 2, c * 0.55); g.fillStyle = P.c(a, P.dark ? -18 : 20); g.fill(); circle(g, -c / 2, -c / 2, c * 0.28); g.fillStyle = P.c(b + 1, 6); g.fill(); }
+      else if (kind === 1) { g.beginPath(); g.moveTo(-c / 2, -c / 2); g.lineTo(c / 2, -c / 2); g.lineTo(-c / 2, c / 2); g.closePath(); g.fill(); }
+      else if (kind === 2) { for (let k = 0; k < 4; k++) { circle(g, 0, 0, c * (0.46 - k * 0.11)); g.fillStyle = k % 2 ? P.c(a, P.dark ? -18 : 20) : P.c(b + (k >> 1), 0); g.fill(); } }
+      else if (kind === 3) { g.beginPath(); g.arc(0, -c / 2, c / 2, 0, Math.PI); g.fill(); g.beginPath(); g.arc(0, c / 2, c / 2, Math.PI, TAU); g.fillStyle = P.c(b + 1, 4); g.fill(); }
+      else if (kind === 4) { for (let k = 0; k < 3; k++) { const s = c * (0.5 - k * 0.15); g.fillStyle = k % 2 ? P.c(a, P.dark ? -18 : 20) : P.c(b + k, 0); g.beginPath(); g.moveTo(0, -s); g.lineTo(s, 0); g.lineTo(0, s); g.lineTo(-s, 0); g.closePath(); g.fill(); } }
+      else { g.fillRect(-c / 2, -c / 2, c / 2, c / 2); g.fillStyle = P.c(b + 2, 4); g.fillRect(0, 0, c / 2, c / 2); circle(g, 0, 0, c * 0.14); g.fillStyle = P.c(b + 1, 16); g.fill(); }
+      g.restore();
+    }
+  }
+  // ---- ほしぞら ----
+  function hoshi(g, R, P) {
+    const h = P.h, gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, hsl(h, 55, 5)); gr.addColorStop(0.6, hsl(h + 25, 55, 13)); gr.addColorStop(1, hsl(h + 55, 60, 26));
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 6; i++) { // 色のもや
+      const x = R() * W, y = R() * H * 0.85, r = 380 + R() * 620, k = P.cols[i % 5], n = g.createRadialGradient(x, y, 0, x, y, r);
+      n.addColorStop(0, hsl(k.h, 70, 45, 0.16 + R() * 0.12)); n.addColorStop(1, hsl(k.h, 70, 45, 0));
+      g.fillStyle = n; g.fillRect(0, 0, W, H);
+    }
+    const ang = (R() - 0.5) * 1.2 + Math.PI / 2, cx = W * (0.3 + R() * 0.4), cy = H * 0.45, dx = Math.cos(ang), dy = Math.sin(ang); // 星の帯
+    for (let i = 0; i < 2600; i++) {
+      const t = (R() - 0.5) * 3200, sp = (R() + R() + R() - 1.5) * 260, x = cx + dx * t - dy * sp, y = cy + dy * t + dx * sp;
+      g.fillStyle = 'rgba(255,255,255,' + (0.12 + R() * 0.4) + ')'; g.fillRect(x, y, 1.6 + R() * 2.4, 1.6 + R() * 2.4);
+    }
+    for (let i = 0; i < 620; i++) {
+      const x = R() * W, y = R() * H, r = 1.2 + Math.pow(R(), 7) * 7, k = P.cols[Math.floor(R() * 5)];
+      circle(g, x, y, r); g.fillStyle = hsl(k.h, 60, 88, 0.55 + R() * 0.45); g.fill();
+    }
+    for (let i = 0; i < 9 + Math.floor(R() * 8); i++) { // 明るい星
+      const x = R() * W, y = R() * H * 0.9, r = 5 + R() * 6, k = P.cols[i % 5], gl = g.createRadialGradient(x, y, 0, x, y, r * 9);
+      gl.addColorStop(0, hsl(k.h, 80, 85, 0.6)); gl.addColorStop(1, hsl(k.h, 80, 70, 0)); g.fillStyle = gl; g.fillRect(x - r * 9, y - r * 9, r * 18, r * 18);
+      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - r * 5, y); g.lineTo(x + r * 5, y); g.moveTo(x, y - r * 5); g.lineTo(x, y + r * 5); g.stroke();
+      circle(g, x, y, r); g.fillStyle = '#fff'; g.fill();
+    }
+    for (let i = 0; i < Math.floor(R() * 3); i++) { // 流れ星
+      const x = R() * W, y = R() * H * 0.5, len = 260 + R() * 320, a = 0.5 + R() * 0.6, x2 = x - Math.cos(a) * len, y2 = y - Math.sin(a) * len, lg = g.createLinearGradient(x, y, x2, y2);
+      lg.addColorStop(0, 'rgba(255,255,255,.95)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); g.strokeStyle = lg; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+    }
+    g.globalCompositeOperation = 'source-over';
+    if (R() < 0.5) { // 三日月
+      const x = W * (0.18 + R() * 0.64), y = H * (0.1 + R() * 0.2), r = 70 + R() * 50, a = R() * TAU;
+      g.save(); circle(g, x, y, r); g.clip(); g.beginPath(); g.rect(x - 2 * r, y - 2 * r, 4 * r, 4 * r); g.arc(x + Math.cos(a) * r * 0.45, y + Math.sin(a) * r * 0.45, r * 0.86, 0, TAU); g.fillStyle = hsl(h + 50, 60, 90); g.fill('evenodd'); g.restore();
+    }
+    for (let k = 0; k < 2; k++) { // 山のかげ
+      const y0 = H * (0.9 + k * 0.045), p1 = R() * TAU, p2 = R() * TAU, l1 = 500 + R() * 600;
+      g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 15) g.lineTo(x, y0 + 60 * Math.sin(x / l1 * TAU + p1) + 22 * Math.sin(x / 170 * TAU + p2)); g.lineTo(W, H); g.closePath();
+      g.fillStyle = hsl(h + 20, 45, k ? 3 : 7); g.fill();
+    }
+  }
+  // ---- みずたま ----
+  function mizutama(g, R, P) {
+    background(g, P);
+    const cs = [];
+    for (let t = 0; t < 2600; t++) {
+      const r = Math.max(12, 300 * Math.pow(R(), 2.4) * (t < 40 ? 1 : 0.5)), x = R() * W, y = R() * H; let ok = true;
+      for (const c of cs) { const dx = c.x - x, dy = c.y - y, m = c.r + r + 9; if (dx * dx + dy * dy < m * m) { ok = false; break; } }
+      const kind = R(), ci = Math.floor(R() * 5);
+      if (ok) cs.push({ x, y, r, kind, ci });
+    }
+    for (const c of cs) {
+      if (c.kind < 0.2) { circle(g, c.x, c.y, c.r - c.r * 0.08); g.strokeStyle = P.c(c.ci, 0); g.lineWidth = c.r * 0.16; g.stroke(); }
+      else {
+        const gr = g.createRadialGradient(c.x - c.r * 0.35, c.y - c.r * 0.35, c.r * 0.1, c.x, c.y, c.r); gr.addColorStop(0, P.c(c.ci, 12)); gr.addColorStop(1, P.c(c.ci, -6));
+        circle(g, c.x, c.y, c.r); g.fillStyle = gr; g.fill();
+        if (c.kind > 0.65 && c.r > 30) { circle(g, c.x, c.y, c.r * 0.66); g.fillStyle = P.c(c.ci + 1, 8); g.fill(); circle(g, c.x, c.y, c.r * 0.33); g.fillStyle = P.c(c.ci + 2, 14); g.fill(); }
+      }
+    }
+  }
+  // ---- かぜ（流れる線） ----
+  function kaze(g, R, P) {
+    background(g, P);
+    const f = []; for (let i = 0; i < 4; i++) f.push({ ax: (R() - 0.5) * 0.006, ay: (R() - 0.5) * 0.004, p: R() * TAU, w: 0.6 + R() });
+    const turn = 0.7 + R() * 1.6, base = R() * TAU;
+    const angle = (x, y) => { let v = 0; for (const k of f) v += k.w * Math.sin(x * k.ax + y * k.ay + k.p); return base + v * turn; };
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let i = 0; i < 1500; i++) {
+      let x = R() * (W + 300) - 150, y = R() * (H + 300) - 150; const steps = 30 + Math.floor(R() * 70), ci = Math.floor(R() * 5), dl = (R() - 0.5) * 30;
+      g.beginPath(); g.moveTo(x, y);
+      for (let s = 0; s < steps; s++) { const a = angle(x, y); x += Math.cos(a) * 15; y += Math.sin(a) * 15; g.lineTo(x, y); }
+      g.strokeStyle = P.c(ci, dl, 0.3 + R() * 0.5); g.lineWidth = 1.5 + Math.pow(R(), 3) * 16; g.stroke();
+    }
+  }
+  // ---- まんげきょう ----
+  function mangekyou(g, R, P) {
+    background(g, P, true);
+    const N = 6 + 2 * Math.floor(R() * 4), wedge = Math.PI / N, shapes = [];
+    for (let i = 0; i < 46; i++) shapes.push({ d: 60 + Math.pow(R(), 0.8) * 1500, a: R() * wedge, s: 26 + R() * 150, t: Math.floor(R() * 5), ci: Math.floor(R() * 5), rot: R() * TAU, dl: (R() - 0.5) * 24 });
+    shapes.sort((a, b) => b.d - a.d);
+    for (const s of shapes) {
+      const size = s.s * (0.5 + s.d / 1100);
+      for (let i = 0; i < N; i++) for (let m = -1; m <= 1; m += 2) {
+        g.save(); g.translate(W / 2, H / 2); g.rotate(i * TAU / N); g.scale(1, m); g.rotate(s.a); g.translate(s.d, 0); g.rotate(s.rot);
+        g.fillStyle = P.c(s.ci, s.dl, 0.82); g.strokeStyle = P.c(s.ci, P.dark ? 26 : -28, 0.9); g.lineWidth = Math.max(2, size * 0.05);
+        if (s.t === 0) { circle(g, 0, 0, size * 0.5); g.fill(); }
+        else if (s.t === 1) { circle(g, 0, 0, size * 0.5); g.stroke(); }
+        else if (s.t === 2) { g.beginPath(); g.moveTo(size * 0.6, 0); g.lineTo(-size * 0.4, size * 0.5); g.lineTo(-size * 0.4, -size * 0.5); g.closePath(); g.fill(); }
+        else if (s.t === 3) { g.beginPath(); g.moveTo(size * 0.7, 0); g.lineTo(0, size * 0.32); g.lineTo(-size * 0.7, 0); g.lineTo(0, -size * 0.32); g.closePath(); g.fill(); g.stroke(); }
+        else { g.beginPath(); g.moveTo(-size * 0.7, 0); g.bezierCurveTo(-size * 0.2, size * 0.6, size * 0.2, size * 0.6, size * 0.7, 0); g.bezierCurveTo(size * 0.2, -size * 0.6, -size * 0.2, -size * 0.6, -size * 0.7, 0); g.fill(); }
+        g.restore();
+      }
+    }
+    circle(g, W / 2, H / 2, 46); g.fillStyle = P.c(0, 20); g.fill();
+  }
+  const PAINT = [nami, uroko, hana, kika, hoshi, mizutama, kaze, mangekyou];
+  // 日付の模様を、幅w・高さhの大きさで描く
+  function draw(ctx, w, h, dateStr) {
+    if (!parseDate(dateStr)) return -1;
+    const style = styleOf(dateStr), R = rng(hash('moyou:' + dateStr)), P = palette(R, style === 4);
+    ctx.save(); ctx.setTransform(w / W, 0, 0, h / H, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+    PAINT[style](ctx, R, P);
+    ctx.restore();
+    return style;
+  }
+  return { W, H, STYLES, hash, rng, parseDate, addDays, label, styleOf, draw };
+})();
+</script>
+<script>
+// ===== 画面の動き =====
+const APP_VERSION = '1.0.0';
+const $ = (id) => document.getElementById(id);
+const M = MoyouCore;
+const FAV_KEY = 'moyou:favs', SET_KEY = 'moyou:settings', DEFAULT_VOTE = ['2027-04-25'];
+
+// ----- 端末内の保存 -----
+function loadJSON(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; } }
+function saveJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+// 読み込んだものを、決まった形にそろえる（欠けや変な値を取りのぞく）
+function cleanFavs(a) {
+  const out = [], seen = {};
+  if (Array.isArray(a)) for (const f of a) {
+    const d = f && typeof f === 'object' ? f.date : null; if (!M.parseDate(d) || seen[d]) continue;
+    seen[d] = 1; out.push({ date: d, label: typeof f.label === 'string' ? f.label.slice(0, 12) : '' });
+  }
+  return out.slice(0, 300);
+}
+function cleanVote(a) { const out = []; if (Array.isArray(a)) for (const d of a) if (M.parseDate(d) && out.indexOf(d) < 0) out.push(d); return out; }
+let favs = cleanFavs(loadJSON(FAV_KEY, []));
+const st0 = loadJSON(SET_KEY, null);
+let voteDays = st0 && typeof st0 === 'object' && Array.isArray(st0.voteDays) ? cleanVote(st0.voteDays) : DEFAULT_VOTE.slice();
+
+// ----- 日付 -----
+function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+const isVoteDay = () => voteDays.indexOf(todayStr()) >= 0;
+let current = M.parseDate(todayStr()) ? todayStr() : '2026-01-01';
+
+// ----- 模様を描いて、ふわっと入れ替える -----
+let front = 0;
+function show(dateStr, animate) {
+  if (!M.parseDate(dateStr)) return;
+  current = dateStr;
+  const cvs = [$('cv-a'), $('cv-b')], next = animate === false ? front : 1 - front, cv = cvs[next];
+  const dpr = window.devicePixelRatio || 1, w = Math.max(360, Math.min(M.W, Math.round(window.innerWidth * dpr)));
+  cv.width = w; cv.height = Math.round(w * M.H / M.W);
+  const style = M.draw(cv.getContext('2d'), cv.width, cv.height, dateStr);
+  cvs[1 - next].classList.remove('show'); cv.classList.add('show'); front = next;
+  $('date-text').textContent = M.label(dateStr);
+  $('style-text').textContent = (dateStr === todayStr() ? 'きょう・' : '') + '作風：' + M.STYLES[style];
+  $('pick').value = dateStr;
+  renderFavBtn(); renderSave();
+}
+function go(k) {
+  const n = M.addDays(current, k);
+  if (n === current) { say('ここから先の日付はありません'); return; }
+  say(''); show(n);
+}
+let msgTimer = 0;
+function say(t) { $('msg').textContent = t; clearTimeout(msgTimer); if (t) msgTimer = setTimeout(() => { $('msg').textContent = ''; renderSave(); }, 4000); }
+function renderSave() {
+  const stop = isVoteDay(); $('save').classList.toggle('stop', stop);
+  if (stop && !$('msg').textContent) $('msg').textContent = '投票日のため共有できません';
+}
+$('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
+$('today').onclick = () => { say(''); show(todayStr()); };
+$('pick').addEventListener('change', () => {
+  const v = $('pick').value; if (!v) return;
+  if (!M.parseDate(v)) { say('1900年から2100年までの日付を入れてください'); $('pick').value = current; return; }
+  say(''); show(v);
+});
+document.addEventListener('keydown', (e) => { if (document.querySelector('.sheet.open')) return; if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); });
+
+// ----- なぞって日付を送る／さわってボタンを隠す -----
+let sx = 0, sy = 0, st = 0, tracking = false;
+const stage = $('stage');
+stage.addEventListener('pointerdown', (e) => { tracking = true; sx = e.clientX; sy = e.clientY; st = performance.now(); });
+stage.addEventListener('pointerup', (e) => {
+  if (!tracking) return; tracking = false;
+  const dx = e.clientX - sx, dy = e.clientY - sy;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) go(dx < 0 ? 1 : -1);
+  else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && performance.now() - st < 600) document.body.classList.toggle('bare');
+});
+stage.addEventListener('pointercancel', () => { tracking = false; });
+$('hide').onclick = () => { document.body.classList.add('bare'); };
+
+// ----- お気に入り -----
+const favIndex = (d) => favs.findIndex((f) => f.date === d);
+function renderFavBtn() { const on = favIndex(current) >= 0; $('fav').classList.toggle('on', on); $('fav').textContent = on ? '♥ お気に入り中' : '♡ お気に入り'; }
+$('fav').onclick = () => {
+  const i = favIndex(current);
+  if (i >= 0) { favs.splice(i, 1); say('お気に入りから外しました'); }
+  else if (favs.length >= 300) { say('お気に入りは300件までです'); return; }
+  else { favs.unshift({ date: current, label: '' }); say('お気に入りに入れました'); }
+  saveJSON(FAV_KEY, favs); renderFavBtn();
+};
+let thumbQueue = [];
+function drawThumbs() { const job = thumbQueue.shift(); if (!job) return; M.draw(job.cv.getContext('2d'), job.cv.width, job.cv.height, job.date); requestAnimationFrame(drawThumbs); }
+function renderFavs() {
+  const box = $('fav-list'); box.textContent = ''; thumbQueue = [];
+  if (!favs.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = 'まだありません。模様の画面で「♡ お気に入り」を押すと、ここに並びます。'; box.appendChild(d); return; }
+  for (const f of favs) {
+    const row = document.createElement('div'); row.className = 'favrow';
+    const cv = document.createElement('canvas'); cv.width = 162; cv.height = 351; thumbQueue.push({ cv, date: f.date });
+    const body = document.createElement('div'); body.className = 'body';
+    const d = document.createElement('div'); d.className = 'd'; d.textContent = M.label(f.date);
+    const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 12; inp.placeholder = '名前（例：なつやすみ）'; inp.value = f.label; inp.setAttribute('aria-label', '名前');
+    inp.addEventListener('input', () => { f.label = inp.value.slice(0, 12); saveJSON(FAV_KEY, favs); });
+    const btns = document.createElement('div'); btns.className = 'rowbtns';
+    const open = document.createElement('button'); open.className = 'primary'; open.textContent = 'この模様を見る';
+    const openIt = () => { $('favs').classList.remove('open'); say(''); show(f.date); };
+    open.onclick = openIt; cv.onclick = openIt;
+    const del = document.createElement('button'); del.className = 'plain danger'; del.textContent = '外す';
+    del.onclick = () => { const i = favIndex(f.date); if (i >= 0) favs.splice(i, 1); saveJSON(FAV_KEY, favs); renderFavs(); renderFavBtn(); };
+    btns.appendChild(open); btns.appendChild(del); body.appendChild(d); body.appendChild(inp); body.appendChild(btns);
+    row.appendChild(cv); row.appendChild(body); box.appendChild(row);
+  }
+  requestAnimationFrame(drawThumbs);
+}
+$('open-favs').onclick = () => { renderFavs(); $('favs').classList.add('open'); };
+$('close-favs').onclick = () => $('favs').classList.remove('open');
+
+// ----- 壁紙として保存（投票日は止める） -----
+let saving = false;
+$('save').onclick = async () => {
+  if (saving) return;
+  if (isVoteDay()) { say('投票日のため共有できません'); return; }
+  saving = true; say('壁紙を作っています…');
+  try {
+    const cv = document.createElement('canvas'); cv.width = M.W; cv.height = M.H; M.draw(cv.getContext('2d'), M.W, M.H, current);
+    const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
+    if (!blob) throw new Error('noblob');
+    if (isVoteDay()) { say('投票日のため共有できません'); saving = false; return; } // 作っている間に日付が変わった場合
+    const name = 'moyou-' + current + '.png', file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); say('「画像を保存」を選ぶと写真に入ります。写真アプリから壁紙に設定できます。'); }
+      catch (e) { say(e && e.name === 'AbortError' ? '' : '保存できませんでした。もう一度お試しください。'); }
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000); say('画像を保存しました（' + name + '）');
+    }
+  } catch (e) { say('画像を作れませんでした。もう一度お試しください。'); }
+  saving = false;
+};
+
+// ----- 設定（投票日・バックアップ） -----
+$('open-settings').onclick = () => { $('vote-days').value = voteDays.join('\n'); $('vote-err').textContent = ''; $('backup-msg').textContent = ''; $('settings').classList.add('open'); };
+$('close-settings').onclick = () => { $('settings').classList.remove('open'); renderSave(); };
+$('vote-save').onclick = () => {
+  const lines = $('vote-days').value.split(/\r?\n/).map((s) => s.trim().replace(/[０-９－]/g, (c) => (c === '－' ? '-' : String.fromCharCode(c.charCodeAt(0) - 0xFEE0)))).filter((s) => s);
+  const bad = lines.filter((s) => !M.parseDate(s));
+  const err = $('vote-err');
+  if (bad.length) { err.style.color = ''; err.textContent = '日付として読めない行があります：' + bad.slice(0, 3).join('、') + '（例：2027-04-25）'; return; }
+  voteDays = cleanVote(lines); saveJSON(SET_KEY, { voteDays });
+  $('vote-days').value = voteDays.join('\n'); err.style.color = 'var(--sub)';
+  err.textContent = voteDays.length ? '保存しました（' + voteDays.length + '日）' : '保存しました（投票日の指定なし）';
+  $('msg').textContent = ''; renderSave();
+};
+$('export').onclick = () => {
+  const data = { app: 'moyou', version: APP_VERSION, exportedAt: new Date().toISOString(), favs, voteDays };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'moyou-backup-' + todayStr() + '.json'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('backup-msg').textContent = '書き出しました（お気に入り ' + favs.length + '件）';
+};
+$('import-btn').onclick = () => $('import-file').click();
+$('import-file').addEventListener('change', async () => {
+  const f = $('import-file').files[0]; $('import-file').value = ''; if (!f) return;
+  const out = $('backup-msg');
+  try {
+    const data = JSON.parse(await f.text());
+    if (!data || typeof data !== 'object' || data.app !== 'moyou') { out.textContent = 'このアプリのバックアップではないため、読み込みませんでした。'; return; }
+    const before = favs.length; favs = cleanFavs(favs.concat(Array.isArray(data.favs) ? data.favs : []));
+    saveJSON(FAV_KEY, favs);
+    if (Array.isArray(data.voteDays)) { voteDays = cleanVote(data.voteDays); saveJSON(SET_KEY, { voteDays }); $('vote-days').value = voteDays.join('\n'); }
+    out.textContent = '読み込みました（お気に入りが ' + (favs.length - before) + '件ふえました）'; renderFavBtn(); renderSave();
+  } catch (e) { out.textContent = 'ファイルが壊れているか、形式がちがうため、読み込めませんでした。'; }
+});
+
+// ----- 画面の向きや大きさが変わったら描き直す／日付が変わったら追いかける -----
+let rz = 0, shownToday = todayStr();
+window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => show(current, false), 200); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  const t = todayStr(); if (t !== shownToday) { if (current === shownToday) show(t); shownToday = t; }
+  $('msg').textContent = ''; renderSave(); show(current, false);
+});
+
+// ===== オフライン動作と更新の受け取り（サービスワーカー） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded || saving || document.querySelector('.sheet.open')) return; // 入力中・保存中は読み込み直さない
+    reloaded = true; location.reload();
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = APP_VERSION;
+show(current);
+</script>
+</body>
+</html>

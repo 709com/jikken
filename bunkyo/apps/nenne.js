@@ -29,7 +29,8 @@
     { id: 'eki', name: '駅のホーム', desc: '後楽園駅のあたりの雰囲気。電車が来て、出ていきます' },
     { id: 'kansei', name: '遠くの歓声', desc: '東京ドームのほうから、風にのって' },
     { id: 'ev', name: '役所のエレベーター', desc: '静かに上がって、ポーンと着きます' },
-    { id: 'touben', name: '答弁ふう子守唄', desc: '声：機械。役所の答弁のような文を、ゆっくり読みます' }
+    { id: 'touben', name: '答弁ふう子守唄', desc: '声：機械。役所の答弁のような文を、ゆっくり読みます' },
+    { id: 'bouyomi', name: '質問の棒読み', desc: '声：作者。議会の質問を、ゆっくり（もとの75%の速さ）で読みます。約8分をくり返します' }
   ];
 
   // ── 音の部品 ──
@@ -145,6 +146,15 @@
       });
       return true;
     },
+    bouyomi: function () { // 作者本人の録音（apps/bouyomi.m4a）を、くり返して流す。通信のあるところで読み込みます
+      var a = new Audio('./apps/bouyomi.m4a'), mine = N; a.loop = true; a.preload = 'auto';
+      try { N.ctx.createMediaElementSource(a).connect(N.out); } catch (e) {}
+      N.nodes.push({ stop: function () { a.pause(); a.removeAttribute('src'); a.load(); } });
+      a.addEventListener('playing', function () { if (N === mine && N.wait) N.ready(); });
+      a.addEventListener('error', function () { if (N !== mine) return; stop(); st.msg = '録音を読み込めませんでした。通信のあるところで、もう一度お試しください。'; build(); });
+      a.play().catch(function () {});
+      return true;
+    },
     touben: function () {
       var S = self.speechSynthesis, i = 0, mine = N;
       var voice = S.getVoices().filter(function (v) { return /^ja/i.test(v.lang); })[0];
@@ -217,7 +227,7 @@
     var out = ctx.createGain(), an = ctx.createAnalyser(); an.fftSize = 512;
     out.connect(ctx.destination); out.connect(an);
     var total = st.min * 60, fade = Math.min(60, total / 5), t0 = Date.now();
-    var bus = ctx.createGain(); bus.gain.value = id === 'orgel' ? 1 : 2.5; bus.connect(out); // まちの音は小さく作ってあるので持ち上げる
+    var bus = ctx.createGain(); bus.gain.value = id === 'orgel' || id === 'bouyomi' ? 1 : 2.5; bus.connect(out); // まちの音は小さく作ってあるので持ち上げる
     N = { ctx: ctx, out: bus, an: an, id: id, nodes: [], timers: [], noise: noiseBuf(ctx), buf: new Uint8Array(512) };
     var mine = N;
     N.level = function () { var left = total - (Date.now() - t0) / 1000; return Math.max(0, Math.min(1, left / fade)); };
@@ -258,9 +268,10 @@
       h('ul', { class: 'nn-list' }, SOUNDS.map(function (s) {
         return h('li', null, h('button', { type: 'button', 'aria-pressed': String(!!N && N.id === s.id), onclick: function () { start(s.id); } },
           h('b', { text: s.name }), h('span', { text: s.desc })));
-      }), h('li', null, h('div', { class: 'nn-wait' },
-        h('b', { text: '質問の棒読み（30分）' }), h('span', { text: '声：作者。録音ができたら、ここに入ります（準備中）' })))),
-      h('p', { class: 'small', text: '音はすべて、この端末の中で計算して作っています。録音や既存の音源は使っていません。実在の発車メロディー・放送・場内の音楽はまねていません。それらしい雰囲気の音です。' }),
+      })),
+      h('p', { class: 'small' }, '「質問の棒読み」について：実際の質問は、文京区議会議員のなかで自称いちばん心を込めて、抑揚をつけて読んでいます。詳しくは文京区議会の録画をご覧ください。　', h('a', { href: 'https://www.city.bunkyo.lg.jp/kugikai/p007427.html', target: '_blank', rel: 'noopener', text: '文京区議会の中継・録画の案内（区の公式サイト）' })),
+      h('p', { class: 'small', text: '「質問の棒読み」の声は、作者がこのアプリのために録音したものです。議会の中継や録画の音声は使っていません。速さを75%に落としています。' }),
+      h('p', { class: 'small', text: '「質問の棒読み」のほかの音はすべて、この端末の中で計算して作っています。録音や既存の音源は使っていません。実在の発車メロディー・放送・場内の音楽はまねていません。それらしい雰囲気の音です。' }),
       h('p', { class: 'small', text: '「答弁ふう子守唄」の文は自作です。実在の答弁や職員の言葉ではありません。声は、端末に入っている機械の声です。' }),
       h('p', { class: 'small', text: 'オルゴールの旋律は、区が公表している楽譜のとおりです。伴奏は新しく作りました。区の音源と編曲は使っていません。' }),
       h('p', { class: 'small', text: '赤ちゃんの耳のために、音量は小さめに、端末は少し離して置いてください。' }));

@@ -315,6 +315,7 @@ function renderList() {
     const ar = document.createElement('span'); ar.className = 'a';
     const i = document.createElement('i'); i.dataset.brg = bearingDeg(origin.lat, origin.lon, t.lat, t.lon);
     ar.append(i);
+    if (km < 0.05) ar.style.visibility = 'hidden';   // いまいる場所そのものには矢印を出さない
     b.append(e, n, k, ar);
     b.onclick = () => { pick(t); window.scrollTo({ top: 0, behavior: 'smooth' }); };
     box.append(b);

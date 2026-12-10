@@ -82,7 +82,7 @@
 
   <div class="seg" id="mode">
     <button data-m="flat">平置き<small>机の上に置く</small></button>
-    <button data-m="wall">立てて当てる<small>ポスター・額をまっすぐ</small></button>
+    <button data-m="wall">立てて当てる<small>ポスター・額に</small></button>
   </div>
 
   <div id="status" data-level="0">はじめるを押してください</div>
@@ -132,6 +132,7 @@
       <li><b>立てて当てる</b>：iPhoneを立てて、ふちをポスターや額の上の辺に当てます。縦向きでも横向きでも使えます。</li>
       <li><b>今の傾きを0にする</b>：ケースの厚みなどでずれるとき、平らだと分かっている所に置いて押すと、そこを0として測ります。</li>
       <li>数字の「右が低い」などは、iPhoneのどちら側が下がっているかを表します。</li>
+    <li>傾きの許可を断ったあとでやり直すときは、アプリをいったん閉じて開き直し、もう一度「はじめる」を押してください。</li>
     </ul>
     <p class="note">これは遊びと目安のための道具です。iPhoneのセンサーやケースの形で誤差が出るので、正確さが必要な工事などには専用の水平器を使ってください。</p>
     <footer>ビー玉水平器　版 <span id="ver"></span></footer>
@@ -209,7 +210,7 @@ async function start(manual) {
     try {
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         const r = await DeviceOrientationEvent.requestPermission();
-        if (r !== 'granted') { say('傾きの許可がないので、指で動かす方法にしました。'); }
+        if (r !== 'granted') { say('傾きを使えない（許可がない、または読み取れない）ので、指で動かす方法にしました。'); }
       }
     } catch (e) { /* 聞けなかったときは、下の「届かない」扱いになる */ }
   }

@@ -37,7 +37,7 @@
   @media (prefers-color-scheme: dark) { #msg { background:#3a2e12; color:#f3dca6; } }
 
   .tabs { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:8px; }
-  .tabs button { background:var(--card); border:1px solid var(--line); border-radius:99px; padding:9px 2px; font-weight:700; font-size:.9rem; }
+  .tabs button { background:var(--card); border:1px solid var(--line); border-radius:99px; padding:9px 1px; font-weight:700; font-size:.82rem; white-space:nowrap; }
   .tabs button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
   @media (prefers-color-scheme: dark) { .tabs button.on { color:#171412; } }
 
@@ -417,8 +417,10 @@ const isByte = (v) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && 
 function normPick(p) {
   if (!p || typeof p !== 'object' || !isByte(p.r) || !isByte(p.g) || !isByte(p.b)) return null;
   const n = (typeof p.n === 'string' && byName[p.n]) ? p.n : nearest(p.r, p.g, p.b).c.name;
-  const t = (typeof p.t === 'number' && isFinite(p.t) && p.t > 0) ? p.t : Date.now();
-  const id = (typeof p.id === 'string' && p.id) ? p.id.slice(0, 40) : newId();
+  const hasT = typeof p.t === 'number' && isFinite(p.t) && p.t > 0;
+  const t = hasT ? p.t : Date.now();
+  // 番号のない記録は、中身から番号を作る（同じファイルを2回読み込んでも二重にならないように）
+  const id = (typeof p.id === 'string' && p.id) ? p.id.slice(0, 40) : 'c-' + [p.r, p.g, p.b, hasT ? p.t : 0].join('-');
   return { id, r: p.r, g: p.g, b: p.b, n, t };
 }
 let seq = 0;
@@ -585,7 +587,7 @@ function samplePhoto() {
   if (!photoReady) return;
   // 写真の外（黒い帯）は選べないようにする
   const S = fit.S;
-  const px = Math.max(fit.x + 2, Math.min(fit.x + fit.w - 3, pickPt.x * S)), py = Math.max(fit.y + 2, Math.min(fit.y + fit.h - 3, pickPt.y * S));
+  const px = Math.max(fit.x + 5, Math.min(fit.x + fit.w - 5, pickPt.x * S)), py = Math.max(fit.y + 5, Math.min(fit.y + fit.h - 5, pickPt.y * S));
   pickPt = { x: px / S, y: py / S };
   $('aim').style.left = (pickPt.x * 100) + '%'; $('aim').style.top = (pickPt.y * 100) + '%';
   const n = 7, x0 = Math.max(0, Math.round(px - 3)), y0 = Math.max(0, Math.round(py - 3));

@@ -55,6 +55,13 @@
       h('button', { class: 'back', type: 'button', onclick: function () { go('#/'); } }, '‹ もどる'),
       h('h1', null, no ? h('span', { class: 'no', text: no }) : null, title));
   }
+  // 文京区が生まれた日（1947年・昭和22年3月15日。区の公式サイト「文京区のおいたち」で確認）から、何年と何日たったか。日本の時刻で数える。
+  function kuseiDay() {
+    var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number);
+    var y = p[0] - 1947; if (p[1] < 3 || (p[1] === 3 && p[2] < 15)) y--;
+    var days = Math.round((Date.UTC(p[0], p[1] - 1, p[2]) - Date.UTC(1947 + y, 2, 15)) / 86400000);
+    return '区制 ' + y + '年' + days + '日';
+  }
   function majime(text) { // 「まじめな一言」の札と「声を送る」
     return h('section', { class: 'majime' },
       h('p', { class: 'tag', text: 'まじめな一言' }),
@@ -86,10 +93,9 @@
     });
     view.replaceChildren(
       h('header', { class: 'mast' },
-        h('p', { class: 'doc', text: '区民各位' }),
+        h('p', { class: 'doc' }, h('span', { text: '区民各位' }), h('span', { class: 'kusei-day', text: kuseiDay() })),
         h('h1', { text: '文京区民専用アプリ' }),
         h('p', { class: 'sub', text: '〜本家・東京ドーム換算機〜' })),
-      h('p', { class: 'guide' }, h('span', { text: '本日 ' + C.TILES.filter(function (t) { return t.status === 'open'; }).length + '／6' })),
       list,
       h('nav', { class: 'foot', 'aria-label': 'このアプリの案内' },
         h('a', { href: '#/voices' }, '届いた声と、その後'),

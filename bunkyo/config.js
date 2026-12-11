@@ -9,7 +9,7 @@
 //   ほかの機能のファイルには手を入れなくて済みます。
 
 const BK_CONFIG = {
-  VERSION: '0.26.0',
+  VERSION: '0.27.0',
 
   // 【お休みの切り替え】ここ1か所でアプリ全体を止められます。
   //   force: true にすると、すぐにお休み画面になる（手動）。
@@ -42,10 +42,12 @@ const BK_CONFIG = {
     { id: 'nenne', no: '五', name: '赤ちゃん寝かしつけ', desc: '文京区の音で、おやすみ',
       status: 'open', files: ['./data/kuka.js', './apps/nenne.js'], assets: ['./apps/nenne.css'],
       majime: '夜、頼れる場所はありますか？ 子育ての「あったらいいな」を教えてください。' },
-    { id: 'kodomo', no: '六', name: 'こどもの作品', desc: '5さいと8さいのゲーム',
+    { id: 'kodomo', no: '六', name: 'こどもの作品', desc: '5さいから14さいのゲーム',
       status: 'open', files: ['./apps/kodomo.js'],
       assets: ['./apps/kodomo.css', './kodomo/okago/index.html', './kodomo/okago/game.css', './kodomo/okago/game.js', './kodomo/okago/assets/naoki.jpg',
-        './kodomo/othello/index.html', './kodomo/othello/game.css', './kodomo/othello/game.js'],
+        './kodomo/othello/index.html', './kodomo/othello/game.css', './kodomo/othello/game.js',
+        './kodomo/kioku/index.html', './kodomo/kioku/game.css', './kodomo/kioku/game.js', './kodomo/kioku/assets/face.jpg',
+        './kodomo/ousama/index.html', './kodomo/ousama/game.css', './kodomo/ousama/game.js'],
       majime: '子どもが「作る側」になれる場所は、足りていますか？ あったらいい場所を教えてください。' }
   ]
 };

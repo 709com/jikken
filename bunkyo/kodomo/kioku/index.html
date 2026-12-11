@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:," />
+<title>記憶力テスト</title>
+<link rel="stylesheet" href="./game.css" />
+</head>
+<body>
+<div class="wrap">
+  <header class="noren">
+    <h1>記憶力<span class="dot">テスト</span></h1>
+    <p>注文を覚えて、順番どおりに料理を用意しよう</p>
+  </header>
+
+  <div class="hud" aria-label="成績">
+    <div class="cell"><div class="label">スコア</div><div class="value" id="scoreVal">0</div></div>
+    <div class="cell"><div class="label">ラウンド</div><div class="value" id="roundVal">1</div></div>
+    <div class="cell"><div class="label">ライフ</div><div class="hearts" id="hearts" aria-label="ライフ3"></div></div>
+    <button type="button" id="soundBtn" aria-pressed="true">音：オン</button>
+  </div>
+
+  <div class="status">
+    <p id="message" aria-live="polite">スタートを押してね</p>
+    <div class="timerRow" id="timerRow">
+      <span class="timerLabel">覚える時間</span>
+      <div class="timerBar"><div id="timerFill"></div></div>
+      <span id="timerText">あと0秒</span>
+    </div>
+  </div>
+
+  <main class="stage">
+    <section class="charCol" id="charCol" aria-label="注文するキャラクター">
+      <div class="charFrame"><img src="assets/face.jpg" alt="注文するなおきの顔写真"></div>
+      <span class="charName">なおき</span>
+    </section>
+
+    <section class="bubbleCol">
+      <div class="bubble" id="bubble"></div>
+      <div class="tray">
+        <p class="trayTitle">用意した料理のトレー</p>
+        <div class="trayRow" id="trayRow"><span class="bubbleSub">注文が来たら、ここに並べていくよ</span></div>
+      </div>
+    </section>
+
+    <section class="panelCol" aria-label="料理のパーツ">
+      <p class="panelTitle">料理のパーツ</p>
+      <p class="panelSub" id="panelSub">注文を覚えたら、順番に選んでね</p>
+      <div class="parts locked" id="parts"></div>
+    </section>
+  </main>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
+    <div id="startCard">
+      <h2 id="cardTitle">記憶力テスト</h2>
+      <p class="lead">なおきの注文、覚えられるかな？</p>
+      <ul class="howto">
+        <li><span class="step">1</span><span>吹き出しに注文が出るよ。料理と<b>順番</b>を覚えてね。</span></li>
+        <li><span class="step">2</span><span>吹き出しが隠れたら、右のパーツから注文どおりの順番で選んで料理を用意しよう。</span></li>
+        <li><span class="step">3</span><span>間違えるとライフが1つ減るよ。ラウンドが進むほど品数が増えて、覚える時間は短くなる。3ラウンドクリアごとにライフが1つ回復するよ。</span></li>
+      </ul>
+      <button type="button" class="bigBtn" id="startBtn">スタート</button>
+    </div>
+    <div id="resultCard" hidden>
+      <h2>結果発表</h2>
+      <p class="rank" id="rankText"></p>
+      <div class="resultGrid">
+        <div class="r"><div class="rl">到達ラウンド</div><div class="rv" id="resRound">1</div></div>
+        <div class="r"><div class="rl">スコア</div><div class="rv" id="resScore">0</div></div>
+        <div class="r"><div class="rl">正解した料理</div><div class="rv" id="resCorrect">0品</div></div>
+        <div class="r"><div class="rl">クリアした注文</div><div class="rv" id="resCleared">0回</div></div>
+      </div>
+      <button type="button" class="bigBtn" id="againBtn">もう一度あそぶ</button>
+    </div>
+  </div>
+</div>
+
+<script src="./game.js"></script>
+</body>
+</html>

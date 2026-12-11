@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:," />
+<title>おうさま ようがんから にげろ</title>
+<link rel="stylesheet" href="./game.css" />
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div class="stat"><div class="label">きょり</div><div class="value"><span id="hud-dist">0</span><small> めーとる</small></div></div>
+    <div class="stat"><div class="label">すこあ</div><div class="value" id="hud-score">0</div></div>
+    <div class="stat"><div class="label">ほうせき</div><div class="value"><span id="hud-gems">0</span><small> こ</small></div></div>
+    <button class="hud-btn" id="sound-btn" type="button" aria-label="おとの あり なし"><span class="icon" id="sound-icon">♪</span><span id="sound-label">おと あり</span></button>
+    <button class="hud-btn" id="pause-btn" type="button" aria-label="いちじていし"><span class="icon">❚❚</span><span>とめる</span></button>
+  </div>
+
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <div id="warn">ようがんが ちかい！ たかく のぼれ！</div>
+
+    <div class="overlay" id="start-overlay">
+      <div class="panel">
+        <h1>おうさま<br><span class="lava-word">ようがん</span>から にげろ！</h1>
+        <p>したから ようがんが あがってくるよ。<br>あしばを とんで、できるだけ とおくへ いこう！</p>
+        <div class="howto">
+          <div><span class="mark">●</span> がめんを たっぷ、または したの ぼたんで じゃんぷ</div>
+          <div><span class="mark">●</span> ながく おすと たかく とべるよ</div>
+          <div><span class="mark">●</span> くうちゅうで もういちど おすと 2だんじゃんぷ！</div>
+          <div><span class="mark">●</span> ほうせきを とると ようがんが すこし さがるよ</div>
+        </div>
+        <button class="big-btn" id="start-btn" type="button">はじめる！</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="pause-overlay" hidden>
+      <div class="panel">
+        <h2>ひとやすみ</h2>
+        <p>おうさまは まっているよ。</p>
+        <button class="big-btn" id="resume-btn" type="button">つづける</button>
+        <button class="big-btn" id="restart-btn" type="button" style="background:linear-gradient(#b07fe8,#7a2d8f);box-shadow:0 7px 0 #4c1a5e;">さいしょから</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="over-overlay" hidden>
+      <div class="panel">
+        <h2>あつい！ ようがんに<br>つかまっちゃった</h2>
+        <div id="rank"></div>
+        <div class="result-grid">
+          <div class="result-cell"><div class="r-label">すすんだ きょり</div><div class="r-value"><span id="r-dist">0</span><small> めーとる</small></div></div>
+          <div class="result-cell"><div class="r-label">すこあ</div><div class="r-value" id="r-score">0</div></div>
+          <div class="result-cell"><div class="r-label">あつめた ほうせき</div><div class="r-value"><span id="r-gems">0</span><small> こ</small></div></div>
+          <div class="result-cell"><div class="r-label">あつめた こいん</div><div class="r-value"><span id="r-coins">0</span><small> まい</small></div></div>
+        </div>
+        <p id="best-line"></p>
+        <button class="big-btn" id="again-btn" type="button">もういちど あそぶ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="controls">
+    <div id="hint">たっぷ／すぺーす／↑きーで じゃんぷ<br>ながおしで たかく、くうちゅうでもういちどで 2だんじゃんぷ</div>
+    <button id="jump-btn" type="button">じゃんぷ！</button>
+  </div>
+</div>
+
+<script src="./game.js"></script>
+</body>
+</html>

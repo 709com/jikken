@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>なおきを おかごに いれて</title>
+<link rel="stylesheet" href="./game.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hud" aria-label="げーむの じょうほう">
+    <div class="pill"><div class="lab">れべる</div><div class="val" id="levelVal">1</div></div>
+    <div class="pill"><div class="lab">てん</div><div class="val" id="scoreVal">0</div></div>
+    <div class="pill"><div class="lab">はーと</div><div class="val" id="hearts" aria-label="はーと 3こ">♥♥♥</div></div>
+    <button id="soundBtn" type="button" aria-pressed="true">おと<br>あり</button>
+  </div>
+
+  <div class="progress">
+    <span class="lab">おかご</span>
+    <span class="dots" id="dots" aria-hidden="true"></span>
+    <span id="windLab"></span>
+    <span class="cnt" id="countVal">0 / 5</span>
+  </div>
+
+  <div class="stage">
+    <canvas id="cv" width="420" height="620" role="img"
+      aria-label="うえで なおきが さゆうに うごいています。タップすると おかごに おちます。"></canvas>
+    <div id="toast" aria-hidden="true"></div>
+
+    <!-- スタート -->
+    <div class="overlay" id="startOv">
+      <img class="face" src="assets/naoki.jpg" alt="なおきの しゃしん" />
+      <h1>なおきを<br>おかごに いれて</h1>
+      <p>うえの なおきを タップで おとして<br>おかごに 5にん いれよう！</p>
+      <p>いっぱいに なると<br>まほうの ことばが でてくるよ。</p>
+      <button class="bigbtn" id="startBtn" type="button">あそぶ！</button>
+      <p class="small">5さいの さくひん「なおきを おかごに いれて<br>もじょせいんちゃだな」から うまれた げーむです。</p>
+    </div>
+
+    <!-- レベルクリア -->
+    <div class="overlay" id="clearOv" hidden>
+      <p class="big20">おかごが いっぱいに なった！</p>
+      <div class="magic">もじょせいん<br>ちゃだな！</div>
+      <p id="clearMsg"></p>
+      <button class="bigbtn green" id="nextBtn" type="button">つぎの れべるへ</button>
+    </div>
+
+    <!-- おしまい -->
+    <div class="overlay" id="overOv" hidden>
+      <h2>おしまい！</h2>
+      <p id="overMsg">よく がんばったね！</p>
+      <div class="result">
+        <div class="box"><div class="lab">てん</div><div class="val" id="resScore">0</div></div>
+        <div class="box"><div class="lab">れべる</div><div class="val" id="resLevel">1</div></div>
+        <div class="box"><div class="lab">いれた かず</div><div class="val" id="resTotal">0</div></div>
+        <div class="box"><div class="lab">さいこう てん</div><div class="val" id="resBest">0</div></div>
+      </div>
+      <button class="bigbtn" id="againBtn" type="button">もういちど あそぶ</button>
+    </div>
+  </div>
+
+  <button id="dropBtn" type="button" disabled>おとす！</button>
+  <p class="howto">なおきは ひとりでに うごくよ。<br>ゆびや マウスで うごかして、タップか「おとす！」で おとそう。</p>
+  <p class="sr" id="live" aria-live="polite"></p>
+</div>
+
+<script src="./game.js"></script>
+</body>
+</html>

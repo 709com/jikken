@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:," />
+<title>いびつオセロ</title>
+<link rel="stylesheet" href="./game.css" />
+</head>
+<body>
+<main>
+  <h1><span class="blob" aria-hidden="true"></span>いびつオセロ<span class="blob w" aria-hidden="true"></span></h1>
+  <p class="lead">あなたは黒で先手、コンピューターは白。置くたびにコマの形と大きさがランダムに変わる、ちょっと変なオセロです。ひっくり返っても形はそのまま、色だけ入れ替わります。</p>
+
+  <div class="scorebar" aria-label="コマの数">
+    <div class="score" id="score-black">
+      <svg class="mini" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 C78 4 96 26 93 52 C90 80 72 95 47 94 C22 93 6 76 8 49 C10 24 26 8 50 6 Z" fill="#16161a" stroke="rgba(255,255,255,.8)" stroke-width="5"/></svg>
+      <div class="who"><b>あなた</b>黒</div>
+      <div class="num" id="count-black">2</div>
+    </div>
+    <div class="vs">対</div>
+    <div class="score" id="score-white">
+      <svg class="mini" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,6 95,90 6,86" fill="#fffdf4" stroke="rgba(0,0,0,.55)" stroke-width="5" stroke-linejoin="round"/></svg>
+      <div class="who"><b>コンピューター</b>白</div>
+      <div class="num" id="count-white">2</div>
+    </div>
+  </div>
+
+  <p class="message" id="message" role="status" aria-live="polite"><span class="dot" id="turn-dot"></span><span id="message-text">あなたの番です。点線のマスに置けます。</span></p>
+
+  <div class="frame">
+    <div class="board" id="board" role="grid" aria-label="オセロの盤"></div>
+  </div>
+
+  <div class="result" id="result">
+    <p class="big" id="result-big"></p>
+    <p class="detail" id="result-detail"></p>
+  </div>
+
+  <div class="controls">
+    <button class="restart" id="restart" type="button">最初からやり直す</button>
+    <span class="seg-label" id="level-label">強さ</span>
+    <div class="seg" role="group" aria-labelledby="level-label">
+      <button type="button" data-level="easy" aria-pressed="false">やさしい</button>
+      <button type="button" data-level="normal" aria-pressed="true">ふつう</button>
+      <button type="button" data-level="hard" aria-pressed="false">つよい</button>
+    </div>
+    <button class="sound" id="sound" type="button" aria-pressed="true">音：あり</button>
+  </div>
+
+  <section class="howto">
+    <h2>遊び方</h2>
+    <ul>
+      <li>点線のマスをタップすると黒のコマを置けます。相手のコマをはさむと、はさんだ分が全部ひっくり返ります。</li>
+      <li>置ける場所がないときは自動でパスになります。両方置けなくなったら終わりで、コマが多い方の勝ちです。</li>
+      <li>コマは大きい丸・小さい丸・三角・いびつな形など、置くたびにランダムです。形で強さは変わりません。たぶん。</li>
+    </ul>
+  </section>
+</main>
+
+<script src="./game.js"></script>
+</body>
+</html>

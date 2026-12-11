@@ -1,0 +1,7 @@
+/* 六番窓口「こどもの作品」：作品の一覧と、ゲームを入れる枠 */
+.kd-list{list-style:none;margin:14px 0;padding:0;display:grid;gap:12px}
+.kd-card{display:grid;gap:4px;width:100%;text-align:left;padding:16px 18px;border:var(--edge);border-radius:16px;background:var(--glass);color:var(--ink);font:inherit;cursor:pointer}
+.kd-card strong{font-size:1.2rem;font-family:var(--mincho);color:var(--shu)}
+.kd-by{font-size:.85rem;color:var(--sub);letter-spacing:.08em}
+.kd-desc{font-size:.9rem}
+.kd-frame{display:block;width:100%;max-width:460px;height:900px;margin:12px auto;border:var(--edge);border-radius:18px;background:#fdf3e3}

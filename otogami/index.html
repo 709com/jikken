@@ -1,0 +1,939 @@
+<!doctype html>
+<!-- このファイルは「音で送る手紙」の本体です。通信を使わず、音（ピロピロ音・モールス信号）と画面の光だけで、となりのiPhoneへ短い文を送ります。 -->
+<!-- マイクの音はその場で文字に戻すためだけに使い、保存も送信もしません。送った文・受けた文の履歴はiPhoneの中だけに残ります。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>音で送る手紙</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="音の手紙">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1f7a8c">
+<style>
+  :root { --bg:#f2f7f8; --card:#fff; --text:#17262b; --sub:#56686e; --accent:#1f7a8c; --accent-soft:#dcedf1; --line:#d8e2e5; --danger:#c8372d; --ok:#1e8a5a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#10181b; --card:#1a2529; --text:#e8f0f2; --sub:#9ab0b6; --accent:#5cc0d4; --accent-soft:#1c3a42; --line:#2a393e; --danger:#ef6b61; --ok:#5fd09a; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { overflow-x:hidden; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.5; }
+  main { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 0 10px; }
+  h1 { font-size:1.25rem; margin:0; }
+  h2 { font-size:1.05rem; margin:0 0 8px; }
+  button { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  button:disabled { opacity:.45; }
+  input, select, textarea { font:inherit; font-size:16px; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:9px 10px; width:100%; }
+  textarea { min-height:3.4em; resize:none; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 12px; white-space:nowrap; }
+  #update { display:none; background:var(--accent); color:#fff; border-radius:12px; padding:10px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; }
+  #update button { background:#fff; color:#1f7a8c; border-radius:99px; padding:6px 14px; font-weight:700; }
+  .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; background:var(--accent-soft); border-radius:14px; padding:4px; margin-bottom:12px; }
+  .tabs button { background:transparent; border-radius:10px; padding:9px 0; font-size:.86rem; font-weight:700; color:var(--sub); }
+  .tabs button.on { background:var(--card); color:var(--accent); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .page { display:none; } .page.on { display:block; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .lead { font-size:.86rem; color:var(--sub); margin:0 0 10px; }
+  .note { font-size:.8rem; color:var(--sub); margin:8px 0 0; }
+  .privacy { font-size:.78rem; color:var(--sub); text-align:center; margin:4px 0 12px; }
+  .warn { background:#fff5e0; color:#6b4a00; border-radius:10px; padding:8px 10px; font-size:.82rem; margin-top:8px; }
+  @media (prefers-color-scheme: dark) { .warn { background:#3a2e12; color:#f3dca6; } }
+  .big { width:100%; border-radius:14px; padding:15px 10px; font-size:1.08rem; font-weight:700; margin-top:10px; }
+  .primary { background:var(--accent); color:#fff; }
+  @media (prefers-color-scheme: dark) { .primary { color:#06262d; } }
+  .second { background:var(--accent-soft); color:var(--accent); }
+  .plain { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 14px; }
+  .danger { color:var(--danger); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .row > * { flex:1 1 0; min-width:0; }
+  .count { font-size:.8rem; color:var(--sub); text-align:right; margin-top:3px; }
+  .bad { color:var(--danger); font-size:.84rem; margin-top:4px; min-height:1.2em; }
+  .status { font-weight:700; margin-top:10px; min-height:1.5em; word-break:break-word; }
+  .status.ok { color:var(--ok); } .status.ng { color:var(--danger); }
+  .got { font-size:1.5rem; font-weight:700; word-break:break-all; background:var(--accent-soft); border-radius:12px; padding:12px; margin-top:8px; min-height:2.6em; }
+  .got:empty::before { content:attr(data-empty); color:var(--sub); font-size:.9rem; font-weight:400; }
+  canvas.viz { width:100%; height:84px; display:block; border-radius:12px; background:#0d1b20; margin-top:10px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; min-height:3.2em; }
+  .chip { background:var(--accent-soft); border-radius:10px; padding:4px 8px; text-align:center; min-width:2.4em; }
+  .chip b { display:block; font-size:1.1rem; } .chip span { font-size:.82rem; letter-spacing:.05em; color:var(--sub); white-space:nowrap; }
+  .chip.sp { background:transparent; min-width:1em; }
+  .chip.now { background:var(--accent); color:#fff; } .chip.now span { color:#fff; }
+  .codeline { font-size:1.05rem; letter-spacing:.08em; word-break:break-all; color:var(--sub); min-height:1.6em; margin-top:8px; }
+  label.f { display:block; font-size:.85rem; color:var(--sub); margin:10px 0 4px; }
+  .checks { display:flex; gap:18px; margin-top:10px; flex-wrap:wrap; }
+  .checks label { display:flex; align-items:center; gap:6px; font-size:.95rem; }
+  .checks input { width:22px; height:22px; }
+  input[type=range] { padding:0; border:none; background:transparent; height:34px; }
+  #key { width:100%; height:190px; border-radius:24px; background:var(--accent); color:#fff; font-size:1.3rem; font-weight:700; user-select:none; -webkit-user-select:none; touch-action:none; margin-top:10px; transition:transform .05s, filter .05s; }
+  #key.down { transform:scale(.97); filter:brightness(1.35); }
+  #flash { position:fixed; inset:0; z-index:50; display:none; background:#000; align-items:flex-end; justify-content:center; }
+  #flash.on { display:flex; }
+  #flash div { color:#fff; mix-blend-mode:difference; font-weight:700; padding:0 0 calc(40px + env(safe-area-inset-bottom)); text-align:center; }
+  #flash b { display:block; font-size:4rem; line-height:1.2; }
+  .hist { border-bottom:1px solid var(--line); padding:9px 0; display:flex; gap:8px; align-items:flex-start; }
+  .hist:last-child { border-bottom:none; }
+  .hist .tx { flex:1; min-width:0; word-break:break-all; font-weight:700; }
+  .hist .m { font-size:.76rem; color:var(--sub); font-weight:400; }
+  .hist button { background:transparent; color:var(--sub); font-size:1.1rem; padding:2px 8px; }
+  .empty { color:var(--sub); text-align:center; padding:24px 0; }
+  .sheet { position:fixed; inset:0; background:var(--bg); overflow:auto; display:none; z-index:10; }
+  .sheet.open { display:block; }
+  .sheet .inner { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  .table { display:grid; grid-template-columns:repeat(auto-fill,minmax(98px,1fr)); gap:6px; }
+  .table button { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:6px 4px; text-align:center; }
+  .table b { font-size:1.1rem; display:block; } .table span { font-size:.8rem; color:var(--sub); letter-spacing:.04em; white-space:nowrap; }
+  footer { text-align:center; font-size:.78rem; color:var(--sub); margin-top:16px; }
+</style>
+</head>
+<body>
+<main>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <header>
+    <h1>🎵 音で送る手紙</h1>
+    <button class="iconbtn" id="open-settings">⚙️ 設定</button>
+  </header>
+  <div class="tabs" id="tabs">
+    <button data-p="piro" class="on">ピロピロ</button>
+    <button data-p="morse">モールス</button>
+    <button data-p="tap">手で打つ</button>
+    <button data-p="hist">りれき</button>
+  </div>
+  <p class="privacy">🔒 マイクの音は、その場で文字に戻すだけ。保存も送信もしません。</p>
+
+  <!-- ===== ピロピロ方式 ===== -->
+  <section class="page on" id="p-piro">
+    <div class="card">
+      <h2>📤 送る</h2>
+      <p class="lead">文を「ピロピロ」という音に変えて鳴らします。電波もWi-Fiも使いません。</p>
+      <textarea id="piro-text" maxlength="60" placeholder="例：ごはんできたよ！"></textarea>
+      <div class="count" id="piro-count">0／30文字</div>
+      <div class="bad" id="piro-bad"></div>
+      <button class="big primary" id="piro-send">♪ 音で送る</button>
+      <p class="note">ひらがな・カタカナ・英数字と一部の記号が送れます（漢字は送れません）。音量を上げ、相手のiPhoneに近づけてください。</p>
+    </div>
+    <div class="card">
+      <h2>📥 受け取る</h2>
+      <p class="lead">先に「聞きはじめる」を押してから、相手に送ってもらいます。</p>
+      <button class="big second" id="piro-listen">👂 聞きはじめる</button>
+      <canvas class="viz" id="piro-viz"></canvas>
+      <div class="status" id="piro-status"></div>
+      <div class="got" id="piro-got" data-empty="ここに届いた文が出ます"></div>
+    </div>
+  </section>
+
+  <!-- ===== モールス信号 ===== -->
+  <section class="page" id="p-morse">
+    <div class="card">
+      <h2>📤 モールス信号で送る</h2>
+      <p class="lead">文を「トン（・）」と「ツー（－）」に変えて、音と画面の光で送ります。</p>
+      <textarea id="m-text" maxlength="60" placeholder="例：ありがとう ／ SOS"></textarea>
+      <div class="bad" id="m-bad"></div>
+      <div class="chips" id="m-chips"></div>
+      <label class="f">速さ：<span id="m-speed-label"></span></label>
+      <input type="range" id="m-speed" min="60" max="300" step="10" value="120" aria-label="速さ">
+      <div class="checks">
+        <label><input type="checkbox" id="m-sound" checked> 🔊 音</label>
+        <label><input type="checkbox" id="m-light"> 💡 画面の光</label>
+      </div>
+      <p class="note" id="m-light-note" style="display:none">光を使うときは、目にやさしいよう、ゆっくりめで送ります。強い点滅が苦手な人は光を使わないでください。</p>
+      <button class="big primary" id="m-send">▶ 送る</button>
+      <button class="big second" id="open-table">📖 符号表を見る・聞く</button>
+    </div>
+    <div class="card">
+      <h2>📥 マイクで受け取る</h2>
+      <p class="lead">「トン・ツー」の音を聞き取って文字に戻します。速さは自動で合わせます。</p>
+      <div class="row">
+        <select id="m-rmode" aria-label="文字の種類"><option value="wa">和文（カタカナ）</option><option value="ob">欧文（ABC）</option></select>
+      </div>
+      <button class="big second" id="m-listen">👂 聞きはじめる</button>
+      <canvas class="viz" id="m-viz"></canvas>
+      <div class="status" id="m-status"></div>
+      <div class="codeline" id="m-rcode"></div>
+      <div class="got" id="m-got" data-empty="ここに聞き取った文が出ます"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="plain" id="m-clear">消す</button>
+        <button class="plain" id="m-keep">履歴に残す</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 打鍵 ===== -->
+  <section class="page" id="p-tap">
+    <div class="card">
+      <h2>👆 手で打つ</h2>
+      <p class="lead">短く押すと「トン（・）」、長く押すと「ツー（－）」。字と字のあいだは少し休みます。</p>
+      <div class="row">
+        <select id="t-mode" aria-label="文字の種類"><option value="wa">和文（カタカナ）</option><option value="ob">欧文（ABC）</option></select>
+        <label style="display:flex;align-items:center;gap:6px;flex:0 0 auto"><input type="checkbox" id="t-sound" checked style="width:22px;height:22px"> 🔊 音</label>
+      </div>
+      <button id="key">ここを押す</button>
+      <div class="codeline" id="t-code"></div>
+      <div class="got" id="t-got" data-empty="打った字がここに出ます"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="plain" id="t-clear">消す</button>
+        <button class="plain" id="t-keep">履歴に残す</button>
+      </div>
+      <button class="big second" id="open-table2">📖 符号表を見る・聞く</button>
+    </div>
+  </section>
+
+  <!-- ===== 履歴 ===== -->
+  <section class="page" id="p-hist">
+    <div class="card">
+      <h2>🗂 送った文・受けた文</h2>
+      <div class="warn">このiPhoneの中だけに残ります。名前・住所など、個人を特定できる情報は書かないでください。</div>
+      <div id="hist-list" style="margin-top:8px"></div>
+      <button class="big plain danger" id="hist-clear">履歴をすべて消す</button>
+    </div>
+  </section>
+  <footer>音で送る手紙　版 <span id="ver"></span></footer>
+</main>
+
+<!-- 光で送るときの画面（全体が白黒に点滅） -->
+<div id="flash"><div><b id="flash-ch"></b><span>画面をさわると止まります</span></div></div>
+
+<!-- 符号表 -->
+<div class="sheet" id="table">
+  <div class="inner">
+    <header><h2 style="margin:0">📖 モールス符号表</h2><button class="iconbtn" id="close-table">とじる</button></header>
+    <p class="lead">字を押すと、その符号の音が鳴ります。</p>
+    <h2>和文</h2><div class="table" id="tb-wa"></div>
+    <p class="note">「が」などのにごる字は、もとの字のあとに「゛」を送ります（例：ガ＝カ＋゛）。小さい「っ」「ゃ」などは大きい字で送ります。</p>
+    <h2 style="margin-top:16px">欧文・数字・記号</h2><div class="table" id="tb-ob"></div>
+    <p class="note">出典：無線局運用規則（昭和25年電波監理委員会規則第17号）別表第一号「モールス符号」。e-Gov法令検索で確かめた符号だけを入れています。点と線の長さ（線は点3つ分、字のあいだは点3つ分、語のあいだは点7つ分）も同じ別表の注によります。</p>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div class="sheet" id="settings">
+  <div class="inner">
+    <header><h2 style="margin:0">⚙️ 設定</h2><button class="iconbtn" id="close-settings">とじる</button></header>
+    <div class="card">
+      <h2>うまく届かないとき</h2>
+      <p class="lead">・音量を上げ、本体横の消音スイッチを確かめる<br>・2台を30cm以内に近づけ、静かな所で試す<br>・受け取る側が先に「聞きはじめる」を押す<br>・マイクを断ってしまったときは、iPhoneの「設定」でこのアプリ（Safari）のマイクを許可する</p>
+    </div>
+    <div class="card">
+      <h2>しくみの確認</h2>
+      <p class="lead">音を出さずに、このiPhoneの中で「送る→雑音を足す→受け取る」を試します。</p>
+      <button class="big second" id="selftest">試してみる</button>
+      <div class="status" id="selftest-out"></div>
+    </div>
+    <div class="card">
+      <h2>このアプリについて</h2>
+      <p class="lead">通信は使いません。マイクの音は文字に戻すためだけに使い、保存も送信もしません。履歴はこのiPhoneの中だけに残ります（「りれき」で消せます）。</p>
+      <p class="note">モールス符号の出典：無線局運用規則 別表第一号（e-Gov法令検索）。</p>
+      <p class="note">版 <span id="ver2"></span></p>
+    </div>
+  </div>
+</div>
+
+<script id="core">
+// ===== 音と文字を行き来させる計算（マイクや画面とは切り離してある。試験でもそのまま使う） =====
+const OtoCore = (() => {
+  'use strict';
+  const range = (a, b) => { let s = ''; for (let c = a; c <= b; c++) s += String.fromCharCode(c); return s; };
+
+  // ---------- ピロピロ方式 ----------
+  // 送れる字は256種類（1字＝1バイト）。空白・英数字・記号・ひらがな・カタカナ
+  const CHARSET = ' 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz' +
+    '。、ー・〜「」♪☆♡….,!?-:/@()' + range(0x3041, 0x3096) + range(0x30A1, 0x30F6);
+  const MAX_LEN = 30;
+  // 音の決まり：1つの音は0.1秒。合図（4つの音）→ 文字数 → 本文 → 確かめ用の数（CRC）
+  const FSK = { sym: 0.1, pre: [1250, 1000, 1375, 1125], probe: [1000, 1062.5, 1125, 1187.5, 1250, 1312.5, 1375, 1437.5],
+                base: 1500, step: 62.5, skip: 0.03, win: 0.06 };
+
+  // 全角の英数字や半角カタカナを、送れる字にそろえる
+  function normalizeFsk(text) {
+    let s = String(text || '').replace(/[\r\n\t　]/g, ' ');
+    s = s.replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    s = s.replace(/[｡-ﾟ]+/g, (c) => c.normalize('NFKC'));
+    s = s.normalize('NFC').replace(/[~〜～]/g, '〜').replace(/[−‐―]/g, '-');
+    return s;
+  }
+  function checkFsk(text) {
+    const s = normalizeFsk(text); const chars = Array.from(s);
+    const bad = []; for (const c of chars) if (CHARSET.indexOf(c) < 0 || c.length !== 1) { if (bad.indexOf(c) < 0) bad.push(c); }
+    return { text: s, length: chars.length, bad, ok: chars.length >= 1 && chars.length <= MAX_LEN && bad.length === 0 };
+  }
+  function crc16(bytes) {
+    let c = 0xFFFF;
+    for (const b of bytes) { c ^= b << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000) ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; }
+    return c;
+  }
+  // 文 → 音の番号の列（0〜15）。先頭に文字数とその裏返し、最後にCRC
+  function fskSymbols(text) {
+    const k = checkFsk(text); if (!k.ok) throw new Error('送れない文です');
+    const body = [k.length]; for (const c of k.text) body.push(CHARSET.indexOf(c));
+    const crc = crc16(body);
+    const bytes = [k.length, k.length ^ 0xFF].concat(body.slice(1), [crc >> 8, crc & 0xFF]);
+    const syms = []; for (const b of bytes) { syms.push(b >> 4, b & 15); }
+    return syms;
+  }
+  const symFreq = (i, v) => FSK.base + FSK.step * (2 * v + (i & 1)); // 偶数番目と奇数番目で音をずらし、響きの残りと混ざらないようにする
+  function tone(out, at, n, freq, sr, amp) {
+    const edge = Math.min(Math.round(sr * 0.008), n >> 1), w = 2 * Math.PI * freq / sr;
+    for (let i = 0; i < n; i++) {
+      let g = 1; if (i < edge) g = 0.5 - 0.5 * Math.cos(Math.PI * i / edge); else if (i > n - edge) g = 0.5 - 0.5 * Math.cos(Math.PI * (n - i) / edge);
+      out[at + i] += amp * g * Math.sin(w * i);
+    }
+  }
+  // 文 → 音の波（スピーカーにそのまま流す数の列）
+  function fskSamples(text, sr) {
+    const syms = fskSymbols(text), symN = Math.round(sr * 0.01) * 10, lead = Math.round(sr * 0.2);
+    const out = new Float32Array(lead * 2 + symN * (4 + syms.length));
+    let at = lead;
+    for (const f of FSK.pre) { tone(out, at, symN, f, sr, 0.8); at += symN; }
+    syms.forEach((v, i) => { tone(out, at, symN, symFreq(i, v), sr, 0.8); at += symN; });
+    return out;
+  }
+  // ある高さの音がどれだけ入っているかを測る
+  function power(buf, start, n, freq, sr, win) {
+    const c = 2 * Math.cos(2 * Math.PI * freq / sr); let s1 = 0, s2 = 0, s0;
+    if (win) for (let i = 0; i < n; i++) { s0 = buf[start + i] * win[i] + c * s1 - s2; s2 = s1; s1 = s0; }
+    else for (let i = 0; i < n; i++) { s0 = buf[start + i] + c * s1 - s2; s2 = s1; s1 = s0; }
+    return s1 * s1 + s2 * s2 - c * s1 * s2;
+  }
+  const hann = (n) => { const w = new Float32Array(n); for (let i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)); return w; };
+
+  // 受け取り役：音のかたまりを push で順に渡すと、出来事（聞こえ始めた・届いた・失敗）を返す
+  class FskReceiver {
+    constructor(sr) {
+      this.sr = sr; this.hop = Math.round(sr * 0.01); this.symN = this.hop * 10;
+      this.skipN = Math.round(sr * FSK.skip); this.winN = Math.round(sr * FSK.win); this.win = hann(this.winN);
+      this.buf = new Float32Array(Math.ceil(sr * 30)); this.len = 0; this.base = 0;
+      this.nextHop = 0; this.P = new Map(); this.cand = null; this.state = 'search';
+      this.preIdx = FSK.pre.map((f) => FSK.probe.indexOf(f));
+    }
+    _append(chunk) {
+      const keepFrom = this.state === 'search' ? this.nextHop * this.hop : this.s0;
+      if (this.len + chunk.length > this.buf.length) {
+        const drop = Math.min(this.len, Math.max(0, keepFrom - this.base));
+        this.buf.copyWithin(0, drop, this.len); this.len -= drop; this.base += drop;
+        if (this.len + chunk.length > this.buf.length) { this.base += this.len; this.len = 0; this.state = 'search'; this.nextHop = Math.ceil(this.base / this.hop); this.P.clear(); this.cand = null; }
+      }
+      this.buf.set(chunk, this.len); this.len += chunk.length;
+    }
+    _score(h) { // 合図の4つの音が、この位置から順に鳴っているか（0〜1）
+      let sum = 0;
+      for (let k = 0; k < 4; k++) {
+        const p = this.P.get(h + 10 * k); if (!p) return 0;
+        let tot = 1e-12; for (let i = 0; i < 8; i++) tot += p[i];
+        const r = p[this.preIdx[k]] / tot; if (r < 0.45) return 0; sum += r;
+      }
+      return sum / 4 >= 0.6 ? sum / 4 : 0;
+    }
+    _sym(i) { // i番目の音がどの番号か
+      const a = this.s0 + (4 + i) * this.symN + this.skipN - this.base; let best = 0, bv = -1;
+      for (let v = 0; v < 16; v++) { const e = power(this.buf, a, this.winN, symFreq(i, v), this.sr, this.win); if (e > bv) { bv = e; best = v; } }
+      return best;
+    }
+    _byte(j) { return (this._sym(2 * j) << 4) | this._sym(2 * j + 1); }
+    _resume(hop) { this.state = 'search'; this.nextHop = hop; this.P.clear(); this.cand = null; }
+    push(chunk) {
+      const ev = []; this._append(chunk);
+      for (;;) {
+        const end = this.base + this.len;
+        if (this.state === 'search') {
+          const a = this.nextHop * this.hop;
+          if (a < this.base) { this.nextHop = Math.ceil(this.base / this.hop); continue; }
+          if (a + this.symN > end) break;
+          const p = new Float32Array(8);
+          for (let i = 0; i < 8; i++) p[i] = power(this.buf, a - this.base, this.symN, FSK.probe[i], this.sr, null);
+          this.P.set(this.nextHop, p); this.P.delete(this.nextHop - 60);
+          const hc = this.nextHop - 30; this.nextHop++;
+          const sc = this._score(hc);
+          if (sc > 0 && (!this.cand || sc > this.cand.sc)) this.cand = { h: hc, sc };
+          if (this.cand && hc >= this.cand.h + 8) {
+            this.s0 = this.cand.h * this.hop; this.retry = this.cand.h + 20; this.cand = null; this.state = 'head';
+            ev.push({ type: 'start' });
+          }
+        } else if (this.state === 'head') {
+          if (this.s0 + 8 * this.symN > end) break;
+          const L = this._byte(0), inv = this._byte(1);
+          if ((L ^ inv) !== 0xFF || L < 1 || L > MAX_LEN) { ev.push({ type: 'error' }); this._resume(this.retry); }
+          else { this.L = L; this.state = 'body'; }
+        } else {
+          const total = 4 + 2 * this.L + 4;
+          if (this.s0 + (4 + total) * this.symN > end) break;
+          const body = [this.L]; for (let j = 0; j < this.L; j++) body.push(this._byte(2 + j));
+          const crc = (this._byte(2 + this.L) << 8) | this._byte(3 + this.L);
+          if (crc === crc16(body)) {
+            ev.push({ type: 'message', text: body.slice(1).map((b) => CHARSET[b]).join('') });
+            this._resume(Math.ceil((this.s0 + (4 + total) * this.symN) / this.hop));
+          } else { ev.push({ type: 'error' }); this._resume(this.retry); }
+        }
+      }
+      return ev;
+    }
+  }
+  // 音の波をまるごと渡して文に戻す（試験用）
+  function decodeFsk(samples, sr) {
+    const r = new FskReceiver(sr); let heard = false;
+    for (let i = 0; i < samples.length; i += 4096) {
+      for (const e of r.push(samples.subarray(i, Math.min(samples.length, i + 4096)))) {
+        if (e.type === 'message') return { ok: true, text: e.text };
+        heard = true;
+      }
+    }
+    return { ok: false, heard };
+  }
+
+  // ---------- モールス信号 ----------
+  // 出典：無線局運用規則 別表第一号（e-Gov法令検索のデータから機械的に書き写したもの）。'.'＝点、'-'＝線
+  const WABUN = { 'イ': '.-', 'ロ': '.-.-', 'ハ': '-...', 'ニ': '-.-.', 'ホ': '-..', 'ヘ': '.', 'ト': '..-..', 'チ': '..-.', 'リ': '--.', 'ヌ': '....', 'ル': '-.--.', 'ヲ': '.---', 'ワ': '-.-', 'カ': '.-..', 'ヨ': '--', 'タ': '-.', 'レ': '---', 'ソ': '---.', 'ツ': '.--.', 'ネ': '--.-', 'ナ': '.-.', 'ラ': '...', 'ム': '-', 'ウ': '..-', 'ヰ': '.-..-', 'ノ': '..--', 'オ': '.-...', 'ク': '...-', 'ヤ': '.--', 'マ': '-..-', 'ケ': '-.--', 'フ': '--..', 'コ': '----', 'エ': '-.---', 'テ': '.-.--', 'ア': '--.--', 'サ': '-.-.-', 'キ': '-.-..', 'ユ': '-..--', 'メ': '-...-', 'ミ': '..-.-', 'シ': '--.-.', 'ヱ': '.--..', 'ヒ': '--..-', 'モ': '-..-.', 'セ': '.---.', 'ス': '---.-', 'ン': '.-.-.', '゛': '..', '゜': '..--.', '1': '.----', '2': '..---', '3': '...--', '4': '....-', '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.', '0': '-----', 'ー': '.--.-', '、': '.-.-.-', '」': '.-.-..', '（': '-.--.-', '）': '.-..-.' };
+  const OBUN = { 'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.', 'G': '--.', 'H': '....', 'I': '..', 'J': '.---', 'K': '-.-', 'L': '.-..', 'M': '--', 'N': '-.', 'O': '---', 'P': '.--.', 'Q': '--.-', 'R': '.-.', 'S': '...', 'T': '-', 'U': '..-', 'V': '...-', 'W': '.--', 'X': '-..-', 'Y': '-.--', 'Z': '--..', '1': '.----', '2': '..---', '3': '...--', '4': '....-', '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.', '0': '-----', '.': '.-.-.-', ',': '--..--', ':': '---...', '?': '..--..', '\'': '.----.', '-': '-....-', '(': '-.--.', ')': '-.--.-', '/': '-..-.', '=': '-...-', '+': '.-.-.', '"': '.-..-.', '@': '.--.-.' };
+  const rev = (t) => { const r = {}; for (const k in t) r[t[k]] = k; return r; };
+  const WABUN_R = rev(WABUN), OBUN_R = rev(OBUN);
+  const SMALL = { 'ァ': 'ア', 'ィ': 'イ', 'ゥ': 'ウ', 'ェ': 'エ', 'ォ': 'オ', 'ッ': 'ツ', 'ャ': 'ヤ', 'ュ': 'ユ', 'ョ': 'ヨ', 'ヮ': 'ワ', 'ヵ': 'カ', 'ヶ': 'ケ' };
+  const pretty = (code) => code.replace(/\./g, '・').replace(/-/g, '－');
+  const hasKana = (s) => /[ぁ-ゖァ-ヺｦ-ﾟ]/.test(s);
+
+  // 文 → 符号の並び。mode は 'wa'（和文）か 'ob'（欧文）
+  function textToMorse(text, mode) {
+    let s = String(text || '').replace(/[\s　]+/g, ' ').trim();
+    s = s.replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    const items = [], bad = [];
+    const add = (show, key, table) => {
+      if (table[key]) items.push({ ch: show, code: table[key] });
+      else if (bad.indexOf(show) < 0) bad.push(show);
+    };
+    if (mode === 'wa') {
+      s = s.replace(/[｡-ﾟ]+/g, (c) => c.normalize('NFKC'));
+      s = s.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
+      for (const c0 of Array.from(s.normalize('NFC'))) {
+        if (c0 === ' ') { items.push({ space: true }); continue; }
+        let c = SMALL[c0] || c0;
+        if (c === '-' || c === '−') c = 'ー'; if (c === ',') c = '、'; if (c === '(') c = '（'; if (c === ')') c = '）';
+        const d = c.normalize('NFD');
+        if (d.length === 2 && (d[1] === '゙' || d[1] === '゚') && WABUN[d[0]]) {
+          add(d[0], d[0], WABUN); add(d[1] === '゙' ? '゛' : '゜', d[1] === '゙' ? '゛' : '゜', WABUN);
+        } else add(c0, c, WABUN);
+      }
+    } else {
+      for (const c0 of Array.from(s)) {
+        if (c0 === ' ') { items.push({ space: true }); continue; }
+        add(c0, c0.toUpperCase(), OBUN);
+      }
+    }
+    return { items, bad };
+  }
+  // 符号の並び → 文
+  function morseToText(codes, mode) {
+    const table = mode === 'wa' ? WABUN_R : OBUN_R; let out = '';
+    for (const c of codes) {
+      if (c === ' ') { out += ' '; continue; }
+      const ch = table[c] || '□';
+      if (ch === '゛' || ch === '゜') {
+        const prev = out.slice(-1), joined = (prev + (ch === '゛' ? '゙' : '゚')).normalize('NFC');
+        if (prev && joined.length === 1) out = out.slice(0, -1) + joined; else out += ch;
+      } else out += ch;
+    }
+    return out;
+  }
+  // 符号の並び → 「鳴らす・休む」の時間割（ミリ秒）。線＝点3つ、字の間＝点3つ、語の間＝点7つ
+  function morseTimeline(items, dot) {
+    const segs = []; let pendingGap = 0;
+    items.forEach((it, idx) => {
+      if (it.space) { if (segs.length) pendingGap = 7; return; }
+      if (pendingGap) segs.push({ on: false, ms: pendingGap * dot, idx: -1 });
+      for (let i = 0; i < it.code.length; i++) {
+        if (i) segs.push({ on: false, ms: dot, idx });
+        segs.push({ on: true, ms: (it.code[i] === '-' ? 3 : 1) * dot, idx });
+      }
+      pendingGap = 3;
+    });
+    return segs;
+  }
+  const MORSE_TONE = 1000;
+  function morseSamples(segs, sr) {
+    const lead = Math.round(sr * 0.15); let total = 0; for (const s of segs) total += s.ms;
+    const out = new Float32Array(lead * 2 + Math.ceil(total * sr / 1000) + 8); let t = 0;
+    for (const s of segs) {
+      if (s.on) tone(out, lead + Math.round(t * sr / 1000), Math.round(s.ms * sr / 1000), MORSE_TONE, sr, 0.8);
+      t += s.ms;
+    }
+    return out;
+  }
+  const median = (a) => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
+  // 鳴った長さ・休んだ長さから、点1つ分の長さを推し量る
+  function estimateUnit(marks, gaps, hint) {
+    const h = hint || 100; if (!marks.length) return { u: h, thr: 2 * h };
+    const lg = marks.map(Math.log); let c1 = Math.min.apply(null, lg), c2 = Math.max.apply(null, lg);
+    if (c2 - c1 > Math.log(2)) {
+      for (let it = 0; it < 10; it++) {
+        let s1 = 0, n1 = 0, s2 = 0, n2 = 0;
+        for (const v of lg) { if (Math.abs(v - c1) <= Math.abs(v - c2)) { s1 += v; n1++; } else { s2 += v; n2++; } }
+        if (n1) c1 = s1 / n1; if (n2) c2 = s2 / n2;
+      }
+      const a = Math.exp(c1), b = Math.exp(c2);
+      if (b / a >= 2) return { u: (a + b / 3) / 2, thr: Math.sqrt(a * b) };
+    }
+    // 長さが1種類しかないとき：休みの長さと比べて、点か線かを決める
+    const m = median(marks), g = gaps.filter((x) => x > 0); let dash;
+    if (g.length) { const r = m / Math.min.apply(null, g); if (r >= 2) dash = true; else if (r <= 0.6) dash = false; }
+    if (dash === undefined) dash = m > 2 * h;
+    return dash ? { u: m / 3, thr: m * 0.6 } : { u: m, thr: m * 1.8 };
+  }
+  // 鳴った長さ(marks)と、その間の休み(gaps)の列 → 符号の並び
+  function classifyMorse(marks, gaps, opt) {
+    opt = opt || {}; const e = estimateUnit(marks, gaps, opt.hint), u = e.u, word = (opt.wordGap || 4.7) * u; // 響きで音がのびる分、境目を少し手前に置く
+    const codes = []; let cur = '';
+    for (let i = 0; i < marks.length; i++) {
+      cur += marks[i] > e.thr ? '-' : '.';
+      if (i < marks.length - 1) {
+        const g = gaps[i];
+        if (g >= word) { codes.push(cur, ' '); cur = ''; } else if (g >= 1.7 * u) { codes.push(cur); cur = ''; }
+      }
+    }
+    if (cur) codes.push(cur);
+    return { codes, unit: u };
+  }
+  // モールスの聞き取り役：音のかたまりを push で渡し、analyze で今までの分を文字にする
+  const M_BINS = []; for (let f = 500; f <= 2000; f += 100) M_BINS.push(f);
+  class MorseListener {
+    constructor(sr) {
+      this.sr = sr; this.hop = Math.round(sr * 0.005); this.n = Math.round(sr * 0.02); this.win = hann(this.n);
+      this.pend = new Float32Array(0); this.nb = M_BINS.length; this.max = 24000; // 最長で約2分ぶん
+      this.E = new Float32Array(this.max * this.nb); this.frames = 0;
+    }
+    push(chunk) {
+      const buf = new Float32Array(this.pend.length + chunk.length); buf.set(this.pend); buf.set(chunk, this.pend.length);
+      let pos = 0;
+      while (pos + this.n <= buf.length) {
+        if (this.frames >= this.max) { const drop = 6000; this.E.copyWithin(0, drop * this.nb, this.frames * this.nb); this.frames -= drop; }
+        for (let b = 0; b < this.nb; b++) this.E[this.frames * this.nb + b] = power(buf, pos, this.n, M_BINS[b], this.sr, this.win);
+        this.frames++; pos += this.hop;
+      }
+      this.pend = buf.slice(pos);
+    }
+    analyze(mode, opt) {
+      const none = { codes: [], text: '', unit: 0, signal: false }, F = this.frames, nb = this.nb;
+      if (F < 20) return none;
+      const pct = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(arr.length * p))];
+      // 短くても続けて強く鳴った高さを選ぶ（一瞬の物音は数えない）
+      let bestB = 0, bestV = -1; const step = Math.max(1, Math.floor(F / 3000)), E = this.E;
+      for (let b = 0; b < nb; b++) {
+        let mx = 0;
+        for (let i = 2; i < F - 2; i++) { const m = Math.min(E[(i - 2) * nb + b], E[(i - 1) * nb + b], E[i * nb + b], E[(i + 1) * nb + b], E[(i + 2) * nb + b]); if (m > mx) mx = m; }
+        if (mx > bestV) { bestV = mx; bestB = b; }
+      }
+      const env = new Float32Array(F); for (let i = 0; i < F; i++) env[i] = 10 * Math.log10(this.E[i * nb + bestB] + 1e-15);
+      // まわりの高さの音（雑音）の大きさを、くらべる基準にする
+      const fl = [], tmp = [];
+      for (let i = 0; i < F; i += step) { tmp.length = 0; for (let b = 0; b < nb; b++) if (Math.abs(b - bestB) >= 3) tmp.push(this.E[i * nb + b]); tmp.sort((x, y) => x - y); fl.push(tmp[tmp.length >> 1]); }
+      fl.sort((x, y) => x - y); const lo = 10 * Math.log10(pct(fl, 0.5) + 1e-15);
+      const hi = 10 * Math.log10(bestV + 1e-15);
+      if (hi - lo < 18) return none; // 雑音だけのときは何も出さない
+      const onT = hi - 9, offT = hi - 12; // いちばん強い音より少し下を境目にする（響きの残りを拾わないため）
+      let runs = [], on = false, st = 0;
+      for (let i = 0; i < F; i++) {
+        if (!on && env[i] > onT) { on = true; st = i; } else if (on && env[i] < offT) { on = false; runs.push([st, i]); }
+      }
+      if (on) runs.push([st, F]);
+      const merged = []; for (const r of runs) { if (merged.length && r[0] - merged[merged.length - 1][1] < 4) merged[merged.length - 1][1] = r[1]; else merged.push(r); }
+      runs = merged.filter((r) => r[1] - r[0] >= 4);
+      if (!runs.length) return none;
+      const ms = 5, marks = runs.map((r) => (r[1] - r[0]) * ms), gaps = []; for (let i = 0; i < runs.length - 1; i++) gaps.push((runs[i + 1][0] - runs[i][1]) * ms);
+      const c = classifyMorse(marks, gaps, opt);
+      return { codes: c.codes, text: morseToText(c.codes, mode), unit: c.unit, signal: true, on };
+    }
+  }
+  function decodeMorseAudio(samples, sr, mode, opt) {
+    const l = new MorseListener(sr); for (let i = 0; i < samples.length; i += 4096) l.push(samples.subarray(i, Math.min(samples.length, i + 4096)));
+    return l.analyze(mode, opt);
+  }
+  // 雑音を足す（試験用）。snrDb が小さいほど雑音が大きい
+  function addNoise(samples, snrDb) {
+    let p = 0, n = 0; for (const v of samples) if (v !== 0) { p += v * v; n++; }
+    const sd = Math.sqrt((p / Math.max(1, n)) / Math.pow(10, snrDb / 10)), out = new Float32Array(samples.length);
+    for (let i = 0; i < out.length; i++) { const u = Math.random() || 1e-9, v = Math.random(); out[i] = samples[i] + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+    return out;
+  }
+  return { CHARSET, MAX_LEN, FSK, normalizeFsk, checkFsk, crc16, fskSymbols, symFreq, fskSamples, FskReceiver, decodeFsk,
+           WABUN, OBUN, pretty, hasKana, textToMorse, morseToText, morseTimeline, morseSamples, MORSE_TONE, estimateUnit, classifyMorse,
+           MorseListener, decodeMorseAudio, addNoise };
+})();
+if (typeof module !== 'undefined') module.exports = OtoCore;
+</script>
+<script>
+// ===== 画面の動き =====
+const APP_VERSION = '1.0.0';
+const $ = (id) => document.getElementById(id);
+const C = OtoCore;
+const HIST_KEY = 'otogami:history', PREF_KEY = 'otogami:prefs';
+
+// ----- 端末内の保存（履歴と好み） -----
+function loadJSON(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; } }
+function saveJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+let hist = loadJSON(HIST_KEY, []); if (!Array.isArray(hist)) hist = [];
+hist = hist.filter((h) => h && typeof h.text === 'string');
+function addHist(dir, way, text) {
+  if (!text) return;
+  hist.unshift({ t: Date.now(), dir, way, text: String(text).slice(0, 200) }); hist = hist.slice(0, 100);
+  saveJSON(HIST_KEY, hist); renderHist();
+}
+function renderHist() {
+  const box = $('hist-list'); box.textContent = '';
+  if (!hist.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = 'まだ何もありません'; box.appendChild(d); }
+  hist.forEach((h, i) => {
+    const row = document.createElement('div'); row.className = 'hist';
+    const tx = document.createElement('div'); tx.className = 'tx'; tx.textContent = h.text;
+    const m = document.createElement('div'); m.className = 'm';
+    const d = new Date(Number(h.t) || 0);
+    const when = isNaN(d) || !h.t ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + '　';
+    m.textContent = when + (h.dir === '受' ? '📥 受けた' : '📤 送った') + '・' + (h.way || '');
+    tx.appendChild(m);
+    const del = document.createElement('button'); del.textContent = '✕'; del.setAttribute('aria-label', 'この1件を消す');
+    del.onclick = () => { hist.splice(i, 1); saveJSON(HIST_KEY, hist); renderHist(); };
+    row.appendChild(tx); row.appendChild(del); box.appendChild(row);
+  });
+  $('hist-clear').style.display = hist.length ? '' : 'none';
+}
+$('hist-clear').onclick = () => { if (confirm('履歴をすべて消します。よろしいですか？')) { hist = []; saveJSON(HIST_KEY, hist); renderHist(); } };
+
+// ----- 音の出入り口 -----
+let actx = null, mic = null, playing = null, raf = 0, busy = false;
+function getCtx() {
+  if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw new Error('noaudio'); actx = new AC(); }
+  return actx;
+}
+function setSession(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }
+async function play(samples) {
+  stopMic(); setSession('playback');
+  const ctx = getCtx(); await ctx.resume();
+  const b = ctx.createBuffer(1, samples.length, ctx.sampleRate); b.getChannelData(0).set(samples);
+  const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination);
+  const done = new Promise((res) => { src.onended = res; });
+  src.start(); playing = src;
+  return { t0: performance.now(), done };
+}
+function stopPlay() { if (playing) { try { playing.onended = null; playing.stop(); } catch (e) {} playing = null; } }
+async function startMic(onChunk) {
+  stopPlay(); stopMic();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nomic');
+  setSession('play-and-record');
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const ctx = getCtx(); await ctx.resume();
+  const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.5;
+  const proc = ctx.createScriptProcessor(4096, 1, 1), mute = ctx.createGain(); mute.gain.value = 0;
+  src.connect(an); src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+  proc.onaudioprocess = (e) => onChunk(new Float32Array(e.inputBuffer.getChannelData(0)));
+  mic = { an, sr: ctx.sampleRate, stop() { proc.onaudioprocess = null; try { src.disconnect(); proc.disconnect(); mute.disconnect(); } catch (e) {} stream.getTracks().forEach((t) => t.stop()); } };
+  return mic;
+}
+function stopMic() { if (mic) { mic.stop(); mic = null; } }
+function micError(e) {
+  if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) return 'マイクが許可されていません。iPhoneの「設定」でマイクを許可してください。マイクなしでも「手で打つ」や光のモールスで遊べます。';
+  return 'このiPhoneではマイクが使えませんでした。マイクなしでも「手で打つ」や光のモールスで遊べます。';
+}
+function setStatus(el, text, cls) { el.textContent = text; el.className = 'status' + (cls ? ' ' + cls : ''); }
+
+// ----- 絵（音の様子） -----
+function fitCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return cv.getContext('2d');
+}
+function drawIdle(cv) { const g = fitCanvas(cv); g.clearRect(0, 0, cv.width, cv.height); }
+// マイクで聞いている音の高さごとの強さを棒で描く
+function drawSpectrum(cv, loHz, hiHz) {
+  if (!mic) return;
+  const g = fitCanvas(cv), W = cv.width, H = cv.height, data = new Uint8Array(mic.an.frequencyBinCount); mic.an.getByteFrequencyData(data);
+  const per = mic.sr / mic.an.fftSize, a = Math.floor(loHz / per), b = Math.ceil(hiHz / per), n = 40;
+  g.clearRect(0, 0, W, H);
+  for (let i = 0; i < n; i++) {
+    let v = 0; const s = a + Math.floor((b - a) * i / n), e = a + Math.floor((b - a) * (i + 1) / n);
+    for (let k = s; k <= e; k++) v = Math.max(v, data[k] || 0);
+    const h = Math.max(2, (v / 255) * H * 0.95);
+    g.fillStyle = 'hsl(' + (180 + i * 4) + ',80%,' + (45 + v / 8) + '%)';
+    g.fillRect(i * W / n + 1, H - h, W / n - 2, h);
+  }
+}
+// 送っている音の並びを、光る玉で描く
+function drawRoll(cv, tones, progress) {
+  const g = fitCanvas(cv), W = cv.width, H = cv.height, n = tones.length; g.clearRect(0, 0, W, H);
+  const now = progress * n;
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) * W / n, y = H - 8 - tones[i] * (H - 16), done = i < now, cur = Math.floor(now) === i;
+    g.beginPath(); g.arc(x, y, (cur ? 0.9 : 0.42) * Math.max(3, W / n), 0, 7);
+    g.fillStyle = done || cur ? 'hsl(' + (170 + tones[i] * 150) + ',85%,' + (cur ? 75 : 58) + '%)' : 'rgba(255,255,255,.18)'; g.fill();
+  }
+}
+
+// ----- すべて止める -----
+function stopAll() {
+  stopPlay(); stopMic(); cancelAnimationFrame(raf); raf = 0; busy = false;
+  $('flash').classList.remove('on'); keyUp(true);
+  $('piro-send').disabled = false; $('m-send').disabled = false;
+  $('piro-listen').textContent = '👂 聞きはじめる'; $('m-listen').textContent = '👂 聞きはじめる';
+  clearInterval(mTimer); mTimer = 0;
+  document.querySelectorAll('.chip.now').forEach((c) => c.classList.remove('now'));
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { const was = !!mic; stopAll(); if (was) { setStatus($('piro-status'), ''); setStatus($('m-status'), ''); } } });
+
+// ----- タブ -----
+$('tabs').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  stopAll();
+  document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.page').forEach((p) => p.classList.toggle('on', p.id === 'p-' + b.dataset.p));
+};
+
+// ===== ピロピロ方式 =====
+function piroCheck() {
+  const k = C.checkFsk($('piro-text').value);
+  $('piro-count').textContent = k.length + '／' + C.MAX_LEN + '文字';
+  let msg = '';
+  if (k.bad.length) msg = '送れない字があります：' + k.bad.slice(0, 8).join(' ') + '（漢字はひらがなに直してください）';
+  else if (k.length > C.MAX_LEN) msg = C.MAX_LEN + '文字までにしてください';
+  $('piro-bad').textContent = msg;
+  return k;
+}
+$('piro-text').addEventListener('input', piroCheck);
+$('piro-send').onclick = async () => {
+  if (busy) return;
+  const k = piroCheck();
+  if (!k.length) { $('piro-bad').textContent = '送る文を入れてください'; return; }
+  if (!k.ok) return;
+  stopAll(); busy = true; $('piro-send').disabled = true;
+  try {
+    const ctx = getCtx(), samples = C.fskSamples(k.text, ctx.sampleRate), syms = C.fskSymbols(k.text);
+    const tones = C.FSK.pre.map((f) => (f - 1000) / 2500).concat(syms.map((v, i) => (C.symFreq(i, v) - 1000) / 2500));
+    const dur = samples.length / ctx.sampleRate * 1000, lead = 200;
+    const p = await play(samples);
+    setStatus($('piro-status'), '♪ 送っています…');
+    const cv = $('piro-viz');
+    const tick = () => { drawRoll(cv, tones, Math.max(0, Math.min(1, (performance.now() - p.t0 - lead) / (dur - 2 * lead)))); raf = requestAnimationFrame(tick); };
+    tick();
+    await p.done;
+    cancelAnimationFrame(raf); drawRoll(cv, tones, 1);
+    if (playing) { playing = null; addHist('送', 'ピロピロ', k.text); setStatus($('piro-status'), '送りました', 'ok'); }
+  } catch (e) { setStatus($('piro-status'), '音を出せませんでした。音量と消音スイッチを確かめてください。', 'ng'); }
+  busy = false; $('piro-send').disabled = false;
+};
+$('piro-listen').onclick = async () => {
+  if (mic) { stopAll(); setStatus($('piro-status'), ''); drawIdle($('piro-viz')); return; }
+  stopAll();
+  try {
+    let rx = null;
+    const m = await startMic((chunk) => {
+      if (!rx) rx = new C.FskReceiver(m ? m.sr : getCtx().sampleRate);
+      for (const ev of rx.push(chunk)) {
+        if (ev.type === 'start') setStatus($('piro-status'), '♪ 聞こえています…');
+        else if (ev.type === 'message') {
+          $('piro-got').textContent = ev.text; addHist('受', 'ピロピロ', ev.text);
+          stopAll(); setStatus($('piro-status'), '届きました！', 'ok');
+        } else setStatus($('piro-status'), '聞き取れませんでした。静かな所で近づけてもう一度', 'ng');
+      }
+    });
+    $('piro-listen').textContent = '■ 聞くのをやめる'; $('piro-got').textContent = '';
+    setStatus($('piro-status'), '👂 聞いています。相手に送ってもらってください');
+    const tick = () => { drawSpectrum($('piro-viz'), 900, 3600); raf = requestAnimationFrame(tick); }; tick();
+  } catch (e) { stopAll(); setStatus($('piro-status'), micError(e), 'ng'); }
+};
+
+// ===== モールス信号（送る） =====
+let prefs = loadJSON(PREF_KEY, {}); if (!prefs || typeof prefs !== 'object') prefs = {};
+const numOr = (v, d, lo, hi) => { v = Number(v); return isFinite(v) && v >= lo && v <= hi ? v : d; };
+$('m-speed').value = numOr(prefs.dot, 120, 60, 300);
+$('m-light').checked = !!prefs.light; $('m-sound').checked = prefs.sound !== false;
+$('m-rmode').value = prefs.rmode === 'ob' ? 'ob' : 'wa'; $('t-mode').value = prefs.tmode === 'ob' ? 'ob' : 'wa'; $('t-sound').checked = prefs.tsound !== false;
+function savePrefs() {
+  saveJSON(PREF_KEY, { dot: Number($('m-speed').value), light: $('m-light').checked, sound: $('m-sound').checked, rmode: $('m-rmode').value, tmode: $('t-mode').value, tsound: $('t-sound').checked });
+}
+const SAFE_DOT = 170; // 光の点滅が1秒に3回をこえないための、点の最短の長さ（ミリ秒）
+function dotMs() { const v = Number($('m-speed').value); return $('m-light').checked ? Math.max(v, SAFE_DOT) : v; }
+function speedLabel() {
+  const d = dotMs();
+  $('m-speed-label').textContent = (d <= 90 ? 'はやい' : d <= 150 ? 'ふつう' : d <= 220 ? 'ゆっくり' : 'とてもゆっくり') + '（点ひとつ ' + (d / 1000).toFixed(2) + '秒）';
+  $('m-light-note').style.display = $('m-light').checked ? '' : 'none';
+}
+let mItems = [];
+function morseCheck() {
+  const text = $('m-text').value, mode = C.hasKana(text) ? 'wa' : 'ob', r = C.textToMorse(text, mode);
+  mItems = r.items;
+  $('m-bad').textContent = r.bad.length ? 'モールス符号にない字があります：' + r.bad.slice(0, 8).join(' ') + (mode === 'wa' ? '（和文ではカナ・数字と「ー 、 」（ ）」が送れます）' : '') : '';
+  const box = $('m-chips'); box.textContent = '';
+  mItems.forEach((it, i) => {
+    const c = document.createElement('div'); c.className = 'chip' + (it.space ? ' sp' : ''); c.dataset.i = i;
+    if (!it.space) { const b = document.createElement('b'); b.textContent = it.ch; const s = document.createElement('span'); s.textContent = C.pretty(it.code); c.appendChild(b); c.appendChild(s); }
+    box.appendChild(c);
+  });
+  return { ok: !r.bad.length && mItems.some((it) => !it.space), mode, text: text.trim() };
+}
+$('m-text').addEventListener('input', morseCheck);
+['m-speed', 'm-light', 'm-sound', 'm-rmode', 't-mode', 't-sound'].forEach((id) => $(id).addEventListener('input', () => { speedLabel(); savePrefs(); if (id === 'm-light' || id === 'm-sound') morseCheck(); }));
+// 時間割に沿って、音・光・字の強調を進める
+async function runMorse(items, opt) {
+  const segs = C.morseTimeline(items, opt.dot); let total = 0; const ends = segs.map((s) => (total += s.ms));
+  const lead = 150; let t0, done = null;
+  if (opt.sound) { const p = await play(C.morseSamples(segs, getCtx().sampleRate)); t0 = p.t0 + lead; done = p.done; }
+  else { stopMic(); t0 = performance.now() + lead; }
+  if (opt.light) $('flash').classList.add('on');
+  let last = -2, finished = false;
+  await new Promise((res) => {
+    const tick = () => {
+      const t = performance.now() - t0; let k = 0; while (k < ends.length && ends[k] <= t) k++;
+      const seg = t >= 0 && k < segs.length ? segs[k] : null;
+      if (opt.light) $('flash').style.background = seg && seg.on ? '#fff' : '#000';
+      const idx = seg ? seg.idx : -1;
+      if (idx !== last && idx !== -1 || !seg) {
+        if (opt.onChar) opt.onChar(seg ? idx : -1);
+        if (seg) last = idx;
+      }
+      if (t >= total + 100) { finished = true; res(); return; }
+      if (!busy) { res(); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  $('flash').classList.remove('on'); if (opt.onChar) opt.onChar(-1);
+  if (finished && done) await Promise.race([done, new Promise((r) => setTimeout(r, 400))]);
+  return finished;
+}
+$('m-send').onclick = async () => {
+  if (busy) return;
+  const k = morseCheck();
+  if (!k.text) { $('m-bad').textContent = '送る文を入れてください'; return; }
+  if (!k.ok) return;
+  const sound = $('m-sound').checked, light = $('m-light').checked;
+  if (!sound && !light) { $('m-bad').textContent = '「音」か「画面の光」のどちらかを選んでください'; return; }
+  stopAll(); busy = true; $('m-send').disabled = true;
+  try {
+    const chips = $('m-chips').children;
+    const ok = await runMorse(mItems, { dot: dotMs(), sound, light, onChar(i) {
+      for (const c of chips) c.classList.toggle('now', Number(c.dataset.i) === i);
+      $('flash-ch').textContent = i >= 0 && mItems[i] ? mItems[i].ch + ' ' + C.pretty(mItems[i].code) : '';
+    } });
+    if (ok) { playing = null; addHist('送', 'モールス（' + (k.mode === 'wa' ? '和文' : '欧文') + '）', k.text); }
+  } catch (e) { $('m-bad').textContent = '音を出せませんでした。音量と消音スイッチを確かめてください。'; }
+  stopPlay(); busy = false; $('m-send').disabled = false; $('flash').classList.remove('on');
+};
+$('flash').onclick = () => { stopAll(); };
+
+// ===== モールス信号（マイクで受け取る） =====
+let mListener = null, mTimer = 0, mKept = '';
+function mRender() {
+  if (!mListener) return;
+  const r = mListener.analyze($('m-rmode').value, { hint: Number($('m-speed').value) });
+  $('m-rcode').textContent = r.codes.map((c) => (c === ' ' ? '／' : C.pretty(c))).join(' ');
+  $('m-got').textContent = r.text;
+  if (mic) setStatus($('m-status'), r.signal ? '♪ 聞こえています（点ひとつ 約' + (r.unit / 1000).toFixed(2) + '秒）' : '👂 聞いています…');
+}
+$('m-listen').onclick = async () => {
+  if (mic) { stopAll(); mRender(); setStatus($('m-status'), ''); return; }
+  stopAll();
+  try {
+    mListener = null;
+    const m = await startMic((chunk) => { if (!mListener) mListener = new C.MorseListener(m ? m.sr : getCtx().sampleRate); mListener.push(chunk); });
+    $('m-listen').textContent = '■ 聞くのをやめる'; $('m-got').textContent = ''; $('m-rcode').textContent = ''; mKept = '';
+    setStatus($('m-status'), '👂 聞いています…');
+    mTimer = setInterval(mRender, 300);
+    const tick = () => { drawSpectrum($('m-viz'), 400, 2100); raf = requestAnimationFrame(tick); }; tick();
+  } catch (e) { stopAll(); setStatus($('m-status'), micError(e), 'ng'); }
+};
+$('m-rmode').addEventListener('input', mRender);
+$('m-clear').onclick = () => { const was = !!mic; if (mListener) mListener = was ? new C.MorseListener(mListener.sr) : null; $('m-got').textContent = ''; $('m-rcode').textContent = ''; mKept = ''; };
+$('m-keep').onclick = () => {
+  const t = $('m-got').textContent.trim(); if (!t || t === mKept) return; // 同じ文を二度残さない
+  mKept = t; addHist('受', 'モールス', t); setStatus($('m-status'), '履歴に残しました', 'ok');
+};
+
+// ===== 手で打つ =====
+let tMarks = [], tGaps = [], tDown = 0, tUp = 0, tOsc = null, tKept = '';
+function tRender() {
+  const r = C.classifyMorse(tMarks, tGaps, { hint: 130, wordGap: 9 });
+  $('t-code').textContent = r.codes.map((c) => (c === ' ' ? '／' : C.pretty(c))).join(' ');
+  $('t-got').textContent = C.morseToText(r.codes, $('t-mode').value);
+}
+function keyDown() {
+  if (tDown) return;
+  const now = performance.now(); if (tUp && tMarks.length) tGaps.push(now - tUp);
+  tDown = now; $('key').classList.add('down');
+  if ($('t-sound').checked) {
+    try {
+      stopMic(); setSession('playback'); const ctx = getCtx(); ctx.resume();
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = C.MORSE_TONE; g.gain.value = 0;
+      g.gain.setTargetAtTime(0.5, ctx.currentTime, 0.004); o.connect(g); g.connect(ctx.destination); o.start(); tOsc = { o, g };
+    } catch (e) {}
+  }
+}
+function keyUp(cancel) {
+  if (tOsc) { const { o, g } = tOsc; tOsc = null; try { g.gain.setTargetAtTime(0, actx.currentTime, 0.004); o.stop(actx.currentTime + 0.05); } catch (e) {} }
+  if (!tDown) return;
+  const now = performance.now(); $('key').classList.remove('down');
+  if (cancel) { if (tGaps.length > tMarks.length - 1 && tGaps.length) tGaps.pop(); } else { tMarks.push(Math.max(20, now - tDown)); tUp = now; tRender(); }
+  tDown = 0;
+}
+const key = $('key');
+key.addEventListener('pointerdown', (e) => { e.preventDefault(); try { key.setPointerCapture(e.pointerId); } catch (x) {} keyDown(); });
+key.addEventListener('pointerup', (e) => { e.preventDefault(); keyUp(false); });
+key.addEventListener('pointercancel', () => keyUp(false));
+key.addEventListener('contextmenu', (e) => e.preventDefault());
+key.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); keyDown(); } });
+key.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); keyUp(false); } });
+$('t-mode').addEventListener('input', tRender);
+$('t-clear').onclick = () => { tMarks = []; tGaps = []; tUp = 0; tKept = ''; tRender(); };
+$('t-keep').onclick = () => { const t = $('t-got').textContent.trim(); if (!t || t === tKept) return; tKept = t; addHist('送', '手で打つ', t); };
+
+// ===== 符号表 =====
+function fillTable(box, table) {
+  for (const ch in table) {
+    const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span');
+    n.textContent = ch; s.textContent = C.pretty(table[ch]); b.appendChild(n); b.appendChild(s);
+    b.onclick = async () => { if (busy) return; stopAll(); busy = true; try { await runMorse([{ ch, code: table[ch] }], { dot: 110, sound: true, light: false }); } catch (e) {} stopPlay(); busy = false; };
+    box.appendChild(b);
+  }
+}
+fillTable($('tb-wa'), C.WABUN); fillTable($('tb-ob'), C.OBUN);
+const openTable = () => { stopAll(); $('table').classList.add('open'); };
+$('open-table').onclick = openTable; $('open-table2').onclick = openTable;
+$('close-table').onclick = () => { stopAll(); $('table').classList.remove('open'); };
+$('open-settings').onclick = () => { stopAll(); $('settings').classList.add('open'); };
+$('close-settings').onclick = () => $('settings').classList.remove('open');
+
+// ===== しくみの確認（音を出さずに往復させる） =====
+function selfTest() {
+  const sr = 44100, out = [];
+  const a = 'こんにちは！げんき？', r1 = C.decodeFsk(C.addNoise(C.fskSamples(a, sr), 0), sr);
+  out.push((r1.ok && r1.text === C.normalizeFsk(a) ? '○' : '×') + ' ピロピロ（雑音あり）：' + (r1.ok ? r1.text : '失敗'));
+  const w = C.textToMorse('ありがとう', 'wa'), r2 = C.decodeMorseAudio(C.addNoise(C.morseSamples(C.morseTimeline(w.items, 80), sr), 5), sr, 'wa');
+  out.push((r2.text === 'アリガトウ' ? '○' : '×') + ' モールス和文（雑音あり）：' + r2.text);
+  const o = C.textToMorse('SOS 123', 'ob'), r3 = C.decodeMorseAudio(C.addNoise(C.morseSamples(C.morseTimeline(o.items, 80), sr), 5), sr, 'ob');
+  out.push((r3.text === 'SOS 123' ? '○' : '×') + ' モールス欧文（雑音あり）：' + r3.text);
+  return out;
+}
+$('selftest').onclick = () => {
+  setStatus($('selftest-out'), '試しています…');
+  setTimeout(() => { const o = selfTest(); const el = $('selftest-out'); el.className = 'status ' + (o.every((x) => x[0] === '○') ? 'ok' : 'ng'); el.textContent = ''; o.forEach((l) => { const d = document.createElement('div'); d.textContent = l; el.appendChild(d); }); }, 30);
+};
+
+// ===== オフライン動作と更新の受け取り（サービスワーカー） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded || busy || mic) return; // 送受信の最中は読み込み直さない
+    reloaded = true; location.reload();
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = APP_VERSION; $('ver2').textContent = APP_VERSION;
+speedLabel(); piroCheck(); morseCheck(); renderHist();
+</script>
+</body>
+</html>

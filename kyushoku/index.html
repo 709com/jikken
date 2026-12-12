@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<!-- このファイルは「給食献立リンク集」の画面です。文京区立小中学校30校の給食献立の公開状況と、各校の献立ページへのリンクを並べています。献立の中身は載せません。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>給食献立リンク集</title>
+<meta name="theme-color" content="#115A36">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F8F8FB,#0d1712);--card:light-dark(#FFFFFF,#14231b);--ink:light-dark(#000000,#eef4f0);
+--sub:light-dark(#626264,#a9b6ae);--key:light-dark(#115A36,#51B883);--keybg:#115A36;--link:light-dark(#0017C1,#8fa2ff);
+--line:light-dark(#E6E6EB,#24382d);--ui:light-dark(#F1F1F4,#1b2d23);
+--ok:light-dark(#197A4B,#51B883);--okbg:light-dark(#E6F5EC,#163a26);
+--part:light-dark(#008299,#2BC8E4);--partbg:light-dark(#e2f6fa,#0f3038);
+--stop:light-dark(#666666,#b0b0b0);--stopbg:light-dark(#F2F2F2,#262a28);
+--none:light-dark(#999999,#7d857f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+header{background:var(--keybg);color:#FFFFFF;padding:28px 16px 24px}
+header .in,main{max-width:760px;margin:0 auto}
+h1{font-size:clamp(26px,6vw,36px);line-height:1.15;margin:0 0 8px;font-weight:800}
+header p{margin:0;color:#E6F5EC;font-size:15px}
+.dots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin:20px 0 10px;max-width:420px}
+.dots span{aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.22)}
+.dots .ok{background:#9BD4B5}.dots .part{background:#2BC8E4}.dots .stop{background:#CCCCCC}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#E6F5EC}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:0}
+main{padding:16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 14px}
+.seg{display:flex;background:var(--ui);border-radius:10px;padding:4px}
+.seg button{font:inherit;font-size:15px;border:0;background:none;color:var(--ink);padding:0 14px;min-height:40px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--key);color:light-dark(#fff,#08130d);font-weight:700}
+label.only{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px;padding:0 6px;cursor:pointer}
+label.only input{width:20px;height:20px;accent-color:var(--key)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--part);outline-offset:2px}
+h2{font-size:20px;margin:22px 0 8px;color:var(--key)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.name{font-weight:700;font-size:17px}
+.tag{font-size:13px;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.tag.ok{color:var(--ok);background:var(--okbg)}.tag.part{color:var(--part);background:var(--partbg)}
+.tag.stop{color:var(--stop);background:var(--stopbg)}.tag.none{color:var(--sub);background:var(--ui)}
+.memo{color:var(--sub);font-size:14px;margin:2px 0 0}
+.go{display:inline-flex;align-items:center;min-height:44px;font-weight:700;font-size:15px}
+li.none .name{color:var(--sub)}
+.box{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--key);border-radius:12px;padding:12px 14px}
+.box ul{gap:0}.box li{border:0;padding:0;background:none}
+.box a{display:inline-flex;min-height:40px;align-items:center}
+.note{font-size:14px;color:var(--sub);margin:24px 0 32px;line-height:1.7}
+.empty{color:var(--sub);font-size:15px;padding:8px 2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>給食献立リンク集</h1>
+<p>文京区立の小中学校30校のうち、毎月の献立を公開し続けているのは15校です。学校名から各校の献立ページを開けます。</p>
+<div class="dots" id="dots" aria-hidden="true"></div>
+<div class="legend"><span><i style="background:#9BD4B5"></i>今月まで公開</span><span><i style="background:#2BC8E4"></i>一部だけ</span><span><i style="background:#CCCCCC"></i>更新が止まっている</span><span><i style="background:rgba(255,255,255,.35)"></i>見当たらない・ログインが必要</span></div>
+</div></header>
+<main>
+<div class="bar">
+<div class="seg" role="group" aria-label="学校の種類">
+<button type="button" data-k="all" aria-pressed="true">すべて</button>
+<button type="button" data-k="ps" aria-pressed="false">小学校</button>
+<button type="button" data-k="jh" aria-pressed="false">中学校</button>
+</div>
+<label class="only"><input type="checkbox" id="only">公開中の学校だけ</label>
+</div>
+<div id="list"></div>
+
+<h2>家庭で作れる給食レシピ</h2>
+<div class="box">
+<p class="memo" style="margin:0 0 4px">区教育委員会の教育だより「きあら」に、学校給食のおすすめレシピが分量つきで載っています。</p>
+<ul>
+<li><a href="https://www.city.bunkyo.lg.jp/documents/2055/kiara63gou_1.pdf">第63号（令和5年1月）高野豆腐の揚げ出し</a></li>
+<li><a href="https://www.city.bunkyo.lg.jp/documents/9148/68gou.pdf">第68号（令和6年9月）やきとり丼</a></li>
+<li><a href="https://www.city.bunkyo.lg.jp/documents/2054/72gou.pdf">第72号（令和8年1月）リヨネーズポテト</a></li>
+</ul>
+</div>
+
+<p class="note">最終確認：2026年12月11日。リンク先はすべて文京区と各校の公式ページです。献立表や写真、レシピの本文はこのページには載せていません。学校のページの置き場所が変わると、リンクが開かなくなることがあります。このページは文京区や各校の公式ページではありません（PWA実験室の試作）。</p>
+<p class="note" style="margin-top:-20px"><a href="../">PWA実験室のトップへ</a></p>
+</main>
+<script>
+{
+const B='https://www.bunkyo-tky.ed.jp/';
+const S=[
+['ps','礫川小','ok','12月分まで','献立表と毎日の献立','rekisen-ps/index.cfm/18,html'],
+['ps','柳町小','stop','2024年7月で止まっている','毎日の給食記事のみ','yanagichou-ps/index.cfm/14,html'],
+['ps','指ケ谷小','none','','献立の公開は見当たりません',''],
+['ps','林町小','ok','12月分まで','給食だよりの中に献立','hayashichou-ps/index.cfm/9,html'],
+['ps','明化小','none','','献立の公開は見当たりません',''],
+['ps','青柳小','ok','12月分まで','献立表と毎日の写真','aoyagi-ps/index.cfm/28,html'],
+['ps','関口台町小','none','','献立の公開は見当たりません',''],
+['ps','小日向台町小','ok','12月分まで','献立表（産地つき）','kobidai-ps/index.cfm/15,html'],
+['ps','金富小','none','','献立の公開は見当たりません',''],
+['ps','窪町小','part','12月10日の記事まで','毎日の給食記事のみ（月の献立表なし）','kubomachi-ps/index.cfm/28,html'],
+['ps','大塚小','ok','12月分まで','献立表と給食だより','otsuka-ps/index.cfm/7,1878,html'],
+['ps','湯島小','ok','12月分まで','献立表','yusima-ps/index.cfm/21,0,29,html'],
+['ps','誠之小','ok','12月分まで','献立表と給食だより。12月号にレシピ1品','seishi-ps/index.cfm/16,html'],
+['ps','根津小','none','','献立の公開は見当たりません',''],
+['ps','千駄木小','none','','献立の公開は見当たりません',''],
+['ps','汐見小','ok','11月分まで','献立表と毎日の写真','shiomi-ps/index.cfm/15,html'],
+['ps','昭和小','part','12月号まで','給食だよりのみ（献立表なし）','syouwa-ps/index.cfm/8,86,12,html'],
+['ps','駒本小','ok','12月分まで','献立表と給食だより','komamoto-ps/index.cfm/15,2833,26,html'],
+['ps','駕籠町小','none','','献立の公開は見当たりません',''],
+['ps','本郷小','ok','12月分まで','献立表と今日の給食','hongou-ps/index.cfm/19,0,62,html'],
+['jh','第一中','ok','12月分まで','献立表','daiiti-jh/index.cfm/13,313,html'],
+['jh','第三中','ok','12月分まで','献立表（画像のPDF）','daisan-jh/index.cfm/8,1532,40,html'],
+['jh','第六中','none','','献立表は保護者向けログインの奥にあります',''],
+['jh','第八中','ok','12月分まで','献立表・給食だより・今日の給食','daihati-jh/index.cfm/13,0,27,html'],
+['jh','第九中','ok','12月分まで','献立表・給食だより・今日の給食','daikyu-jh/index.cfm/10,1686,41,html'],
+['jh','第十中','none','','献立の公開は見当たりません',''],
+['jh','文林中','ok','12月号まで','給食だよりの中に献立','bunrin-jh/index.cfm/8,0,28,html'],
+['jh','茗台中','none','','献立の公開は見当たりません',''],
+['jh','本郷台中','stop','2026年3月で止まっている','今年度分がまだ載っていません','hongoudai-jh/index.cfm/7,0,35,202,html'],
+['jh','音羽中','stop','7月分まで確認','9月以降は確認できていません','otowa-jh/index.cfm/8,html']
+];
+const L={ok:'公開中',part:'一部だけ',stop:'止まっている',none:'見当たらない'};
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const order={ok:0,part:1,stop:2,none:3};
+document.getElementById('dots').innerHTML=[...S].sort((a,b)=>order[a[2]]-order[b[2]]).map(s=>'<span class="'+s[2]+'"></span>').join('');
+let kind='all';
+const only=document.getElementById('only');
+const row=s=>'<li class="'+s[2]+'"><div class="top"><span class="name">'+esc(s[1])+'</span><span class="tag '+s[2]+'">'+L[s[2]]+(s[3]?'・'+esc(s[3]):'')+'</span></div><p class="memo">'+esc(s[4])+'</p>'+(s[5]?'<a class="go" href="'+B+s[5]+'">献立のページを開く</a>':'')+'</li>';
+function draw(){
+const out=[['ps','小学校'],['jh','中学校']].filter(g=>kind==='all'||kind===g[0]).map(g=>{
+const rows=S.filter(s=>s[0]===g[0]&&(!only.checked||s[2]==='ok'));
+const n=S.filter(s=>s[0]===g[0]&&s[2]==='ok').length,t=S.filter(s=>s[0]===g[0]).length;
+return '<h2>'+g[1]+'（'+t+'校中'+n+'校が公開中）</h2>'+(rows.length?'<ul>'+rows.map(row).join('')+'</ul>':'<p class="empty">該当する学校はありません。</p>');
+}).join('');
+document.getElementById('list').innerHTML=out;
+}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{kind=b.dataset.k;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));try{localStorage.setItem('kyushoku-kind',kind)}catch(e){}draw()}));
+only.addEventListener('change',()=>{try{localStorage.setItem('kyushoku-only',only.checked?'1':'')}catch(e){}draw()});
+try{const k=localStorage.getItem('kyushoku-kind');if(k){kind=k;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k))}only.checked=localStorage.getItem('kyushoku-only')==='1'}catch(e){}
+draw();
+// ホーム画面に追加したときに、電波がなくても開けるようにする
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,831 @@
+<!doctype html>
+<!-- このファイルは「自作ミニカーレース」の本体です。指で描いた自分のミニカーを端末の中に保存し、坂やでこぼこのコースで走らせて順位を楽しみます。 -->
+<!-- 描いた車と優勝回数は、端末の中（localStorage）だけに保存し、外部へは一切送信しません。賭け事の要素はありません。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>自作ミニカーレース</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="ミニカー">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#d64539">
+<style>
+  :root { --bg:#f3f7fb; --card:#fff; --text:#1b2633; --sub:#5a6675; --accent:#d64539; --accent-soft:#fde5e2; --line:#dde3ea; --danger:#c8372d; --gold:#e2a400; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12171d; --card:#1c232c; --text:#e9eef4; --sub:#9aa6b4; --accent:#ff7265; --accent-soft:#40211e; --line:#2b3440; --danger:#ef6b61; --gold:#ffc929; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.5; overscroll-behavior:none; }
+  main { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 0 10px; }
+  h1 { font-size:1.2rem; margin:0; white-space:nowrap; }
+  .iconbtn { white-space:nowrap; }
+  @media (max-width:360px) { h1 { font-size:1.05rem; } .car canvas { width:84px !important; height:52px !important; } .cs { font-size:.8rem !important; } }
+  h2 { font-size:1.05rem; margin:18px 0 8px; }
+  button { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  input, textarea { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:9px 10px; width:100%; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 12px; }
+  #update { display:none; background:var(--accent); color:#fff; border-radius:12px; padding:10px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; }
+  #update button { background:#fff; color:var(--accent); border-radius:99px; padding:6px 14px; font-weight:700; }
+  .big { display:block; width:100%; background:var(--accent); color:#fff; border-radius:16px; padding:15px; font-size:1.25rem; font-weight:800; box-shadow:0 3px 0 rgba(0,0,0,.18); }
+  .big2 { display:block; width:100%; background:var(--card); border:2px dashed var(--accent); color:var(--accent); border-radius:16px; padding:12px; font-size:1.05rem; font-weight:700; margin-top:10px; }
+  .car { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px; margin-bottom:10px; display:flex; gap:10px; align-items:center; }
+  .car canvas { width:108px; height:66px; background:#fff; border-radius:8px; flex:0 0 auto; border:1px solid var(--line); }
+  .car .b { flex:1; min-width:0; }
+  .car .nm { font-weight:700; word-break:break-all; }
+  .car .st { font-size:.8rem; color:var(--sub); }
+  .car .st b { color:var(--gold); }
+  .car .tr { font-size:.72rem; color:var(--sub); line-height:1.3; }
+  .car .ops { display:flex; flex-direction:column; gap:6px; }
+  .car .ops button { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:5px 9px; font-size:.8rem; white-space:nowrap; }
+  .empty { color:var(--sub); text-align:center; padding:22px 0; font-size:.92rem; }
+  .note { font-size:.8rem; color:var(--sub); margin:8px 0 0; }
+  .sheet { position:fixed; inset:0; background:var(--bg); overflow:auto; display:none; z-index:10; }
+  .sheet.open { display:block; }
+  .sheet .inner { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  .sheet h2 { font-size:1.15rem; margin:4px 0 10px; }
+  label.f { display:block; font-size:.85rem; color:var(--sub); margin:10px 0 4px; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .primary { background:var(--accent); color:#fff; border-radius:12px; padding:12px 18px; font-weight:700; }
+  .plain { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 16px; }
+  .danger { color:var(--danger); }
+
+  /* 車をかく画面 */
+  #pad { display:block; width:100%; border-radius:12px; background:#fff; border:2px solid var(--line); touch-action:none; }
+  .trow { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; align-items:center; }
+  .tb { background:var(--card); border:2px solid var(--line); border-radius:10px; padding:7px 10px; font-size:.88rem; font-weight:700; }
+  .tb.on { border-color:var(--accent); background:var(--accent-soft); }
+  .sw { width:32px; height:32px; border-radius:50%; border:3px solid var(--card); box-shadow:0 0 0 1px var(--line); padding:0; }
+  .sw.on { box-shadow:0 0 0 3px var(--accent); }
+  .dot { width:40px; height:36px; display:flex; align-items:center; justify-content:center; }
+  .dot i { display:block; background:var(--text); border-radius:50%; }
+  .lbl { font-size:.78rem; color:var(--sub); width:100%; margin:6px 0 -4px; }
+
+  /* レースのじゅんび */
+  #pick { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .pk { background:var(--card); border:2px solid var(--line); border-radius:12px; padding:6px 4px; text-align:center; font-size:.78rem; position:relative; overflow:hidden; }
+  .pk canvas { width:100%; aspect-ratio:5/3; background:#fff; border-radius:6px; display:block; }
+  .pk.on { border-color:var(--accent); background:var(--accent-soft); }
+  .pk.on::after { content:'でる'; position:absolute; top:4px; right:4px; background:var(--accent); color:#fff; font-size:.68rem; border-radius:99px; padding:0 7px; font-weight:700; }
+  .pk span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #courses { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .cs { background:var(--card); border:2px solid var(--line); border-radius:12px; padding:9px 6px; font-weight:700; font-size:.9rem; }
+  .cs small { display:block; font-weight:400; font-size:.72rem; color:var(--sub); }
+  .cs.on { border-color:var(--accent); background:var(--accent-soft); }
+
+  /* レース画面 */
+  #race { position:fixed; inset:0; z-index:20; display:none; background:#000; }
+  #race.open { display:block; }
+  #rc { display:block; width:100%; height:100%; }
+  #race .top { position:absolute; left:0; right:0; top:env(safe-area-inset-top); display:flex; justify-content:space-between; padding:8px 10px; pointer-events:none; }
+  #race .top button { pointer-events:auto; background:rgba(255,255,255,.88); color:#1b2633; border-radius:99px; padding:6px 14px; font-size:.85rem; font-weight:700; }
+  #res { position:absolute; left:0; right:0; bottom:0; background:var(--card); border-radius:20px 20px 0 0; padding:14px 16px calc(16px + env(safe-area-inset-bottom)); transform:translateY(105%); transition:transform .45s cubic-bezier(.2,.9,.3,1.1); max-height:72%; overflow:auto; }
+  #res.open { transform:none; }
+  #res h3 { margin:0 0 2px; text-align:center; font-size:1.25rem; }
+  #res .sub { text-align:center; font-size:.85rem; color:var(--sub); margin:0 0 8px; }
+  .rk { display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px solid var(--line); }
+  .rk .no { width:44px; font-weight:800; font-size:1.05rem; text-align:center; }
+  .rk.w .no { color:var(--gold); font-size:1.3rem; }
+  .rk canvas { width:66px; height:40px; background:#fff; border-radius:6px; border:1px solid var(--line); }
+  .rk .nm { flex:1; min-width:0; font-weight:700; word-break:break-all; }
+  .rk .nm small { display:block; font-weight:400; color:var(--sub); font-size:.72rem; }
+  #res .actions button { flex:1; white-space:nowrap; padding-left:8px; padding-right:8px; }
+  .warn { background:#fff5e0; color:#6b4a00; border-radius:10px; padding:8px 10px; font-size:.8rem; margin-top:6px; }
+  @media (prefers-color-scheme: dark) { .warn { background:#3a2f14; color:#f0d9a0; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>自作ミニカーレース</h1>
+    <button class="iconbtn" id="set-btn">せってい</button>
+  </header>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <button class="big" id="race-btn">レースを する</button>
+  <button class="big2" id="new-btn">＋ あたらしい車を かく</button>
+  <h2>ガレージ <small id="cnt" style="font-weight:400;color:var(--sub);font-size:.85rem"></small></h2>
+  <div id="list"></div>
+  <p class="note">かいた車と 優勝の回数は、この端末の中だけに保存します。じゅんいを あてて 何かを かける あそびでは ありません。</p>
+</main>
+
+<!-- 車をかく -->
+<div id="edit" class="sheet"><div class="inner">
+  <h2 id="edit-title">車を かく</h2>
+  <canvas id="pad"></canvas>
+  <div class="trow">
+    <button class="tb" data-t="pen">ペン</button>
+    <button class="tb" data-t="erase">けしゴム</button>
+    <button class="tb" data-t="wheel">タイヤを おく</button>
+    <button class="tb" id="undo">もどす</button>
+    <button class="tb danger" id="wipe">ぜんぶ けす</button>
+  </div>
+  <div id="pen-opts">
+    <div class="trow" id="colors"></div>
+    <div class="trow" id="widths"></div>
+  </div>
+  <div id="wheel-opts" style="display:none">
+    <p class="note">タイヤを つけたい ところを 2かしょ タップしてね。おきなおす ときは もういちど タップ（ちかい ほうが うごくよ）。</p>
+    <div class="trow"><span style="font-size:.85rem">タイヤの 大きさ</span>
+      <button class="tb" data-r="12">小</button><button class="tb" data-r="17">中</button><button class="tb" data-r="23">大</button></div>
+  </div>
+  <label class="f" for="name">車の なまえ（8文字まで）</label>
+  <input id="name" maxlength="8" placeholder="れい：スーパーごう" autocomplete="off">
+  <p class="note">なまえは あだ名で。本名や住所など、個人を特定できる情報は書かないでください。</p>
+  <div class="actions">
+    <button class="primary" id="save">ガレージに いれる</button>
+    <button class="plain" id="cancel">やめる</button>
+  </div>
+</div></div>
+
+<!-- レースのじゅんび -->
+<div id="setup" class="sheet"><div class="inner">
+  <h2>レースの じゅんび</h2>
+  <label class="f">だす車を えらぶ（6台まで）</label>
+  <div id="pick"></div>
+  <p class="note" id="pick-note"></p>
+  <label class="f">コース</label>
+  <div id="courses"></div>
+  <div class="actions">
+    <button class="primary" id="start" style="flex:1;font-size:1.15rem">スタート！</button>
+    <button class="plain" id="setup-close">もどる</button>
+  </div>
+</div></div>
+
+<!-- レース -->
+<div id="safe" style="position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)"></div>
+<div id="race">
+  <canvas id="rc"></canvas>
+  <div class="top"><button id="quit">やめる</button><button id="mute">おと：あり</button></div>
+  <div id="res">
+    <h3 id="res-title">けっか</h3>
+    <p class="sub" id="res-sub"></p>
+    <div id="res-list"></div>
+    <div class="actions">
+      <button class="primary" id="again">もういちど</button>
+      <button class="plain" id="change">コースを かえる</button>
+      <button class="plain" id="home">ガレージ</button>
+    </div>
+  </div>
+</div>
+
+<!-- せってい -->
+<div id="settings" class="sheet"><div class="inner">
+  <h2>せってい</h2>
+  <label class="f">おと</label>
+  <button class="plain" id="snd-btn"></button>
+  <label class="f">これまでの記録</label>
+  <p id="stats" style="margin:0;font-size:.92rem"></p>
+  <label class="f">バックアップ（大人の方へ）</label>
+  <div class="actions" style="margin-top:0">
+    <button class="plain" id="exp">書き出す</button>
+    <button class="plain" id="imp">読み込む</button>
+    <input type="file" id="file" accept="application/json,.json" style="display:none">
+  </div>
+  <p class="note">車と記録を1つのファイルにします。機種変更の前に書き出して、新しい端末で読み込んでください。</p>
+  <label class="f" for="vote">投票日（1行に1日。例：2027-04-25）</label>
+  <textarea id="vote" rows="2"></textarea>
+  <div class="actions" style="margin-top:6px"><button class="plain" id="vote-save">投票日を保存</button></div>
+  <p class="note">投票日の当日は、バックアップの書き出し（共有）を止めます。</p>
+  <div class="warn">データはこの端末の中だけに保存し、外部には送信しません。カメラ・マイク・位置情報は使いません。</div>
+  <p class="note">版 <span id="ver"></span></p>
+  <div class="actions"><button class="primary" id="set-close">とじる</button></div>
+</div></div>
+
+<script>
+'use strict';
+const APP_VERSION = '1.0.0';
+const $ = (id) => document.getElementById(id);
+const DW = 300, DH = 180;           // 車をかく紙の大きさ（内部の単位）
+const COLORS = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#f06292', '#6d4c41', '#222222', '#9e9e9e', '#ffffff', '#4dd0e1'];
+const WIDTHS = [4, 10, 22];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// ===== 保存（端末の中だけ） =====
+const K_CARS = 'minicar:cars', K_STATS = 'minicar:stats', K_SND = 'minicar:sound', K_VOTE = 'minicar:vote', K_LAST = 'minicar:last';
+const newId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const int0 = (v) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 0 ? n : 0; };
+// 読み込んだ車のデータを点検し、欠けた項目を補う。使えないものは null
+function sanitizeCar(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.strokes)) return null;
+  const strokes = [];
+  for (const s of o.strokes) {
+    if (!s || !Array.isArray(s.p) || s.p.length < 2) continue;
+    const p = []; for (let i = 0; i + 1 < s.p.length && i < 4000; i += 2) { const x = Number(s.p[i]), y = Number(s.p[i + 1]); if (Number.isFinite(x) && Number.isFinite(y)) p.push(clamp(Math.round(x), -40, DW + 40), clamp(Math.round(y), -40, DH + 40)); }
+    if (p.length < 2) continue;
+    const w = Number(s.w);
+    strokes.push({ c: /^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#222222', w: Number.isFinite(w) ? clamp(w, 1, 40) : 8, e: s.e ? 1 : 0, f: s.f ? 1 : 0, p });
+  }
+  if (!strokes.some((s) => !s.e)) return null;
+  const wheels = [];
+  if (Array.isArray(o.wheels)) for (const w of o.wheels.slice(0, 2)) { const x = Number(w && w.x), y = Number(w && w.y); if (Number.isFinite(x) && Number.isFinite(y)) wheels.push({ x: clamp(x, 0, DW), y: clamp(y, 0, DH) }); }
+  const r = Number(o.r);
+  const car = { id: typeof o.id === 'string' && o.id ? o.id.slice(0, 40) : newId(), name: (typeof o.name === 'string' && o.name.trim() ? o.name.trim() : 'ななしの車').slice(0, 8),
+    strokes, wheels, r: Number.isFinite(r) ? clamp(r, 8, 26) : 17, wins: int0(o.wins), races: int0(o.races), t: int0(o.t) };
+  fixWheels(car);
+  return car;
+}
+function loadCars() { try { const a = JSON.parse(localStorage.getItem(K_CARS) || '[]'); return Array.isArray(a) ? a.map(sanitizeCar).filter(Boolean) : []; } catch (e) { return []; } }
+function loadStats() { let o = {}; try { o = JSON.parse(localStorage.getItem(K_STATS) || '{}') || {}; } catch (e) {} return { races: int0(o.races), rivalWins: int0(o.rivalWins) }; }
+let cars = [], stats = { races: 0, rivalWins: 0 };
+function saveAll() {
+  try { localStorage.setItem(K_CARS, JSON.stringify(cars)); localStorage.setItem(K_STATS, JSON.stringify(stats)); return true; }
+  catch (e) { alert('保存できませんでした。端末の空きが足りないかもしれません。使わない車を消してください。'); return false; }
+}
+let soundOn = true; try { soundOn = localStorage.getItem(K_SND) !== '0'; } catch (e) {}
+
+// ===== 車の形（線の集まり）を絵にする =====
+function inkBox(car) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const s of car.strokes) { if (s.e) continue; const h = s.f ? 0 : s.w / 2; for (let i = 0; i < s.p.length; i += 2) { x0 = Math.min(x0, s.p[i] - h); x1 = Math.max(x1, s.p[i] + h); y0 = Math.min(y0, s.p[i + 1] - h); y1 = Math.max(y1, s.p[i + 1] + h); } }
+  if (x0 > x1) return { x0: 100, y0: 60, x1: 200, y1: 120 };
+  return { x0: clamp(x0, 0, DW), y0: clamp(y0, 0, DH), x1: clamp(x1, 0, DW), y1: clamp(y1, 0, DH) };
+}
+// タイヤが2つ無いときは、車の下に自動でつける
+function fixWheels(car) {
+  const b = inkBox(car), w = Math.max(20, b.x1 - b.x0), r = car.r || 17;
+  const y = clamp(b.y1 - r * 0.35, r, DH - r);
+  if (car.wheels.length === 0) car.wheels = [{ x: b.x0 + w * 0.22, y }, { x: b.x0 + w * 0.78, y }];
+  else if (car.wheels.length === 1) { const cx = (b.x0 + b.x1) / 2, o = car.wheels[0]; let nx = 2 * cx - o.x; if (Math.abs(nx - o.x) < 24) nx = o.x + (o.x < cx ? 50 : -50); car.wheels.push({ x: clamp(nx, 0, DW), y: o.y }); }
+  car.wheels.sort((a, c) => a.x - c.x);
+}
+function drawStroke(c, s) {
+  const p = s.p;
+  c.globalCompositeOperation = s.e ? 'destination-out' : 'source-over';
+  c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = s.e ? '#000' : s.c; c.lineWidth = s.e ? s.w * 2.2 : s.w;
+  c.beginPath();
+  if (p.length === 2) { c.arc(p[0], p[1], c.lineWidth / 2, 0, 7); c.fill(); }
+  else { c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); if (s.f) { c.closePath(); c.fill(); } else c.stroke(); }
+  c.globalCompositeOperation = 'source-over';
+}
+const SPR = 2; // 車の絵をためておく倍率
+const sprites = new Map();
+function sprite(car) {
+  let sp = sprites.get(car.id);
+  if (sp && sp.rev === car.strokes) return sp.cv;
+  const cv = document.createElement('canvas'); cv.width = DW * SPR; cv.height = DH * SPR;
+  const c = cv.getContext('2d'); c.scale(SPR, SPR);
+  for (const s of car.strokes) drawStroke(c, s);
+  sprites.set(car.id, { rev: car.strokes, cv });
+  return cv;
+}
+function drawWheel(c, x, y, r, ang) {
+  c.save(); c.translate(x, y); c.rotate(ang);
+  c.fillStyle = '#20242b'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill();
+  c.fillStyle = '#c9d1db'; c.beginPath(); c.arc(0, 0, r * 0.58, 0, 7); c.fill();
+  c.strokeStyle = '#59636f'; c.lineWidth = Math.max(1.2, r * 0.16); c.lineCap = 'round';
+  for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(k * 2.094) * r * 0.5, Math.sin(k * 2.094) * r * 0.5); c.stroke(); }
+  c.fillStyle = '#e53935'; c.beginPath(); c.arc(r * 0.36, 0, r * 0.11, 0, 7); c.fill();
+  c.restore();
+}
+// 紙の単位のまま、車（絵＋タイヤ）を描く
+function drawCarDesign(c, car, ang) {
+  c.drawImage(sprite(car), 0, 0, DW, DH);
+  for (const w of car.wheels) drawWheel(c, w.x, w.y, car.r, ang || 0);
+}
+function thumb(cv, car) {
+  const d = Math.min(3, window.devicePixelRatio || 1); const w = cv.clientWidth || 108, h = cv.clientHeight || 66;
+  cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+  const c = cv.getContext('2d'); const b = inkBox(car);
+  let x0 = b.x0, x1 = b.x1, y0 = b.y0, y1 = b.y1;
+  for (const wl of car.wheels) { x0 = Math.min(x0, wl.x - car.r); x1 = Math.max(x1, wl.x + car.r); y0 = Math.min(y0, wl.y - car.r); y1 = Math.max(y1, wl.y + car.r); }
+  const s = Math.min(cv.width / (x1 - x0 + 12), cv.height / (y1 - y0 + 12));
+  c.setTransform(s, 0, 0, s, cv.width / 2 - (x0 + x1) / 2 * s, cv.height / 2 - (y0 + y1) / 2 * s);
+  drawCarDesign(c, car, 0.5);
+}
+
+// ===== 形のとくちょう（速さに少しだけ関係する） =====
+function traits(car) {
+  const b = inkBox(car), w = Math.max(10, b.x1 - b.x0), h = Math.max(10, b.y1 - b.y0);
+  const area = clamp(w * h / (DW * DH), 0.02, 1);
+  const wb = Math.abs(car.wheels[1].x - car.wheels[0].x);
+  const rr = (car.r - 8) / 18;
+  const t = {
+    weight: 0.88 + 0.24 * area,                 // 重いと下りが速く、上りがおそい
+    stab: clamp(wb / w, 0.2, 1),                // タイヤの間が広いと着地がじょうず
+    rough: 0.86 + 0.10 * rr,                    // 大きいタイヤはでこぼこに強い
+    accel: 2.5 - 0.6 * rr,                      // 小さいタイヤは出だしが速い
+    aero: clamp(0.5 - h / w, -0.3, 0.3) * 0.05, // 平たいと少し速い
+    words: [],
+  };
+  t.words.push(area < 0.3 ? 'かるい（のぼりが とくい）' : area > 0.55 ? 'おもい（くだりが はやい）' : 'ちょうどいい 重さ');
+  t.words.push(rr > 0.6 ? '大きなタイヤ（でこぼこに つよい）' : rr < 0.4 ? '小さなタイヤ（出だしが はやい）' : 'ふつうのタイヤ');
+  if (t.stab > 0.62) t.words.push('ちゃくちが じょうず');
+  if (t.aero > 0.004) t.words.push('ひらたくて はやい');
+  return t;
+}
+
+// ===== 内蔵のライバル車 =====
+function mk(id, name, r, wheels, strokes) { const c = { id, name, rival: true, r, wheels: wheels.map((w) => ({ x: w[0], y: w[1] })), strokes: strokes.map((s) => ({ c: s[0], w: 4, f: 1, e: 0, p: s[1] })), wins: 0, races: 0 }; return c; }
+const RIVALS = [
+  mk('r1', 'あかイナズマ', 15, [[95, 138], [215, 138]], [['#d32f2f', [50, 135, 55, 112, 110, 104, 135, 84, 190, 84, 215, 104, 252, 112, 258, 135]], ['#bfe6ff', [140, 90, 186, 90, 204, 104, 122, 104]], ['#fdd835', [60, 118, 120, 118, 110, 126, 60, 126]]]),
+  mk('r2', 'あおトラック', 20, [[90, 135], [210, 135]], [['#1565c0', [50, 132, 50, 70, 170, 70, 170, 132]], ['#42a5f5', [172, 132, 172, 88, 220, 88, 248, 112, 248, 132]], ['#e3f6ff', [180, 94, 216, 94, 232, 110, 180, 110]]]),
+  mk('r3', 'カエルごう', 14, [[105, 138], [200, 138]], [['#43a047', [62, 136, 66, 108, 90, 84, 130, 72, 175, 72, 214, 84, 238, 108, 242, 136]], ['#ffffff', [186, 70, 196, 58, 210, 58, 218, 70, 210, 80, 196, 80]], ['#222222', [200, 66, 206, 62, 210, 68, 204, 72]], ['#a5d6a7', [100, 92, 160, 86, 166, 104, 94, 108]]]),
+  mk('r4', 'きいろバス', 16, [[85, 138], [225, 138]], [['#f9a825', [40, 136, 40, 74, 262, 74, 268, 100, 268, 136]], ['#fff8e1', [52, 84, 90, 84, 90, 106, 52, 106]], ['#fff8e1', [100, 84, 138, 84, 138, 106, 100, 106]], ['#fff8e1', [148, 84, 186, 84, 186, 106, 148, 106]], ['#fff8e1', [196, 84, 250, 84, 256, 106, 196, 106]]]),
+  mk('r5', 'ロケットごう', 12, [[100, 140], [205, 140]], [['#7b1fa2', [50, 130, 60, 104, 200, 96, 262, 118, 200, 138, 60, 138]], ['#ff7043', [50, 100, 84, 104, 60, 124, 40, 128]], ['#e1bee7', [150, 104, 190, 102, 206, 114, 150, 118]]]),
+  mk('r6', 'しろくまごう', 18, [[92, 136], [212, 136]], [['#eceff1', [52, 134, 56, 100, 86, 72, 200, 72, 232, 100, 250, 106, 252, 134]], ['#90caf9', [94, 80, 140, 80, 140, 102, 74, 102]], ['#90caf9', [150, 80, 196, 80, 220, 102, 150, 102]], ['#607d8b', [52, 120, 252, 120, 252, 126, 52, 126]]]),
+];
+
+// ===== ガレージ（一覧） =====
+function renderList() {
+  const box = $('list'); box.innerHTML = '';
+  $('cnt').textContent = cars.length ? cars.length + '台' : '';
+  if (!cars.length) { box.innerHTML = '<div class="empty">まだ 車が ありません。<br>「あたらしい車を かく」で じぶんの車を つくろう！<br>（車が なくても、ライバルの レースは 見られます）</div>'; return; }
+  for (const car of cars) {
+    const d = document.createElement('div'); d.className = 'car';
+    const cv = document.createElement('canvas'); d.appendChild(cv);
+    const b = document.createElement('div'); b.className = 'b';
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = car.name; b.appendChild(nm);
+    const st = document.createElement('div'); st.className = 'st'; st.innerHTML = '優勝 <b>' + car.wins + '</b>回 ／ レース ' + car.races + '回'; b.appendChild(st);
+    const tr = document.createElement('div'); tr.className = 'tr'; tr.textContent = traits(car).words.join('・'); b.appendChild(tr);
+    d.appendChild(b);
+    const ops = document.createElement('div'); ops.className = 'ops';
+    const e = document.createElement('button'); e.textContent = 'なおす'; e.onclick = () => openEdit(car);
+    const x = document.createElement('button'); x.textContent = 'けす'; x.className = 'danger';
+    x.onclick = () => { if (confirm('「' + car.name + '」を けしますか？（優勝の回数も きえます）')) { cars = cars.filter((c) => c !== car); sprites.delete(car.id); saveAll(); renderList(); } };
+    ops.appendChild(e); ops.appendChild(x); d.appendChild(ops);
+    box.appendChild(d); thumb(cv, car);
+  }
+}
+
+// ===== 車をかく =====
+const pad = $('pad'), pctx = pad.getContext('2d');
+let ed = null; // いま描いている車
+let etool = 'pen', ecolor = COLORS[0], ewidth = WIDTHS[1];
+const live = document.createElement('canvas'); live.width = DW * SPR; live.height = DH * SPR; const lctx = live.getContext('2d');
+function redrawLive() { lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.clearRect(0, 0, live.width, live.height); lctx.setTransform(SPR, 0, 0, SPR, 0, 0); for (const s of ed.strokes) drawStroke(lctx, s); }
+function sizePad() {
+  const w = pad.clientWidth; if (!w) return; const d = Math.min(3, window.devicePixelRatio || 1);
+  pad.style.height = Math.round(w * DH / DW) + 'px'; pad.width = Math.round(w * d); pad.height = Math.round(w * DH / DW * d);
+}
+function drawPad() {
+  if (!ed) return; const s = pad.width / DW;
+  pctx.setTransform(s, 0, 0, s, 0, 0); pctx.clearRect(0, 0, DW, DH);
+  pctx.fillStyle = '#fff'; pctx.fillRect(0, 0, DW, DH);
+  pctx.strokeStyle = '#c9d4df'; pctx.lineWidth = 1; pctx.setLineDash([5, 5]); pctx.beginPath(); pctx.moveTo(0, 162); pctx.lineTo(DW, 162); pctx.stroke(); pctx.setLineDash([]);
+  pctx.fillStyle = '#9aa9b8'; pctx.font = '10px -apple-system, sans-serif'; pctx.textAlign = 'left'; pctx.fillText('じめん', 4, 174); pctx.textAlign = 'right'; pctx.fillText('まえ →', DW - 5, 13);
+  pctx.drawImage(live, 0, 0, DW, DH);
+  for (const w of ed.wheels) drawWheel(pctx, w.x, w.y, ed.r, 0.5);
+  if (!ed.strokes.length && !ed.wheels.length) { pctx.fillStyle = '#b6c2ce'; pctx.font = '700 15px -apple-system, sans-serif'; pctx.textAlign = 'center'; pctx.fillText('ここに 指で 車を かいてね', DW / 2, 86); }
+}
+function setTool(t) {
+  etool = t;
+  for (const b of document.querySelectorAll('#edit .tb[data-t]')) b.classList.toggle('on', b.dataset.t === t);
+  $('pen-opts').style.display = t === 'wheel' ? 'none' : ''; $('wheel-opts').style.display = t === 'wheel' ? '' : 'none';
+  for (const b of document.querySelectorAll('#edit .tb[data-r]')) b.classList.toggle('on', ed && +b.dataset.r === ed.r);
+  for (const b of $('colors').children) b.classList.toggle('on', b.dataset.c === ecolor && t === 'pen');
+  for (const b of $('widths').children) b.classList.toggle('on', +b.dataset.w === ewidth);
+}
+function buildEditTools() {
+  const cb = $('colors'); cb.innerHTML = '<span class="lbl">いろ</span>';
+  for (const c of COLORS) { const b = document.createElement('button'); b.className = 'sw'; b.style.background = c; b.dataset.c = c; b.setAttribute('aria-label', 'いろ'); b.onclick = () => { ecolor = c; setTool('pen'); }; cb.appendChild(b); }
+  const wb = $('widths'); wb.innerHTML = '<span class="lbl">ふとさ</span>';
+  for (const w of WIDTHS) { const b = document.createElement('button'); b.className = 'tb dot'; b.dataset.w = w; b.innerHTML = '<i style="width:' + (w * 0.9 + 3) + 'px;height:' + (w * 0.9 + 3) + 'px"></i>'; b.setAttribute('aria-label', 'ふとさ'); b.onclick = () => { ewidth = w; setTool(etool); }; wb.appendChild(b); }
+  for (const b of document.querySelectorAll('#edit .tb[data-t]')) b.onclick = () => setTool(b.dataset.t);
+  for (const b of document.querySelectorAll('#edit .tb[data-r]')) b.onclick = () => { ed.r = +b.dataset.r; setTool('wheel'); drawPad(); };
+}
+function openEdit(car) {
+  ed = car ? { id: car.id, name: car.name, strokes: car.strokes.map((s) => ({ c: s.c, w: s.w, e: s.e, f: s.f, p: s.p.slice() })), wheels: car.wheels.map((w) => ({ x: w.x, y: w.y })), r: car.r, isNew: false }
+           : { id: newId(), name: '', strokes: [], wheels: [], r: 17, isNew: true };
+  $('edit-title').textContent = car ? '車を なおす' : '車を かく';
+  $('name').value = ed.name; $('save').disabled = false;
+  $('edit').classList.add('open'); $('edit').scrollTop = 0;
+  sizePad(); redrawLive(); setTool('pen'); drawPad();
+}
+function padPos(ev) { const r = pad.getBoundingClientRect(); return [clamp((ev.clientX - r.left) / r.width * DW, 0, DW), clamp((ev.clientY - r.top) / r.height * DH, 0, DH)]; }
+let cur = null, curId = null, dragWheel = null;
+pad.addEventListener('pointerdown', (ev) => {
+  if (!ed || curId !== null) return; ev.preventDefault();
+  try { pad.setPointerCapture(ev.pointerId); } catch (e) {}
+  curId = ev.pointerId; const [x, y] = padPos(ev);
+  if (etool === 'wheel') {
+    if (ed.wheels.length < 2) { dragWheel = { x, y }; ed.wheels.push(dragWheel); }
+    else { dragWheel = ed.wheels.reduce((a, b) => (Math.hypot(a.x - x, a.y - y) < Math.hypot(b.x - x, b.y - y) ? a : b)); dragWheel.x = x; dragWheel.y = y; }
+    drawPad(); return;
+  }
+  cur = { c: ecolor, w: ewidth, e: etool === 'erase' ? 1 : 0, f: 0, p: [Math.round(x), Math.round(y)] };
+  ed.strokes.push(cur); lctx.setTransform(SPR, 0, 0, SPR, 0, 0); drawStroke(lctx, cur); drawPad();
+});
+pad.addEventListener('pointermove', (ev) => {
+  if (ev.pointerId !== curId) return; const [x, y] = padPos(ev);
+  if (dragWheel) { dragWheel.x = x; dragWheel.y = y; drawPad(); return; }
+  if (!cur) return;
+  const n = cur.p.length, lx = cur.p[n - 2], ly = cur.p[n - 1];
+  if (Math.hypot(x - lx, y - ly) < 1.6 || n > 3000) return;
+  cur.p.push(Math.round(x), Math.round(y));
+  lctx.setTransform(SPR, 0, 0, SPR, 0, 0); drawStroke(lctx, { c: cur.c, w: cur.w, e: cur.e, p: [lx, ly, Math.round(x), Math.round(y)] });
+  drawPad();
+});
+const padUp = (ev) => { if (ev.pointerId !== curId) return; curId = null; cur = null; dragWheel = null; };
+pad.addEventListener('pointerup', padUp); pad.addEventListener('pointercancel', padUp); pad.addEventListener('lostpointercapture', padUp);
+$('undo').onclick = () => { if (!ed.strokes.length) return; ed.strokes.pop(); redrawLive(); drawPad(); };
+$('wipe').onclick = () => { if (!ed.strokes.length && !ed.wheels.length) return; if (confirm('かいた ものを ぜんぶ けしますか？')) { ed.strokes = []; ed.wheels = []; redrawLive(); drawPad(); } };
+$('save').onclick = () => {
+  if ($('save').disabled) return;
+  if (!ed.strokes.some((s) => !s.e)) { alert('まず 車を かいてね'); return; }
+  $('save').disabled = true; // 連打で2台できないようにする
+  const old = cars.find((c) => c.id === ed.id);
+  const car = sanitizeCar({ id: ed.id, name: $('name').value, strokes: ed.strokes, wheels: ed.wheels, r: ed.r, wins: old ? old.wins : 0, races: old ? old.races : 0, t: old ? old.t : Date.now() });
+  if (!car) { alert('まず 車を かいてね'); $('save').disabled = false; return; }
+  if (!$('name').value.trim()) car.name = (cars.length + (old ? 0 : 1)) + 'ごう';
+  const before = cars.slice();
+  if (old) cars[cars.indexOf(old)] = car; else cars.push(car);
+  sprites.delete(car.id);
+  if (!saveAll()) { cars = before; $('save').disabled = false; return; }
+  ed = null; $('edit').classList.remove('open'); renderList();
+};
+$('cancel').onclick = () => { if (ed && ed.strokes.length && !confirm('かいた 車を 保存しないで やめますか？')) return; ed = null; $('edit').classList.remove('open'); };
+$('new-btn').onclick = () => openEdit(null);
+
+// ===== コース =====
+const STEP = 4, LEAD = 600;
+const COURSES = [
+  { id: 'oka', name: 'みどりの丘', sub: 'なだらかな 坂', sky: ['#7cc8f8', '#e6f6ff'], ground: '#6dbf4b', deep: '#4c9a3a', road: '#9b7653', far: '#a9dc9a', decor: 'tree',
+    segs: [['flat', 300], ['hill', 600, 90], ['flat', 200], ['hill', 480, 60], ['bumps', 400, 7, 50], ['up', 500, 120], ['flat', 200], ['down', 700, -200], ['ramp', 260, 70], ['flat', 500], ['hill', 600, 100], ['flat', 400]] },
+  { id: 'iwa', name: 'でこぼこ岩山', sub: 'ガタガタ道と がけ', sky: ['#ffcf8f', '#fff2d9'], ground: '#c08a55', deep: '#9a6a3e', road: '#7b5b45', far: '#e0b88a', decor: 'rock',
+    segs: [['flat', 250], ['bumps', 500, 9, 56], ['up', 600, 160], ['bumps', 300, 8, 50], ['cliff', -70], ['flat', 300], ['waves', 780, 40, 260], ['up', 300, 80], ['ramp', 200, 60], ['flat', 300], ['bumps', 600, 9, 60], ['down', 500, -150], ['flat', 350]] },
+  { id: 'jump', name: 'ジャンプ大会', sub: 'ジャンプ台が いっぱい', sky: ['#6fbdf0', '#d9f1ff'], ground: '#4fb38a', deep: '#3a8f6c', road: '#5a6270', far: '#9bd6c0', decor: 'flag',
+    segs: [['flat', 300], ['ramp', 300, 90], ['flat', 420], ['ramp', 250, 70], ['flat', 250], ['down', 500, -150], ['ramp', 300, 110], ['flat', 520], ['hill', 500, 70], ['ramp', 200, 60], ['flat', 200], ['ramp', 200, 60], ['flat', 450]] },
+  { id: 'coaster', name: 'ジェットコースター', sub: '大きく のぼって おちる', sky: ['#1a2152', '#6a4595'], ground: '#3d4b95', deep: '#2a356e', road: '#e2557d', far: '#4a3f86', decor: 'lamp', night: true,
+    segs: [['flat', 200], ['up', 520, 260], ['flat', 80], ['down', 420, -320], ['up', 300, 180], ['down', 300, -180], ['waves', 900, 70, 300], ['flat', 150], ['ramp', 300, 100], ['flat', 450], ['hill', 500, 120], ['flat', 350]] },
+];
+function buildCourse(def) {
+  const pts = [0]; let h = 0, x = -LEAD; const zones = [];
+  const push = (len, fn) => { const n = Math.round(len / STEP); for (let i = 1; i <= n; i++) pts.push(fn(i / n)); x += n * STEP; };
+  push(LEAD, () => 0);
+  for (const s of def.segs) {
+    const len = s[1], a = s[2], b = s[3], h0 = h;
+    if (s[0] === 'flat') push(len, () => h0);
+    else if (s[0] === 'hill') push(len, (t) => h0 + a * (1 - Math.cos(t * 6.2832)) / 2);
+    else if (s[0] === 'up' || s[0] === 'down') { push(len, (t) => h0 + a * t * t * (3 - 2 * t)); h += a; }
+    else if (s[0] === 'bumps') { zones.push([x, x + len]); push(len, (t) => h0 + a * Math.abs(Math.sin(t * len / b * 3.1416))); }
+    else if (s[0] === 'waves') push(len, (t) => h0 + a * (1 - Math.cos(t * len / b * 6.2832)) / 2);
+    else if (s[0] === 'ramp') push(len, (t) => h0 + a * Math.pow(t, 1.4));
+    else if (s[0] === 'cliff') h += s[1];
+  }
+  const fin = x; push(1200, () => h);
+  return { def, pts, fin, zones };
+}
+let course = null;
+function hAt(x) { const f = (x + LEAD) / STEP; if (f <= 0) return course.pts[0]; const i = Math.floor(f); if (i >= course.pts.length - 1) return course.pts[course.pts.length - 1]; return course.pts[i] + (course.pts[i + 1] - course.pts[i]) * (f - i); }
+
+// ===== おと（ボタンを押したあとだけ鳴らす） =====
+let actx = null;
+function audioInit() { if (!soundOn) return; try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; } }
+function tone(f0, f1, dur, type, vol, delay) {
+  if (!soundOn || !actx || actx.state !== 'running') return;
+  try {
+    const t = actx.currentTime + (delay || 0), o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol || 0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+const sfx = {
+  count: () => tone(440, 440, 0.18, 'square', 0.07), go: () => tone(880, 880, 0.5, 'square', 0.08),
+  jump: () => tone(300, 760, 0.22, 'triangle', 0.09), land: () => tone(140, 70, 0.12, 'sine', 0.12),
+  turbo: () => tone(200, 1200, 0.5, 'sawtooth', 0.05), pass: () => tone(660, 990, 0.12, 'triangle', 0.06),
+  fanfare: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, i === 5 ? 0.6 : 0.16, 'square', 0.08, i * 0.15)); },
+};
+function setMuteLabel() { $('mute').textContent = 'おと：' + (soundOn ? 'あり' : 'なし'); $('snd-btn').textContent = soundOn ? 'おと：あり（タップで けす）' : 'おと：なし（タップで つける）'; }
+function toggleSound() { soundOn = !soundOn; try { localStorage.setItem(K_SND, soundOn ? '1' : '0'); } catch (e) {} if (soundOn) audioInit(); else if (actx) { try { actx.suspend(); } catch (e) {} } setMuteLabel(); }
+
+// ===== レース =====
+const rc = $('rc'), rx = rc.getContext('2d');
+let R = null;             // レースの状態
+let simSpeed = 1;         // テスト用：早送りの倍率
+const MARK = ['#e53935', '#1e88e5', '#fdd835', '#43a047', '#8e24aa', '#fb8c00'];
+const BASE = 215, GRAV = 650, DT = 1 / 60;
+const rand = (a, b) => a + Math.random() * (b - a);
+function newRace(entrants, def) {
+  course = buildCourse(def);
+  const lanes = entrants.map((_, i) => i).sort(() => Math.random() - 0.5);
+  const racers = entrants.map((car, i) => {
+    const b = inkBox(car), w0 = car.wheels[0], w1 = car.wheels[1];
+    const sc = clamp(92 / Math.max(b.x1 - b.x0, (b.y1 - b.y0) * 1.5, 30), 0.3, 1.1);
+    const p1 = { x: w0.x, y: w0.y + car.r }, p2 = { x: w1.x, y: w1.y + car.r };
+    const wbd = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    return { car, tr: traits(car), lane: lanes[i], color: MARK[i % MARK.length], sc, mx: (p1.x + p2.x) / 2, my: (p1.y + p2.y) / 2, a0: wbd > 8 ? Math.atan2(p2.y - p1.y, p2.x - p1.x) : 0, wb: Math.max(16, wbd * sc),
+      x: -70 - lanes[i] * 6, y: 0, v: 0, vy: 0, vyPrev: 0, air: false, airT: 0, peak: 0, ang: 0, spin: 0, squash: 0,
+      form: rand(0.97, 1.03), mood: 1, moodTo: 1, moodT: rand(0.5, 2), turboAt: [rand(4, 14), Math.random() < 0.6 ? rand(15, 26) : 999], turbo: 0, fin: 0, rank: 0, pos: i + 1 };
+  });
+  R = { racers, state: 'count', t: 0, ct: 0, camX: -150, camY: 0, zoom: 0.6, parts: [], conf: [], msg: '', msgT: 0, msgBig: false, order: [], lead: null, lastPass: 0, half: false, last: false, close: false, finCount: 0, doneT: 0, lastCount: 4, clouds: Array.from({ length: 7 }, () => ({ x: Math.random() * 1400, y: Math.random(), s: rand(0.6, 1.3) })), stars: Array.from({ length: 50 }, () => [Math.random(), Math.random() * 0.6, Math.random()]) };
+  say('よーい…', 9, true);
+}
+function say(text, prio, big) { if (R.msgT > 0 && (R.msgP || 0) > prio) return; R.msg = text; R.msgT = big ? 1.1 : 2.0; R.msgP = prio; R.msgBig = !!big; }
+function puff(x, y, n, col, up) { for (let i = 0; i < n; i++) R.parts.push({ x: x + rand(-8, 8), y: y + rand(0, 6), vx: rand(-60, 20), vy: rand(10, up || 60), life: rand(0.3, 0.7), max: 0.7, col, sz: rand(3, 7) }); }
+function stepRace() {
+  R.t += DT;
+  if (R.msgT > 0) R.msgT -= DT;
+  if (R.state === 'count') {
+    R.ct += DT; const n = 3 - Math.floor(R.ct / 0.8);
+    if (n !== R.lastCount && n >= 1) { R.lastCount = n; say(String(n), 9, true); sfx.count(); }
+    if (R.ct >= 2.4 + 0.8) { R.state = 'run'; R.t = 0; say('スタート！', 9, true); sfx.go(); }
+    return;
+  }
+  const rs = R.racers; let leadX = -1e9, secondX = -1e9;
+  for (const c of rs) { if (c.x > leadX) { secondX = leadX; leadX = c.x; } else if (c.x > secondX) secondX = c.x; }
+  for (const c of rs) {
+    // きぶん（速さのゆらぎ）とターボ：毎回ランダム
+    c.moodT -= DT; if (c.moodT <= 0) { c.moodT = rand(1.4, 3.4); c.moodTo = rand(0.9, 1.1); }
+    c.mood += (c.moodTo - c.mood) * DT * 1.5;
+    if (!c.fin && c.turbo <= 0 && (R.t > c.turboAt[0] || R.t > c.turboAt[1])) { if (R.t > c.turboAt[0]) c.turboAt[0] = 999; else c.turboAt[1] = 999; c.turbo = 1.3; say(c.car.name + 'の ターボ！', 3); sfx.turbo(); }
+    if (c.turbo > 0) { c.turbo -= DT; if (Math.random() < 0.6) R.parts.push({ x: c.x - c.wb * 0.7, y: c.y + 8, vx: -c.v * 0.3 + rand(-40, 0), vy: rand(-10, 30), life: 0.35, max: 0.35, col: Math.random() < 0.5 ? '#ffb300' : '#ff5722', sz: rand(4, 8) }); }
+    const gap = leadX - c.x;
+    let band = c.x >= leadX ? 1 - Math.min(0.03, (leadX - secondX) / 4000) : 1 + Math.min(0.12, gap / 2500);
+    let vt = BASE * c.form * c.mood * (1 + c.tr.aero) * band * (c.turbo > 0 ? 1.35 : 1);
+    if (c.fin) vt = Math.max(0, 150 - (R.t - c.fin) * 90);
+    let rough = false; for (const z of course.zones) if (c.x > z[0] && c.x < z[1]) rough = true;
+    if (rough && !c.fin) vt *= c.tr.rough;
+    if (!c.air) {
+      const slope = (hAt(c.x + 3) - hAt(c.x - 3)) / 6;
+      c.v += (c.tr.accel * (vt - c.v) - 300 * slope * c.tr.weight) * DT;
+      c.v = clamp(c.v, c.fin ? 0 : 55, 540);
+      const nx = c.x + c.v / Math.sqrt(1 + slope * slope) * DT, ny = hAt(nx), vyG = (ny - c.y) / DT;
+      if (c.vyPrev - vyG > 70 && c.v > 80 && !c.fin) { c.air = true; c.airT = 0; c.peak = 0; c.vy = clamp(c.vyPrev, -80, 330); c.x = nx; c.y += c.vy * DT; }
+      else { c.x = nx; c.y = ny; c.vyPrev = vyG; const ta = Math.atan2(hAt(c.x + c.wb / 2) - hAt(c.x - c.wb / 2), c.wb); c.ang += (ta - c.ang) * 0.5; }
+      if (rough && Math.random() < 0.15) puff(c.x - c.wb / 2, c.y, 1, 'rgba(120,100,80,.6)');
+    } else {
+      c.airT += DT; c.vy -= GRAV * DT; c.x += c.v * DT; c.y += c.vy * DT; c.ang += (-0.18 - c.ang) * DT * 2.2;
+      const gh = hAt(c.x); c.peak = Math.max(c.peak, c.y - gh);
+      if (c.peak > 42 && !c.said) { c.said = true; say(c.car.name + '、大ジャンプ！', 2); sfx.jump(); }
+      if (c.y <= gh) {
+        c.y = gh; c.air = false; c.vyPrev = 0; c.said = false;
+        if (c.airT > 0.22) { c.v *= 1 - 0.07 * (1.15 - c.tr.stab); c.squash = 1; puff(c.x, c.y, 7, 'rgba(230,230,230,.8)', 90); sfx.land(); }
+      }
+    }
+    c.spin += c.v * DT / Math.max(4, c.car.r * c.sc);
+    if (c.squash > 0) c.squash = Math.max(0, c.squash - DT * 4);
+    if (!c.fin && c.x >= course.fin) {
+      c.fin = R.t; c.rank = ++R.finCount;
+      if (c.rank === 1) { say('ゴール！ 1位は ' + c.car.name + '！', 10); R.msgT = 3; sfx.fanfare(); confetti(); R.doneT = R.t; }
+      else say(c.rank + '位 ' + c.car.name, 4);
+    }
+  }
+  // じゅんい・追い抜きの実況
+  const ord = rs.slice().sort((a, b) => (a.rank || 99) - (b.rank || 99) || b.x - a.x);
+  ord.forEach((c, i) => { const np = i + 1; if (np < c.pos && R.t > 1.5 && !c.fin) { const other = ord[i + 1]; if (R.t - R.lastPass > 1.2) { R.lastPass = R.t; if (np === 1) say(c.car.name + 'が トップに たった！', 5); else if (other) say(c.car.name + 'が ' + other.car.name + 'を ぬいた！', 1); sfx.pass(); } } c.pos = np; });
+  R.order = ord;
+  const prog = leadX / course.fin;
+  if (!R.half && prog > 0.5) { R.half = true; say('いま はんぶん！ トップは ' + ord[0].car.name, 4); }
+  if (!R.close && prog > 0.8 && ord[1] && ord[0].x - ord[1].x < 45 && !ord[0].fin) { R.close = true; say(ord[0].car.name + 'と ' + ord[1].car.name + '、ならんだ！', 6); }
+  if (!R.last && prog > 0.9) { R.last = true; say('ゴールは もうすぐ！', 4); }
+  for (const p of R.parts) { p.life -= DT; p.x += p.vx * DT; p.y += p.vy * DT; }
+  if (R.parts.length > 300) R.parts.splice(0, R.parts.length - 300);
+  R.parts = R.parts.filter((p) => p.life > 0);
+  if (R.finCount && (R.finCount === rs.length || R.t - R.doneT > 14)) {
+    if (R.finCount < rs.length) for (const c of ord) if (!c.rank) { c.rank = ++R.finCount; c.fin = R.t; }
+    if (!R.endT) R.endT = R.t;
+    if (R.t - R.endT > 1.6) { R.state = 'done'; finishRace(); }
+  }
+}
+function confetti() { const cols = ['#e53935', '#fdd835', '#43a047', '#1e88e5', '#f06292', '#ffffff']; for (let i = 0; i < 150; i++) R.conf.push({ x: Math.random(), y: -Math.random() * 0.5, vx: rand(-0.08, 0.08), vy: rand(0.18, 0.5), r: Math.random() * 6, vr: rand(-8, 8), col: cols[i % cols.length], sz: rand(5, 10) }); }
+
+let vw = 0, vh = 0, rdpr = 1;
+function sizeRace() { rdpr = Math.min(3, window.devicePixelRatio || 1); vw = rc.clientWidth; vh = rc.clientHeight; rc.width = Math.round(vw * rdpr); rc.height = Math.round(vh * rdpr); }
+function drawRace() {
+  if (!R || !vw) return; const c = rx, d = course.def;
+  c.setTransform(rdpr, 0, 0, rdpr, 0, 0);
+  // カメラ：先頭と最後尾が入るように引く
+  let lead = -1e9, tail = 1e9, ly = 0;
+  for (const r of R.racers) { if (r.x > lead) { lead = r.x; ly = r.y; } if (r.x < tail) tail = r.x; }
+  lead = Math.min(lead, course.fin + 120); tail = Math.min(tail, lead);
+  const spread = lead - tail, visW = clamp(spread + 380, vw > vh ? 800 : 540, vw > vh ? 1500 : 1000);
+  const zt = vw / visW; R.zoom += (zt - R.zoom) * 0.06;
+  const cxT = spread + 380 <= visW ? (lead + tail) / 2 + 40 : lead - visW / 2 + 170;
+  R.camX += (cxT - R.camX) * 0.08; R.camY += (hAt(R.camX) * 0.6 + ly * 0.4 - R.camY) * 0.06;
+  const z = R.zoom, baseY = vh * 0.6;
+  const sx = (x) => (x - R.camX) * z + vw / 2, sy = (y) => baseY - (y - R.camY) * z;
+  // 空
+  const g = c.createLinearGradient(0, 0, 0, vh); g.addColorStop(0, d.sky[0]); g.addColorStop(0.7, d.sky[1]); c.fillStyle = g; c.fillRect(0, 0, vw, vh);
+  if (d.night) { c.fillStyle = '#fff'; for (const s of R.stars) { c.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(R.t * 2 + s[2] * 9)); c.fillRect(s[0] * vw, s[1] * vh, 2, 2); } c.globalAlpha = 1; c.fillStyle = '#fff6c9'; c.beginPath(); c.arc(vw * 0.8, vh * 0.2, 22, 0, 7); c.fill(); }
+  else { c.fillStyle = '#fff3b0'; c.beginPath(); c.arc(vw * 0.82, vh * 0.2, 26, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.85)'; for (const cl of R.clouds) { const x = ((cl.x - R.camX * 0.12) % 1400 + 1400) % 1400 - 200, y = vh * (0.16 + cl.y * 0.22); for (const o of [[0, 0, 22], [20, -8, 18], [40, 0, 22], [20, 6, 20]]) { c.beginPath(); c.arc(x + o[0] * cl.s, y + o[1] * cl.s, o[2] * cl.s, 0, 7); c.fill(); } } }
+  // 遠くの山
+  c.fillStyle = d.far; c.beginPath(); c.moveTo(0, vh);
+  for (let x = 0; x <= vw + 20; x += 20) { const wx = x + R.camX * 0.3; c.lineTo(x, baseY - 40 + R.camY * z * 0.3 - 50 * Math.sin(wx * 0.006) - 30 * Math.sin(wx * 0.013 + 2)); }
+  c.lineTo(vw, vh); c.fill();
+  // かざり（木・岩など）
+  const x0 = R.camX - vw / 2 / z - 100, x1 = R.camX + vw / 2 / z + 100;
+  for (let k = Math.floor(x0 / 190); k <= x1 / 190; k++) {
+    const wx = k * 190 + ((k * 73) % 60), hgt = hAt(wx), px = sx(wx), py = sy(hgt) + 2, s = (0.8 + ((k * 37) % 10) / 20) * z * 1.4;
+    if (wx < -LEAD + 50) continue;
+    if (d.decor === 'tree') { c.fillStyle = '#7a5230'; c.fillRect(px - 3 * s, py - 26 * s, 6 * s, 26 * s); c.fillStyle = '#3f9a45'; c.beginPath(); c.arc(px, py - 40 * s, 20 * s, 0, 7); c.fill(); }
+    else if (d.decor === 'rock') { c.fillStyle = '#8d6e57'; c.beginPath(); c.moveTo(px - 22 * s, py); c.lineTo(px - 8 * s, py - 30 * s); c.lineTo(px + 10 * s, py - 22 * s); c.lineTo(px + 22 * s, py); c.fill(); }
+    else if (d.decor === 'flag') { c.fillStyle = '#eee'; c.fillRect(px - 1.5 * s, py - 44 * s, 3 * s, 44 * s); c.fillStyle = MARK[((k % 6) + 6) % 6]; c.beginPath(); c.moveTo(px, py - 44 * s); c.lineTo(px + 22 * s, py - 36 * s); c.lineTo(px, py - 28 * s); c.fill(); }
+    else { c.fillStyle = '#cfd3ff'; c.fillRect(px - 1.5 * s, py - 50 * s, 3 * s, 50 * s); c.fillStyle = ((k + Math.floor(R.t * 2)) % 2) ? '#ffe066' : '#ff8ad1'; c.beginPath(); c.arc(px, py - 52 * s, 6 * s, 0, 7); c.fill(); }
+  }
+  // 地面と道
+  const n = R.racers.length, roadW = (10 + n * 5) * Math.max(0.6, z);
+  const path = (off) => { c.beginPath(); for (let x = -10; x <= vw + 10; x += 5) { const wx = (x - vw / 2) / z + R.camX; const y = sy(hAt(wx)) + off; if (x === -10) c.moveTo(x, y); else c.lineTo(x, y); } };
+  path(0); c.lineTo(vw + 10, vh + 10); c.lineTo(-10, vh + 10); c.closePath(); const gg = c.createLinearGradient(0, baseY - 100, 0, vh); gg.addColorStop(0, d.ground); gg.addColorStop(1, d.deep); c.fillStyle = gg; c.fill();
+  path(roadW / 2); c.strokeStyle = d.road; c.lineWidth = roadW; c.lineJoin = 'round'; c.stroke();
+  path(0); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; c.stroke();
+  // スタートとゴールの門
+  for (const [gx, lab] of [[0, 'スタート'], [course.fin, 'ゴール']]) {
+    const px = sx(gx); if (px < -80 || px > vw + 80) continue; const py = sy(hAt(gx)), hh = 120 * z, sq = 9 * z;
+    c.fillStyle = '#fff'; c.fillRect(px - 3 * z, py - hh, 6 * z, hh + roadW);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 8; j++) { c.fillStyle = (i + j) % 2 ? '#222' : '#fff'; c.fillRect(px + 3 * z + j * sq, py - hh + i * sq, sq, sq); }
+    c.fillStyle = d.night ? '#fff' : '#222'; c.font = '700 ' + Math.max(10, 15 * z) + 'px -apple-system, sans-serif'; c.textAlign = 'left'; c.fillText(lab, px + 4 * z, py - hh - 5);
+  }
+  // 車（奥のレーンから）
+  const order = R.racers.slice().sort((a, b) => a.lane - b.lane);
+  for (const r of order) {
+    const lo = (3 + r.lane * 5) * Math.max(0.6, z);
+    let wy = r.y; if (!r.air) wy = (hAt(r.x - r.wb / 2) + hAt(r.x + r.wb / 2)) / 2;
+    const px = sx(r.x), py = sy(wy) + lo;
+    if (px < -200 || px > vw + 200) continue;
+    if (r.air) { c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(px, sy(hAt(r.x)) + lo, r.wb * z * 0.6, 4 * z + 1, 0, 0, 7); c.fill(); }
+    const shake = R.state === 'count' ? Math.sin(R.ct * 50 + r.lane) * 0.8 : 0;
+    c.save(); c.translate(px, py + shake); c.rotate(-r.ang - r.a0); c.scale(r.sc * z, r.sc * z * (1 - 0.2 * r.squash)); c.translate(-r.mx, -r.my);
+    drawCarDesign(c, r.car, r.spin); c.restore();
+    // なまえ札
+    const ty = py - (r.car.r * 2 + 62) * r.sc * z - 6 - r.lane * 14;
+    c.font = '700 11px -apple-system, "Hiragino Sans", sans-serif'; c.textAlign = 'center';
+    const tw = c.measureText(r.car.name).width + 12;
+    c.fillStyle = r.color; c.beginPath(); c.roundRect ? c.roundRect(px - tw / 2, ty - 12, tw, 16, 8) : c.rect(px - tw / 2, ty - 12, tw, 16); c.fill();
+    c.fillStyle = r.color === '#fdd835' ? '#222' : '#fff'; c.fillText(r.car.name, px, ty);
+  }
+  for (const p of R.parts) { c.globalAlpha = clamp(p.life / p.max, 0, 1); c.fillStyle = p.col; c.beginPath(); c.arc(sx(p.x), sy(p.y), p.sz * z, 0, 7); c.fill(); } c.globalAlpha = 1;
+  // 紙ふぶき
+  for (const f of R.conf) { f.x += f.vx * 0.016; f.y += f.vy * 0.016; f.r += f.vr * 0.016; if (f.y > 1.1) { f.y = -0.05; } c.save(); c.translate(f.x * vw, f.y * vh); c.rotate(f.r); c.fillStyle = f.col; c.fillRect(-f.sz / 2, -f.sz / 4, f.sz, f.sz / 2); c.restore(); }
+  // 上：いまのじゅんい
+  const top = safeT + 50;
+  c.font = '700 12px -apple-system, "Hiragino Sans", sans-serif'; c.textAlign = 'left';
+  (R.order.length ? R.order : R.racers).forEach((r, i) => {
+    const y = top + i * 19; c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.roundRect ? c.roundRect(8, y, 118, 17, 8) : c.rect(8, y, 118, 17); c.fill();
+    c.fillStyle = r.color; c.beginPath(); c.arc(18, y + 8.5, 5, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.fillText((i + 1) + ' ' + r.car.name, 27, y + 13);
+  });
+  // 下：どこまで来たか
+  const by = vh - 30 - safeB, bx0 = 24, bw = vw - 48;
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.roundRect ? c.roundRect(bx0 - 8, by - 9, bw + 16, 18, 9) : c.rect(bx0 - 8, by - 9, bw + 16, 18); c.fill();
+  c.fillStyle = '#fff'; c.fillRect(bx0, by - 1, bw, 2); c.fillRect(bx0 + bw - 2, by - 7, 2, 14);
+  for (const r of order) { c.fillStyle = r.color; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(bx0 + bw * clamp(r.x / course.fin, 0, 1), by, 6, 0, 7); c.fill(); c.stroke(); }
+  // 実況
+  if (R.msgT > 0 && R.msg) {
+    const big = R.msgBig; let fs = big ? 54 : 20; c.textAlign = 'center';
+    c.font = '800 ' + fs + 'px -apple-system, "Hiragino Sans", sans-serif';
+    let tw = c.measureText(R.msg).width; if (tw > vw - 40) { fs = fs * (vw - 40) / tw; c.font = '800 ' + fs + 'px -apple-system, "Hiragino Sans", sans-serif'; tw = vw - 40; }
+    const y = big ? vh * 0.36 : top + 6 * 19 + 34;
+    if (!big) { c.fillStyle = 'rgba(255,255,255,.93)'; c.beginPath(); c.roundRect ? c.roundRect(vw / 2 - tw / 2 - 14, y - fs - 4, tw + 28, fs + 16, 14) : c.rect(vw / 2 - tw / 2 - 14, y - fs - 4, tw + 28, fs + 16); c.fill(); c.fillStyle = '#1b2633'; c.fillText(R.msg, vw / 2, y); }
+    else { c.lineWidth = 8; c.strokeStyle = '#fff'; c.lineJoin = 'round'; c.strokeText(R.msg, vw / 2, y); c.fillStyle = '#d64539'; c.fillText(R.msg, vw / 2, y); }
+  }
+}
+let safeB = 0, safeT = 0;
+let raf = 0, lastT = 0, acc = 0;
+function loop(t) {
+  raf = requestAnimationFrame(loop);
+  let dt = (t - lastT) / 1000; lastT = t; if (dt > 0.1) dt = 0.1;
+  acc += dt * simSpeed; let n = 0;
+  while (acc >= DT && n < 400) { acc -= DT; n++; if (R.state !== 'done') stepRace(); }
+  drawRace();
+}
+function startLoop() { cancelAnimationFrame(raf); lastT = performance.now(); acc = 0; raf = requestAnimationFrame(loop); }
+function stopLoop() { cancelAnimationFrame(raf); raf = 0; }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { stopLoop(); if (actx) { try { actx.suspend(); } catch (e) {} } }
+  else if ($('race').classList.contains('open')) { if (actx && soundOn) { try { actx.resume(); } catch (e) {} } startLoop(); }
+});
+window.addEventListener('resize', () => { if ($('race').classList.contains('open')) sizeRace(); if ($('edit').classList.contains('open')) { sizePad(); drawPad(); } });
+
+let lastSetup = null;
+function beginRace() {
+  const own = cars.filter((c) => picked.has(c.id)).slice(0, 6);
+  const need = Math.max(0, 4 - own.length);
+  const rv = RIVALS.slice().sort(() => Math.random() - 0.5).slice(0, need);
+  const def = courseId === 'random' ? COURSES[Math.floor(Math.random() * COURSES.length)] : COURSES.find((c) => c.id === courseId) || COURSES[0];
+  lastSetup = { ids: own.map((c) => c.id), courseId };
+  try { localStorage.setItem(K_LAST, JSON.stringify(lastSetup)); } catch (e) {}
+  audioInit();
+  $('setup').classList.remove('open'); $('race').classList.add('open'); $('res').classList.remove('open');
+  { const cs = getComputedStyle($('safe')); safeT = parseFloat(cs.paddingTop) || 0; safeB = parseFloat(cs.paddingBottom) || 0; }
+  sizeRace(); newRace(own.concat(rv).sort(() => Math.random() - 0.5), def); startLoop();
+}
+function finishRace() {
+  const ord = R.racers.slice().sort((a, b) => a.rank - b.rank), win = ord[0];
+  stats.races++;
+  for (const r of R.racers) { if (r.car.rival) continue; const car = cars.find((c) => c.id === r.car.id); if (car) { car.races++; if (r === win) car.wins++; } }
+  if (win.car.rival) stats.rivalWins++;
+  saveAll();
+  $('res-title').textContent = '優勝は ' + win.car.name + '！';
+  const wc = cars.find((c) => c.id === win.car.id);
+  $('res-sub').textContent = wc ? win.car.name + 'の 優勝は これで ' + wc.wins + '回め' : 'ライバルの かち。つぎは まけないぞ！';
+  const box = $('res-list'); box.innerHTML = '';
+  ord.forEach((r, i) => {
+    const d = document.createElement('div'); d.className = 'rk' + (i === 0 ? ' w' : '');
+    const no = document.createElement('div'); no.className = 'no'; no.textContent = (i + 1) + '位'; d.appendChild(no);
+    const cv = document.createElement('canvas'); d.appendChild(cv);
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = r.car.name;
+    const sm = document.createElement('small'); sm.textContent = r.car.rival ? 'ライバル' : 'じぶんの車'; nm.appendChild(sm); d.appendChild(nm);
+    box.appendChild(d); thumb(cv, r.car);
+  });
+  $('res').classList.add('open'); $('res').scrollTop = 0;
+}
+function closeRace() { stopLoop(); R = null; $('race').classList.remove('open'); $('res').classList.remove('open'); renderList(); }
+$('quit').onclick = closeRace; $('home').onclick = closeRace;
+$('again').onclick = () => { picked = new Set(lastSetup.ids.filter((id) => cars.some((c) => c.id === id))); courseId = lastSetup.courseId; beginRace(); };
+$('change').onclick = () => { closeRace(); openSetup(); };
+$('mute').onclick = toggleSound; $('snd-btn').onclick = toggleSound;
+
+// ===== レースのじゅんび =====
+let picked = new Set(), courseId = 'oka';
+function openSetup() {
+  let last = null; try { last = JSON.parse(localStorage.getItem(K_LAST) || 'null'); } catch (e) {}
+  picked = new Set();
+  if (last && Array.isArray(last.ids)) for (const id of last.ids) if (cars.some((c) => c.id === id)) picked.add(id);
+  if (!picked.size) for (const c of cars.slice(0, 4)) picked.add(c.id);
+  courseId = last && (last.courseId === 'random' || COURSES.some((c) => c.id === last.courseId)) ? last.courseId : 'oka';
+  $('setup').classList.add('open'); $('setup').scrollTop = 0; $('start').disabled = false;
+  renderSetup();
+}
+function renderSetup() {
+  const box = $('pick'); box.innerHTML = '';
+  if (!cars.length) box.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:8px 0">じぶんの車が まだ ないので、ライバル4台が はしります</div>';
+  for (const car of cars) {
+    const b = document.createElement('button'); b.className = 'pk' + (picked.has(car.id) ? ' on' : '');
+    const cv = document.createElement('canvas'); b.appendChild(cv); const s = document.createElement('span'); s.textContent = car.name; b.appendChild(s);
+    b.onclick = () => { if (picked.has(car.id)) picked.delete(car.id); else if (picked.size >= 6) { alert('いちどに 走れるのは 6台までです'); return; } else picked.add(car.id); renderSetup(); };
+    box.appendChild(b); thumb(cv, car);
+  }
+  const n = picked.size, rv = Math.max(0, 4 - n);
+  $('pick-note').textContent = 'じぶんの車 ' + n + '台' + (rv ? ' ＋ ライバル ' + rv + '台' : '') + ' で はしります。（4台に たりない ぶんは ライバルが 入ります）';
+  const cb = $('courses'); cb.innerHTML = '';
+  for (const c of COURSES.concat([{ id: 'random', name: 'おまかせ', sub: 'どれに なるかな？' }])) {
+    const b = document.createElement('button'); b.className = 'cs' + (courseId === c.id ? ' on' : ''); b.dataset.id = c.id;
+    b.innerHTML = c.name + '<small>' + c.sub + '</small>'; b.onclick = () => { courseId = c.id; renderSetup(); };
+    cb.appendChild(b);
+  }
+}
+$('race-btn').onclick = openSetup;
+$('setup-close').onclick = () => $('setup').classList.remove('open');
+$('start').onclick = () => { if ($('start').disabled) return; $('start').disabled = true; beginRace(); };
+
+// ===== せってい・バックアップ =====
+function voteDays() { let s = '2027-04-25'; try { const v = localStorage.getItem(K_VOTE); if (v !== null) s = v; } catch (e) {} return s.split('\n').map((l) => l.trim()).filter(Boolean); }
+function isVoteDay() { const d = new Date(); const t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); return voteDays().includes(t); }
+function openSettings() {
+  const total = cars.reduce((a, c) => a + c.wins, 0);
+  $('stats').textContent = 'レース ' + stats.races + '回 ／ じぶんの車の優勝 ' + total + '回 ／ ライバルの優勝 ' + stats.rivalWins + '回';
+  $('vote').value = voteDays().join('\n'); setMuteLabel(); $('settings').classList.add('open');
+}
+$('set-btn').onclick = openSettings; $('set-close').onclick = () => $('settings').classList.remove('open');
+$('vote-save').onclick = () => {
+  const lines = $('vote').value.split('\n').map((l) => l.trim()).filter(Boolean);
+  for (const l of lines) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(l); const d = m && new Date(+m[1], +m[2] - 1, +m[3]); if (!m || d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3]) { alert('「' + l + '」は日付として読めません。2027-04-25 の形で、1行に1日ずつ入れ直してください。'); return; } }
+  try { localStorage.setItem(K_VOTE, lines.join('\n')); } catch (e) {} alert('保存しました');
+};
+$('exp').onclick = async () => {
+  if (isVoteDay()) { alert('投票日のため共有できません'); return; }
+  const d = new Date(), name = 'minicar-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.json';
+  const file = new File([JSON.stringify({ app: 'minicar', version: APP_VERSION, cars, stats })], name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); } catch (e) {} return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+};
+$('imp').onclick = () => { $('file').value = ''; $('file').click(); };
+$('file').onchange = async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  let data; try { data = JSON.parse(await f.text()); } catch (err) { alert('ファイルを読み取れませんでした。'); return; }
+  if (!data || data.app !== 'minicar' || !Array.isArray(data.cars)) { alert('このアプリのバックアップではありません。'); return; }
+  const good = data.cars.map(sanitizeCar).filter(Boolean);
+  if (!good.length && data.cars.length) { alert('読み込める車がありませんでした。'); return; }
+  if (!confirm(good.length + '台の車を読み込みます。同じ車がある場合は、ファイルの内容で上書きします。よろしいですか？')) return;
+  const before = cars.slice(), bs = stats;
+  for (const c of good) { const i = cars.findIndex((o) => o.id === c.id); if (i >= 0) cars[i] = c; else cars.push(c); sprites.delete(c.id); }
+  const s = data.stats && typeof data.stats === 'object' ? data.stats : {};
+  stats = { races: Math.max(stats.races, int0(s.races)), rivalWins: Math.max(stats.rivalWins, int0(s.rivalWins)) };
+  if (!saveAll()) { cars = before; stats = bs; return; }
+  renderList(); openSettings(); alert(good.length + '台を読み込みました。');
+};
+
+// ===== 動作確認用の入口 =====
+window.MINICAR = { get race() { return R; }, set speed(v) { simSpeed = v; }, get cars() { return cars; }, get stats() { return stats; }, COURSES, RIVALS };
+
+// ===== オフライン動作と更新の受け取り（サービスワーカー） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded || $('edit').classList.contains('open') || $('race').classList.contains('open')) return; // かいている途中・レース中は読み込み直さない
+    reloaded = true; location.reload();
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = APP_VERSION;
+cars = loadCars(); stats = loadStats();
+buildEditTools(); setMuteLabel(); renderList();
+</script>
+</body>
+</html>

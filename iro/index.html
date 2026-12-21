@@ -1,0 +1,740 @@
+<!doctype html>
+<!-- このファイルは「和の色ひろい」の本体です。カメラ・写真・スライダーで色をえらぶと、いちばん近い日本の伝統色の名前を教え、ひろった色を図鑑に集められます。 -->
+<!-- 映像や写真はこのiPhoneの中で色を調べるのに使うだけで、保存も送信もしません。残すのは、ひろった色の数値（RGB）だけです。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>和の色ひろい</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="和の色ひろい">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#8a4031">
+<style>
+  :root { --bg:#f6f3ee; --card:#fff; --text:#2a2320; --sub:#6b615b; --accent:#8a4031; --accent-soft:#f3e3dc; --line:#e2dbd3; --danger:#c8372d; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#171412; --card:#231f1c; --text:#f1ebe6; --sub:#a89d95; --accent:#e39a85; --accent-soft:#3b2620; --line:#38312c; --danger:#ef6b61; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.5; }
+  main { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:6px; margin:4px 0 10px; }
+  h1 { font-size:1.2rem; margin:0; white-space:nowrap; }
+  button { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  textarea { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:9px 10px; width:100%; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 9px; white-space:nowrap; font-size:.9rem; }
+  #update { display:none; background:var(--accent); color:#fff; border-radius:12px; padding:10px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; }
+  #update button { background:#fff; color:#8a4031; border-radius:99px; padding:6px 14px; font-weight:700; }
+  .primary { background:var(--accent); color:#fff; border-radius:14px; padding:13px 18px; font-weight:700; }
+  @media (prefers-color-scheme: dark) { .primary { color:#171412; } }
+  .plain { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 14px; }
+  .danger { color:var(--danger); }
+  .note { font-size:.8rem; color:var(--sub); margin:8px 0 0; }
+  #msg { display:none; background:#fff5e0; color:#6b4a00; border-radius:10px; padding:8px 10px; font-size:.85rem; margin:8px 0; }
+  @media (prefers-color-scheme: dark) { #msg { background:#3a2e12; color:#f3dca6; } }
+
+  .tabs { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:8px; }
+  .tabs button { background:var(--card); border:1px solid var(--line); border-radius:99px; padding:9px 1px; font-weight:700; font-size:.82rem; white-space:nowrap; }
+  .tabs button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  @media (prefers-color-scheme: dark) { .tabs button.on { color:#171412; } }
+
+  /* 色をえらぶ窓 */
+  #view { position:relative; width:100%; max-width:330px; aspect-ratio:1; margin:0 auto; border-radius:20px; overflow:hidden; background:#1a1715; touch-action:none; }
+  #view > * { position:absolute; inset:0; width:100%; height:100%; }
+  #video { object-fit:cover; }
+  #photo { }
+  #block { }
+  .cover { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:18px; text-align:center; color:#fff; background:rgba(26,23,21,.82); font-size:.9rem; }
+  .cover button { background:#fff; color:#8a4031; border-radius:14px; padding:14px 18px; font-weight:800; font-size:1.02rem; }
+  #aim { inset:auto; width:38px; height:38px; left:50%; top:50%; margin:-19px 0 0 -19px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 2px rgba(0,0,0,.65), inset 0 0 0 2px rgba(0,0,0,.65); pointer-events:none; }
+  #aim::after { content:""; position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#fff; box-shadow:0 0 0 1px #000; }
+  [hidden] { display:none !important; }
+
+  #sliders { max-width:330px; margin:10px auto 0; }
+  #sliders label { display:flex; align-items:center; gap:8px; font-size:.85rem; margin:4px 0; }
+  #sliders span { width:5.2em; flex:none; }
+  #sliders input { flex:1; min-width:0; height:34px; accent-color:var(--accent); }
+  #photo-bar { text-align:center; margin-top:8px; }
+
+  /* 結果 */
+  .result { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:12px; margin-top:10px; text-align:center; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; border-radius:14px; overflow:hidden; border:1px solid var(--line); }
+  .sw { height:74px; display:flex; align-items:flex-end; justify-content:center; padding:5px; font-size:.75rem; font-weight:700; background:var(--bg); color:var(--sub); transition:background-color .12s; }
+  #r-yomi { font-size:.85rem; color:var(--sub); margin-top:8px; min-height:1.3em; letter-spacing:.12em; }
+  #r-name { font-size:2rem; font-weight:800; line-height:1.2; word-break:keep-all; }
+  #r-kanji { font-size:.85rem; color:var(--sub); min-height:1.3em; }
+  #r-near { font-size:.95rem; font-weight:700; margin-top:4px; }
+  #r-rgb, #r-ref { font-size:.82rem; color:var(--sub); font-variant-numeric:tabular-nums; }
+  #pick { width:100%; margin-top:12px; font-size:1.2rem; padding:16px; border-radius:16px; }
+  #pick:disabled { opacity:.45; }
+  #toast { position:fixed; left:50%; bottom:calc(26px + env(safe-area-inset-bottom)); transform:translateX(-50%) scale(.8); background:var(--text); color:var(--bg); border-radius:99px; padding:10px 18px; font-weight:700; font-size:.92rem; opacity:0; pointer-events:none; transition:opacity .2s, transform .25s cubic-bezier(.2,1.6,.4,1); z-index:30; max-width:92vw; text-align:center; }
+  #toast.show { opacity:1; transform:translateX(-50%) scale(1); }
+  #toast i { display:inline-block; width:1em; height:1em; border-radius:50%; vertical-align:-.12em; margin-right:6px; border:1px solid rgba(128,128,128,.6); }
+
+  /* 図鑑・設定（全面） */
+  .sheet { position:fixed; inset:0; background:var(--bg); overflow:auto; display:none; z-index:10; }
+  .sheet.open { display:block; }
+  #detail { z-index:11; }
+  .sheet .inner { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  .sheet h2 { font-size:1.15rem; margin:4px 0 10px; }
+  .sheet h3 { font-size:.95rem; margin:20px 0 6px; }
+  .sheet p { font-size:.9rem; margin:6px 0; }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .bar { height:12px; border-radius:99px; background:var(--line); overflow:hidden; margin:6px 0 4px; }
+  .bar div { height:100%; background:linear-gradient(90deg,#e08899,#fabe6f,#4db56a,#3d7cce,#a260bf); border-radius:99px; transition:width .4s; }
+  #grid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:10px; }
+  .tile { position:relative; aspect-ratio:1.25; border-radius:12px; padding:4px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:.82rem; font-weight:700; line-height:1.25; word-break:break-all; border:1px solid var(--line); }
+  .tile.no { background:transparent; border:2px dashed var(--line); color:var(--sub); font-weight:400; }
+  .tile em { position:absolute; right:5px; top:3px; font-style:normal; font-size:.7rem; opacity:.85; }
+  #d-sw { height:120px; border-radius:16px; border:1px solid var(--line); }
+  #d-yomi { font-size:.9rem; color:var(--sub); margin-top:10px; letter-spacing:.12em; }
+  #d-name { font-size:1.8rem; font-weight:800; line-height:1.2; }
+  .prow { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-bottom:6px; }
+  .prow i { width:44px; height:44px; border-radius:10px; flex:none; border:1px solid var(--line); }
+  .prow div { flex:1; min-width:0; font-size:.82rem; font-variant-numeric:tabular-nums; }
+  .prow button { flex:none; background:none; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:.85rem; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  footer { text-align:center; font-size:.78rem; color:var(--sub); margin-top:16px; }
+</style>
+</head>
+<body>
+<main>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <header>
+    <h1>🎨 和の色ひろい</h1>
+    <div style="display:flex;gap:6px">
+      <button class="iconbtn" id="open-zukan">📖 <span id="count"></span></button>
+      <button class="iconbtn" id="open-settings" aria-label="設定">⚙️</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button data-mode="cam">📷 カメラ</button>
+    <button data-mode="photo">🖼️ 写真</button>
+    <button data-mode="slider">🎚️ スライダー</button>
+  </div>
+
+  <div id="view">
+    <video id="video" playsinline muted autoplay hidden></video>
+    <canvas id="photo" hidden></canvas>
+    <div id="block" hidden></div>
+    <div id="aim" hidden></div>
+    <div class="cover" id="cam-cover">
+      <button id="cam-start">▶ はじめる（カメラを使う）</button>
+      <div>カメラを向けると、まん中の ◎ の色の名前が出ます</div>
+    </div>
+    <div class="cover" id="photo-cover" hidden>
+      <button id="photo-choose">🖼️ 写真をえらぶ</button>
+      <div>写真の好きなところをさわると、その色の名前が出ます</div>
+    </div>
+  </div>
+  <div id="photo-bar" hidden><button class="plain" id="photo-again">🖼️ べつの写真をえらぶ</button></div>
+  <input type="file" id="file" accept="image/*" hidden>
+  <div id="sliders" hidden>
+    <label><span>色あい</span><input type="range" id="s-h" min="0" max="360" value="345"></label>
+    <label><span>あざやかさ</span><input type="range" id="s-s" min="0" max="100" value="70"></label>
+    <label><span>明るさ</span><input type="range" id="s-l" min="0" max="100" value="60"></label>
+  </div>
+  <div id="msg"></div>
+
+  <div class="result">
+    <div class="pair">
+      <div class="sw" id="sw-cur">いまの色</div>
+      <div class="sw" id="sw-jp">近い伝統色</div>
+    </div>
+    <div id="r-yomi"></div>
+    <div id="r-name">？</div>
+    <div id="r-kanji"></div>
+    <div id="r-near">カメラ・写真・スライダーで色をえらんでね</div>
+    <div id="r-rgb"></div>
+    <div id="r-ref"></div>
+    <button class="primary" id="pick" disabled>🫳 ひろう</button>
+  </div>
+
+  <p class="note">映像や写真は、このiPhoneの中で色を調べるのに使うだけです。保存も送信もしません（残すのは、ひろった色の数値だけ）。</p>
+  <p class="note">色の名前と色の値は目安です（出典：ウィキペディア日本語版「JIS慣用色名」＝JIS Z 8102:2001 付表1 の和色名と、同記事の参考RGB値。2026年12月に確認）。カメラの色は、光の当たり方で変わります。</p>
+  <footer>版 <span id="ver"></span> ・ ひろった色はこのiPhoneの中だけに保存されます</footer>
+</main>
+<div id="toast"></div>
+
+<!-- 色の図鑑 -->
+<div class="sheet" id="zukan">
+  <div class="inner">
+    <div class="head"><h2>📖 色の図鑑</h2><button class="plain" id="z-close">閉じる</button></div>
+    <div id="z-count"></div>
+    <div class="bar"><div id="z-bar" style="width:0"></div></div>
+    <p class="note" style="margin-top:0">色がついているのが、ひろった色。点線は、まだ見つけていない色です。さわると、くわしく見られます。</p>
+    <div id="grid"></div>
+  </div>
+</div>
+
+<!-- 色のくわしい画面 -->
+<div class="sheet" id="detail">
+  <div class="inner">
+    <div class="head"><h2>色のくわしい説明</h2><button class="plain" id="d-close">もどる</button></div>
+    <div id="d-sw"></div>
+    <div id="d-yomi"></div>
+    <div id="d-name"></div>
+    <p id="d-info"></p>
+    <h3 id="d-h">ひろった色</h3>
+    <div id="d-list"></div>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div class="sheet" id="settings">
+  <div class="inner">
+    <div class="head"><h2>⚙️ 設定</h2><button class="plain" id="s-close">閉じる</button></div>
+    <h3>色の名前と値について</h3>
+    <p>色の名前は、JIS Z 8102:2001「物体色の色名」付表1 の慣用色名のうち、和色名（日本の色の名前）です。色の値（RGB）は、ウィキペディア日本語版「JIS慣用色名」の表にある参考値にそろえています（2026年12月に確認）。</p>
+    <p>JISの色はもともと「マンセル値」という別の表し方で決められていて、画面の色（RGB）とは1対1に対応しません。そのため、色の値は目安です。表の145色のうち「肌色」は入れず、値がまったく同じ2組（黄色とたんぽぽ色、黒と鉄黒）は1つにまとめて、<b id="s-n"></b>色にしています。読みがなは一般的な読み方です。</p>
+    <p>近い色は、人の目の感じ方に近い「Lab色空間」での色の差（CIEDE2000）がいちばん小さいものを選んでいます。</p>
+    <h3>バックアップ</h3>
+    <p class="note" style="margin-top:0">ホーム画面のアイコンを削除すると、ひろった色もすべて消えます。残したいときは書き出して、「ファイル」アプリなどに保存してください。</p>
+    <div class="actions">
+      <button class="plain" id="export">書き出す（共有・保存）</button>
+      <button class="plain" id="import-btn">読み込む</button>
+      <input type="file" id="import" accept="application/json,.json" hidden>
+    </div>
+    <h3>投票日（この日は書き出しの共有を止めます）</h3>
+    <textarea id="vote" rows="2" placeholder="2027-04-25"></textarea>
+    <p class="note" style="margin-top:2px">1行に1日、「2027-04-25」の形で書きます。</p>
+    <div class="actions"><button class="plain" id="vote-save">投票日を保存</button></div>
+    <h3>ぜんぶ消す</h3>
+    <div class="actions"><button class="plain danger" id="wipe">ひろった色をすべて消す</button></div>
+  </div>
+</div>
+
+<script>
+// ===== 版数（sw.js の VERSION と同じ番号にする） =====
+const APP_VERSION = '1.0.0';
+const $ = (id) => document.getElementById(id);
+const p2 = (n) => String(n).padStart(2, '0');
+
+// ===== 日本の伝統色（出典：ウィキペディア日本語版「JIS慣用色名」＝JIS Z 8102:2001 付表1 の和色名と参考RGB値） =====
+// [名前, 読みがな, 漢字で書くと（なければ空）, 色の値, マンセル値, 同じ値のほかの名前（なければ空）]
+const COLORS = [
+  ["とき色", "ときいろ", "鴇色", "#F9A1D0", "7RP 7.5/8", ""],
+  ["つつじ色", "つつじいろ", "躑躅色", "#CB4B94", "7RP 5/13", ""],
+  ["桜色", "さくらいろ", "", "#FFDBED", "10RP 9/2.5", ""],
+  ["ばら色", "ばらいろ", "薔薇色", "#D34778", "1R 5/13", ""],
+  ["からくれない", "からくれない", "唐紅", "#E3557F", "1.5R 5.5/13", ""],
+  ["さんご色", "さんごいろ", "珊瑚色", "#FF87A0", "2.5R 7/11", ""],
+  ["紅梅色", "こうばいいろ", "", "#E08899", "2.5R 6.5/7.5", ""],
+  ["桃色", "ももいろ", "", "#E38698", "2.5R 6.5/8", ""],
+  ["紅色", "べにいろ", "", "#BD1E48", "3R 4/14", ""],
+  ["紅赤", "べにあか", "", "#B92946", "3.5R 4/13", ""],
+  ["えんじ", "えんじ", "臙脂色", "#AE3846", "4R 4/11", ""],
+  ["蘇芳", "すおう", "", "#974B52", "4R 4/7", ""],
+  ["茜色", "あかねいろ", "", "#A0283A", "4R 3.5/11", ""],
+  ["赤", "あか", "", "#BF1E33", "5R 4/14", ""],
+  ["朱色", "しゅいろ", "", "#ED514E", "6R 5.5/14", ""],
+  ["紅樺色", "べにかばいろ", "", "#A14641", "6R 4/8.5", ""],
+  ["紅緋", "べにひ", "", "#EE5145", "6.8R 5.5/14", ""],
+  ["鉛丹色", "えんたんいろ", "", "#D3503C", "7.5R 5/12", ""],
+  ["紅海老茶", "べにえびちゃ", "", "#703B32", "7.5R 3/5", ""],
+  ["とび色", "とびいろ", "鳶色", "#7D483E", "7.5R 3.5/5", ""],
+  ["小豆色", "あずきいろ", "", "#946259", "8R 4.5/4.5", ""],
+  ["弁柄色", "べんがらいろ", "", "#8A4031", "8R 3.5/7", ""],
+  ["海老茶", "えびちゃ", "", "#6D3D33", "8R 3/4.5", ""],
+  ["金赤", "きんあか", "", "#ED542A", "9R 5.5/14", ""],
+  ["赤茶", "あかちゃ", "", "#B15237", "9R 3.5/8.5", ""],
+  ["赤錆色", "あかさびいろ", "", "#923A21", "9R 3.5/8.5", ""],
+  ["黄丹", "おうに", "", "#EF6D3E", "10R 6/12", ""],
+  ["赤橙", "あかだいだい", "", "#ED551B", "10R 5.5/14", ""],
+  ["柿色", "かきいろ", "", "#E06030", "10R 5.5/12", ""],
+  ["肉桂色", "にっけいいろ", "", "#B97761", "10R 5.5/6", ""],
+  ["樺色", "かばいろ", "", "#BD4A1D", "10R 4.5/11", ""],
+  ["れんが色", "れんがいろ", "煉瓦色", "#974E33", "10R 4/7", ""],
+  ["錆色", "さびいろ", "", "#664134", "10R 3/3.5", ""],
+  ["桧皮色", "ひわだいろ", "", "#8A604F", "1YR 4.3/4", ""],
+  ["栗色", "くりいろ", "", "#754C38", "2YR 3.5/4", ""],
+  ["黄赤", "きあか", "", "#E45E00", "2.5YR 5.5/13", ""],
+  ["たいしゃ", "たいしゃ", "代赭", "#BA6432", "2.5YR 5/8.5", ""],
+  ["らくだ色", "らくだいろ", "駱駝色", "#B67A52", "4YR 5.5/6", ""],
+  ["黄茶", "きちゃ", "", "#BB6421", "4YR 5/9", ""],
+  ["橙色", "だいだいいろ", "", "#FD7E00", "5YR 6.5/13", ""],
+  ["灰茶", "はいちゃ", "", "#866955", "5YR 4.5/3", ""],
+  ["茶色", "ちゃいろ", "", "#734E30", "5YR 3.5/4", ""],
+  ["焦茶", "こげちゃ", "", "#594639", "5YR 3/2", ""],
+  ["こうじ色", "こうじいろ", "柑子色", "#FFA75E", "5.5YR 7.5/9", ""],
+  ["杏色", "あんずいろ", "", "#DDA273", "6YR 7/6", ""],
+  ["蜜柑色", "みかんいろ", "", "#FA8000", "6YR 6.5/13", ""],
+  ["褐色", "かっしょく", "", "#763900", "6YR 3/7", ""],
+  ["土色", "つちいろ", "", "#A96E2D", "7.5YR 5/7", ""],
+  ["小麦色", "こむぎいろ", "", "#D9A46D", "8YR 7/6", ""],
+  ["こはく色", "こはくいろ", "琥珀色", "#C67400", "8YR 5.5/6.5", ""],
+  ["金茶", "きんちゃ", "", "#C47600", "9YR 5.5/10", ""],
+  ["卵色", "たまごいろ", "", "#FABE6F", "10YR 8/7.5", ""],
+  ["山吹色", "やまぶきいろ", "", "#FFA500", "10YR 7.5/13", ""],
+  ["黄土色", "おうどいろ", "", "#C18A39", "10YR 6/7.5", ""],
+  ["朽葉色", "くちばいろ", "", "#897868", "10YR 5/2", ""],
+  ["ひまわり色", "ひまわりいろ", "向日葵色", "#FFB500", "2Y 8/14", ""],
+  ["うこん色", "うこんいろ", "鬱金色", "#FCAC00", "2Y 7.5/12", ""],
+  ["砂色", "すないろ", "", "#C9B9A8", "2.5Y 7.5/2", ""],
+  ["芥子色", "からしいろ", "", "#CDA966", "3Y 7/6", ""],
+  ["黄色", "きいろ", "", "#FFBE00", "5Y 8/14", "たんぽぽ色"],
+  ["鶯茶", "うぐいすちゃ", "", "#70613A", "5Y 4/3.5", ""],
+  ["中黄", "ちゅうき", "", "#FAD43A", "5Y 8.5/11", ""],
+  ["刈安色", "かりやすいろ", "", "#EED67E", "7Y 8.5/7", ""],
+  ["きはだ色", "きはだいろ", "黄蘗色", "#D9CB65", "9Y 8/8", ""],
+  ["みる色", "みるいろ", "海松色", "#736F55", "9.5Y 4.5/2.5", ""],
+  ["ひわ色", "ひわいろ", "鶸色", "#C2C05C", "1GY 7.5/8", ""],
+  ["鶯色", "うぐいすいろ", "", "#71714A", "1GY 4.5/3.5", ""],
+  ["抹茶色", "まっちゃいろ", "", "#BDBF92", "2GY 7.5/4", ""],
+  ["黄緑", "きみどり", "", "#B9C42F", "2.5GY 7.5/11", ""],
+  ["苔色", "こけいろ", "", "#7A7F46", "2.5GY 5/5", ""],
+  ["若草色", "わかくさいろ", "", "#A9B735", "3GY 7/10", ""],
+  ["萌黄", "もえぎ", "", "#96AA3D", "4GY 6.5/9", ""],
+  ["草色", "くさいろ", "", "#72814B", "5GY 5/5", ""],
+  ["若葉色", "わかばいろ", "", "#AFC297", "7GY 7.5/4.5", ""],
+  ["松葉色", "まつばいろ", "", "#6E815C", "7.5GY 5/4", ""],
+  ["白緑", "びゃくろく", "", "#CADBCF", "2.5G 8.5/2.5", ""],
+  ["緑", "みどり", "", "#4DB56A", "2.5G 6.5/10", ""],
+  ["常磐色", "ときわいろ", "", "#357C4C", "3G 4.5/7", ""],
+  ["緑青色", "ろくしょういろ", "", "#5F836D", "4G 5/4", ""],
+  ["千歳緑", "ちとせみどり", "", "#4A6956", "4G 4/3.5", ""],
+  ["深緑", "ふかみどり", "", "#005731", "5G 3/7", ""],
+  ["もえぎ色", "もえぎいろ", "萌葱色", "#15543B", "5.5G 3/5", ""],
+  ["若竹色", "わかたけいろ", "", "#49A581", "6G 6/7.5", ""],
+  ["青磁色", "せいじいろ", "", "#80AA9F", "7.5G 6.5/4", ""],
+  ["青竹色", "あおたけいろ", "", "#7AAAAC", "2.5BG 6.5/4", ""],
+  ["鉄色", "てついろ", "", "#244344", "2.5BG 2.5/2.5", ""],
+  ["青緑", "あおみどり", "", "#0090A8", "7.5BG 5/12", ""],
+  ["錆浅葱", "さびあさぎ", "", "#6C8D9B", "10BG 5.5/3", ""],
+  ["水浅葱", "みずあさぎ", "", "#7A99AA", "1.5B 6/3", ""],
+  ["新橋色", "しんばしいろ", "", "#69AAC6", "2.5B 6.5/5.5", ""],
+  ["浅葱色", "あさぎいろ", "", "#0087AA", "2.5B 5/8", ""],
+  ["白群", "びゃくぐん", "", "#84B5CF", "3B 7/4.5", ""],
+  ["納戸色", "なんどいろ", "", "#166A88", "4B 4/6", ""],
+  ["かめのぞき", "かめのぞき", "瓶覗", "#8CB4CE", "4.5B 7/4", ""],
+  ["水色", "みずいろ", "", "#A9CEEC", "6B 8/4", ""],
+  ["藍鼠", "あいねず", "", "#5E7184", "7.5B 4.5/2.5", ""],
+  ["空色", "そらいろ", "", "#95C0EC", "9B 7.5/5.5", ""],
+  ["青", "あお", "", "#0067C0", "10B 4/14", ""],
+  ["藍色", "あいいろ", "", "#2E4B71", "2PB 3/5", ""],
+  ["濃藍", "こいあい", "", "#20324E", "2PB 2/3.5", ""],
+  ["勿忘草色", "わすれなぐさいろ", "", "#92AFE4", "3PB 7/6", ""],
+  ["露草色", "つゆくさいろ", "", "#3D7CCE", "3PB 5/11", ""],
+  ["はなだ色", "はなだいろ", "縹色", "#3C639B", "3PB 4/7.5", ""],
+  ["紺青", "こんじょう", "", "#3D496B", "5PB 3/4", ""],
+  ["るり色", "るりいろ", "瑠璃色", "#3451A4", "6PB 3.5/11", ""],
+  ["るり紺", "るりこん", "瑠璃紺", "#324784", "6PB 3/8", ""],
+  ["紺色", "こんいろ", "", "#333C5E", "6PB 2.5/4", ""],
+  ["かきつばた色", "かきつばたいろ", "杜若色", "#4C5DAB", "7PB 4/10", ""],
+  ["勝色", "かちいろ", "", "#383C57", "7PB 2.5/3", ""],
+  ["群青色", "ぐんじょういろ", "", "#414FA3", "7.5PB 3.5/11", ""],
+  ["鉄紺", "てつこん", "", "#232538", "7.5PB 1.5/2", ""],
+  ["藤納戸", "ふじなんど", "", "#6869A8", "9PB 4.5/7.5", ""],
+  ["ききょう色", "ききょういろ", "桔梗色", "#4A49AD", "9PB 3.5/13", ""],
+  ["紺藍", "こんあい", "", "#35357D", "9PB 2.5/9.5", ""],
+  ["藤色", "ふじいろ", "", "#A09BD8", "10PB 6.5/6.5", ""],
+  ["藤紫", "ふじむらさき", "", "#948BDB", "0.5P 6/9", ""],
+  ["青紫", "あおむらさき", "", "#704CBC", "2.5P 4/14", ""],
+  ["菫色", "すみれいろ", "", "#6D52AB", "2.5P 4/11", ""],
+  ["鳩羽色", "はとばいろ", "", "#675D7E", "2.5P 4/3.5", ""],
+  ["しょうぶ色", "しょうぶいろ", "菖蒲色", "#7051AA", "2.5P 4/3.5", ""],
+  ["江戸紫", "えどむらさき", "", "#5F4C86", "3P 3.5/7", ""],
+  ["紫", "むらさき", "", "#A260BF", "7.5P 5/12", ""],
+  ["古代紫", "こだいむらさき", "", "#775686", "7.5P 4/6", ""],
+  ["なす紺", "なすこん", "茄子紺", "#47384F", "7.5P 2.5/2.5", ""],
+  ["紫紺", "しこん", "", "#402949", "8P 2/4", ""],
+  ["あやめ色", "あやめいろ", "菖蒲色", "#C27BC8", "10P 6/10", ""],
+  ["牡丹色", "ぼたんいろ", "", "#C24DAE", "3RP 5/14", ""],
+  ["赤紫", "あかむらさき", "", "#C54EA0", "5RP 5.5/13", ""],
+  ["白", "しろ", "", "#F1F1F1", "N9.5", ""],
+  ["胡粉色", "ごふんいろ", "", "#F2E8EC", "2.5Y 9.2/0.5", ""],
+  ["生成り色", "きなりいろ", "", "#F0E2E0", "10YR 9/1", ""],
+  ["象牙色", "ぞうげいろ", "", "#E3D4CA", "2.5Y 8.5/1.5", ""],
+  ["銀鼠", "ぎんねず", "", "#A0A0A0", "N6.5", ""],
+  ["茶鼠", "ちゃねず", "", "#9F9190", "5YR 6/1", ""],
+  ["鼠色", "ねずみいろ", "", "#868686", "N5.5", ""],
+  ["利休鼠", "りきゅうねずみ", "", "#787C7A", "2.5G 5/1", ""],
+  ["鉛色", "なまりいろ", "", "#797A88", "2.5PB 5/1", ""],
+  ["灰色", "はいいろ", "", "#797979", "N5", ""],
+  ["すす竹色", "すすたけいろ", "煤竹色", "#605448", "9.5YR 3.5/1.5", ""],
+  ["黒茶", "くろちゃ", "", "#3E2E28", "2.5YR 2/1.5", ""],
+  ["墨", "すみ", "", "#313131", "N2", ""],
+  ["黒", "くろ", "", "#262626", "N1.5", "鉄黒"]
+];
+
+// ===== 色の計算（RGB → Lab、色の差 CIEDE2000） =====
+function rgb2lab(r, g, b) {
+  const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const R = f(r), G = f(g), B = f(b);
+  const x = (0.4124564 * R + 0.3575761 * G + 0.1804375 * B) / 0.95047;
+  const y = (0.2126729 * R + 0.7151522 * G + 0.0721750 * B);
+  const z = (0.0193339 * R + 0.1191920 * G + 0.9503041 * B) / 1.08883;
+  const h = (t) => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  const fx = h(x), fy = h(y), fz = h(z);
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+function deltaE00(p, q) {
+  const rad = Math.PI / 180, L1 = p[0], a1 = p[1], b1 = p[2], L2 = q[0], a2 = q[1], b2 = q[2];
+  const C1 = Math.hypot(a1, b1), C2 = Math.hypot(a2, b2), Cm = (C1 + C2) / 2;
+  const G = 0.5 * (1 - Math.sqrt(Math.pow(Cm, 7) / (Math.pow(Cm, 7) + 6103515625)));
+  const a1p = (1 + G) * a1, a2p = (1 + G) * a2;
+  const C1p = Math.hypot(a1p, b1), C2p = Math.hypot(a2p, b2);
+  const hp = (b, a) => { if (a === 0 && b === 0) return 0; const h = Math.atan2(b, a) / rad; return h < 0 ? h + 360 : h; };
+  const h1p = hp(b1, a1p), h2p = hp(b2, a2p);
+  const dLp = L2 - L1, dCp = C2p - C1p;
+  let dhp = 0;
+  if (C1p * C2p !== 0) { dhp = h2p - h1p; if (dhp > 180) dhp -= 360; else if (dhp < -180) dhp += 360; }
+  const dHp = 2 * Math.sqrt(C1p * C2p) * Math.sin(dhp / 2 * rad);
+  const Lm = (L1 + L2) / 2, Cpm = (C1p + C2p) / 2;
+  let hm = h1p + h2p;
+  if (C1p * C2p !== 0) { if (Math.abs(h1p - h2p) <= 180) hm = (h1p + h2p) / 2; else hm = (h1p + h2p < 360) ? (h1p + h2p + 360) / 2 : (h1p + h2p - 360) / 2; }
+  const T = 1 - 0.17 * Math.cos((hm - 30) * rad) + 0.24 * Math.cos(2 * hm * rad) + 0.32 * Math.cos((3 * hm + 6) * rad) - 0.20 * Math.cos((4 * hm - 63) * rad);
+  const dTheta = 30 * Math.exp(-Math.pow((hm - 275) / 25, 2));
+  const Rc = 2 * Math.sqrt(Math.pow(Cpm, 7) / (Math.pow(Cpm, 7) + 6103515625));
+  const Sl = 1 + 0.015 * Math.pow(Lm - 50, 2) / Math.sqrt(20 + Math.pow(Lm - 50, 2));
+  const Sc = 1 + 0.045 * Cpm, Sh = 1 + 0.015 * Cpm * T;
+  const Rt = -Math.sin(2 * dTheta * rad) * Rc;
+  return Math.sqrt(Math.pow(dLp / Sl, 2) + Math.pow(dCp / Sc, 2) + Math.pow(dHp / Sh, 2) + Rt * (dCp / Sc) * (dHp / Sh));
+}
+const hex2rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const rgb2hex = (r, g, b) => '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+const inkFor = (r, g, b) => (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#1c1816' : '#ffffff';
+const DB = COLORS.map((c) => { const rgb = hex2rgb(c[3]); return { name: c[0], yomi: c[1], kanji: c[2], hex: c[3], munsell: c[4], same: c[5], rgb, lab: rgb2lab(rgb[0], rgb[1], rgb[2]) }; });
+const byName = {}; DB.forEach((c) => { byName[c.name] = c; });
+function nearest(r, g, b) {
+  const lab = rgb2lab(r, g, b); let best = DB[0], bd = Infinity;
+  for (const c of DB) { const d = deltaE00(lab, c.lab); if (d < bd) { bd = d; best = c; } }
+  return { c: best, d: bd };
+}
+function nearWord(d) { return d < 3 ? '★★★ そっくり！' : d < 8 ? '★★☆ ちかい' : d < 16 ? '★☆☆ すこしちがう' : '☆☆☆ だいぶちがうけれど、いちばん近い色'; }
+
+// ===== 保存（このiPhoneの中だけ。キーは iro: で始める） =====
+const KEY_PICKS = 'iro:picks', KEY_VOTE = 'iro:voteDays', KEY_MODE = 'iro:mode';
+const MAX_PICKS = 600;
+function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+const isByte = (v) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 255;
+// 1件の記録を確かめて整える（欠けた項目は補う。色の値がおかしいものは捨てる）
+function normPick(p) {
+  if (!p || typeof p !== 'object' || !isByte(p.r) || !isByte(p.g) || !isByte(p.b)) return null;
+  const n = (typeof p.n === 'string' && byName[p.n]) ? p.n : nearest(p.r, p.g, p.b).c.name;
+  const hasT = typeof p.t === 'number' && isFinite(p.t) && p.t > 0;
+  const t = hasT ? p.t : Date.now();
+  // 番号のない記録は、中身から番号を作る（同じファイルを2回読み込んでも二重にならないように）
+  const id = (typeof p.id === 'string' && p.id) ? p.id.slice(0, 40) : 'c-' + [p.r, p.g, p.b, hasT ? p.t : 0].join('-');
+  return { id, r: p.r, g: p.g, b: p.b, n, t };
+}
+let seq = 0;
+function newId() { return Date.now().toString(36) + '-' + (seq++).toString(36) + Math.random().toString(36).slice(2, 6); }
+let picks = (Array.isArray(load(KEY_PICKS, [])) ? load(KEY_PICKS, []) : []).map(normPick).filter(Boolean);
+let voteDays = load(KEY_VOTE, ['2027-04-25']); if (!Array.isArray(voteDays)) voteDays = ['2027-04-25'];
+function isVoteDay() { const d = new Date(); return voteDays.includes(d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate())); }
+const foundNames = () => new Set(picks.map((p) => p.n));
+function showCount() { $('count').textContent = foundNames().size + '/' + DB.length; }
+
+// ===== いまの色と結果の表示 =====
+let cur = null;   // {r,g,b,c（近い伝統色）,d（色の差）}
+function setMsg(t) { $('msg').textContent = t || ''; $('msg').style.display = t ? 'block' : 'none'; }
+function setColor(r, g, b) {
+  r = Math.max(0, Math.min(255, Math.round(r))); g = Math.max(0, Math.min(255, Math.round(g))); b = Math.max(0, Math.min(255, Math.round(b)));
+  if (cur && cur.r === r && cur.g === g && cur.b === b) return;
+  const n = nearest(r, g, b);
+  cur = { r, g, b, c: n.c, d: n.d };
+  const c = n.c;
+  $('sw-cur').style.background = 'rgb(' + r + ',' + g + ',' + b + ')'; $('sw-cur').style.color = inkFor(r, g, b);
+  $('sw-jp').style.background = c.hex; $('sw-jp').style.color = inkFor(c.rgb[0], c.rgb[1], c.rgb[2]);
+  $('r-yomi').textContent = c.yomi === c.name ? '' : c.yomi;
+  $('r-name').textContent = c.name;
+  $('r-kanji').textContent = c.kanji ? '漢字で書くと「' + c.kanji + '」' : '';
+  $('r-near').textContent = 'ちかさ：' + nearWord(n.d);
+  $('r-rgb').textContent = 'いまの色：赤' + r + '・緑' + g + '・青' + b + '（RGB ' + rgb2hex(r, g, b) + '）';
+  $('r-ref').textContent = '「' + c.name + '」の目安：' + c.hex + '（マンセル値 ' + c.munsell + '）';
+  $('pick').disabled = false;
+}
+function clearColor() {
+  cur = null;
+  $('sw-cur').style.background = ''; $('sw-cur').style.color = ''; $('sw-jp').style.background = ''; $('sw-jp').style.color = '';
+  $('r-yomi').textContent = ''; $('r-name').textContent = '？'; $('r-kanji').textContent = '';
+  $('r-near').textContent = 'カメラ・写真・スライダーで色をえらんでね'; $('r-rgb').textContent = ''; $('r-ref').textContent = '';
+  $('pick').disabled = true;
+}
+
+// ===== ひろう =====
+let toastTimer = 0, lastPick = 0;
+function toast(text, color) {
+  const t = $('toast'); t.textContent = '';
+  if (color) { const i = document.createElement('i'); i.style.background = color; t.append(i); }
+  t.append(document.createTextNode(text));
+  t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+$('pick').onclick = () => {
+  const now = Date.now();
+  if (!cur || now - lastPick < 600) return;          // 連打で同じ色が2つ入らないようにする
+  lastPick = now;
+  if (picks.length >= MAX_PICKS) { alert('図鑑がいっぱいです（' + MAX_PICKS + '件）。図鑑で、いらない色を消してからひろってください。'); return; }
+  const isNew = !foundNames().has(cur.c.name);
+  picks.push({ id: newId(), r: cur.r, g: cur.g, b: cur.b, n: cur.c.name, t: now });
+  if (!save(KEY_PICKS, picks)) { picks.pop(); alert('保存できませんでした。iPhoneの空き容量を確かめてください。'); return; }
+  showCount();
+  toast((isNew ? '✨ はじめての色！ ' : '') + '「' + cur.c.name + '」をひろった（' + foundNames().size + '/' + DB.length + '）', cur.c.hex);
+};
+
+// ===== 3つのえらび方の切りかえ =====
+let mode = 'cam';
+const view = $('view');
+function setMode(m) {
+  if (mode === 'cam' && m !== 'cam') stopCam();
+  mode = m; save(KEY_MODE, m); setMsg('');
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
+  $('video').hidden = m !== 'cam'; $('cam-cover').hidden = m !== 'cam' || camOn;
+  $('photo').hidden = m !== 'photo' || !photoReady; $('photo-cover').hidden = m !== 'photo' || photoReady; $('photo-bar').hidden = m !== 'photo' || !photoReady;
+  $('block').hidden = m !== 'slider'; $('sliders').hidden = m !== 'slider';
+  $('aim').hidden = !((m === 'cam' && camOn) || (m === 'photo' && photoReady));
+  if (m === 'cam') { centerAim(); if (!camOn) clearColor(); }
+  if (m === 'photo') { if (photoReady) samplePhoto(); else clearColor(); }
+  if (m === 'slider') fromSliders();
+}
+document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
+function centerAim() { $('aim').style.left = '50%'; $('aim').style.top = '50%'; }
+
+// ===== カメラ =====
+let stream = null, camOn = false, camRaf = 0, lastSample = 0, smooth = null, resumeNeeded = false;
+const sc = document.createElement('canvas'); sc.width = 12; sc.height = 12;
+const sctx = sc.getContext('2d', { willReadFrequently: true });
+async function startCam() {
+  setMsg('');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setMsg('この端末・この開き方ではカメラが使えません。上の「写真」か「スライダー」で遊べます。'); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+  } catch (e) {
+    const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    setMsg(denied ? 'カメラが許可されませんでした。使うときは、iPhoneの「設定」でカメラを許可してください。上の「写真」か「スライダー」でも遊べます。'
+                  : 'カメラを使えませんでした。上の「写真」か「スライダー」で遊べます。');
+    return;
+  }
+  if (mode !== 'cam' || document.hidden) { stopTracks(); return; }
+  const v = $('video'); v.srcObject = stream;
+  try { await v.play(); } catch (e) {}
+  camOn = true; smooth = null; resumeNeeded = false;
+  $('cam-cover').hidden = true; $('aim').hidden = false; centerAim();
+  cancelAnimationFrame(camRaf); camRaf = requestAnimationFrame(camLoop);
+}
+function stopTracks() { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } }
+function stopCam() {
+  cancelAnimationFrame(camRaf); stopTracks(); camOn = false;
+  const v = $('video'); try { v.pause(); } catch (e) {} v.srcObject = null;
+  $('cam-start').textContent = '▶ はじめる（カメラを使う）';
+}
+function camLoop(now) {
+  if (!camOn) return;
+  camRaf = requestAnimationFrame(camLoop);
+  if (now - lastSample < 110) return;
+  lastSample = now;
+  const v = $('video'), w = v.videoWidth, h = v.videoHeight;
+  if (!w || !h) return;
+  const s = Math.max(8, Math.round(Math.min(w, h) * 0.04));   // まん中の小さな四角を平均する
+  try {
+    sctx.drawImage(v, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 12, 12);
+    const rgb = average(sctx.getImageData(0, 0, 12, 12).data);
+    smooth = smooth ? [smooth[0] * 0.5 + rgb[0] * 0.5, smooth[1] * 0.5 + rgb[1] * 0.5, smooth[2] * 0.5 + rgb[2] * 0.5] : rgb;
+    setColor(smooth[0], smooth[1], smooth[2]);
+  } catch (e) {}
+}
+function average(d) {
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) continue; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+  return n ? [r / n, g / n, b / n] : [0, 0, 0];
+}
+$('cam-start').onclick = startCam;
+// 画面を離れたらカメラを止める。戻ったら「もう一度はじめる」を出す
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (camOn) { stopCam(); resumeNeeded = true; }
+  } else if (resumeNeeded && mode === 'cam') {
+    resumeNeeded = false;
+    $('cam-start').textContent = '▶ もう一度はじめる';
+    $('cam-cover').hidden = false; $('aim').hidden = true;
+  }
+});
+window.addEventListener('pagehide', stopCam);
+
+// ===== 写真（このiPhoneの中だけで色を調べる。保存も送信もしない） =====
+const pc = $('photo'), pctx = pc.getContext('2d', { willReadFrequently: true });
+let photoReady = false, pickPt = { x: 0.5, y: 0.5 }, fit = null;
+$('photo-choose').onclick = () => $('file').click();
+$('photo-again').onclick = () => $('file').click();
+$('file').onchange = (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (!/^image\//.test(f.type || '')) { setMsg('写真（画像）のファイルをえらんでください。'); return; }
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    if (!iw || !ih) { setMsg('この写真は読み取れませんでした。べつの写真をえらんでください。'); return; }
+    // 窓（正方形）の中に、写真の全体が入るように描く
+    const S = 720, k = Math.min(S / iw, S / ih), dw = iw * k, dh = ih * k;
+    pc.width = S; pc.height = S;
+    pctx.fillStyle = '#1a1715'; pctx.fillRect(0, 0, S, S);
+    fit = { x: (S - dw) / 2, y: (S - dh) / 2, w: dw, h: dh, S };
+    pctx.drawImage(img, fit.x, fit.y, dw, dh);
+    photoReady = true; pickPt = { x: 0.5, y: 0.5 }; setMsg('');
+    if (mode === 'photo') setMode('photo');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); setMsg('この写真は読み取れませんでした。べつの写真をえらんでください。'); };
+  img.src = url;
+};
+function samplePhoto() {
+  if (!photoReady) return;
+  // 写真の外（黒い帯）は選べないようにする
+  const S = fit.S;
+  const px = Math.max(fit.x + 5, Math.min(fit.x + fit.w - 5, pickPt.x * S)), py = Math.max(fit.y + 5, Math.min(fit.y + fit.h - 5, pickPt.y * S));
+  pickPt = { x: px / S, y: py / S };
+  $('aim').style.left = (pickPt.x * 100) + '%'; $('aim').style.top = (pickPt.y * 100) + '%';
+  const n = 7, x0 = Math.max(0, Math.round(px - 3)), y0 = Math.max(0, Math.round(py - 3));
+  const rgb = average(pctx.getImageData(x0, y0, n, n).data);
+  setColor(rgb[0], rgb[1], rgb[2]);
+}
+let pointing = false;
+function pointPhoto(e) {
+  const b = view.getBoundingClientRect();
+  pickPt = { x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height };
+  samplePhoto();
+}
+view.addEventListener('pointerdown', (e) => { if (mode !== 'photo' || !photoReady) return; pointing = true; try { view.setPointerCapture(e.pointerId); } catch (err) {} pointPhoto(e); });
+view.addEventListener('pointermove', (e) => { if (pointing && mode === 'photo' && photoReady) pointPhoto(e); });
+const endPoint = () => { pointing = false; };
+view.addEventListener('pointerup', endPoint); view.addEventListener('pointercancel', endPoint);
+
+// ===== スライダー =====
+function hsl2rgb(h, s, l) {
+  s /= 100; l /= 100;
+  const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
+}
+function fromSliders() {
+  const rgb = hsl2rgb(Number($('s-h').value), Number($('s-s').value), Number($('s-l').value));
+  $('block').style.background = 'rgb(' + rgb.join(',') + ')';
+  setColor(rgb[0], rgb[1], rgb[2]);
+}
+['s-h', 's-s', 's-l'].forEach((id) => { $(id).addEventListener('input', fromSliders); });
+
+// ===== 色の図鑑 =====
+function renderZukan() {
+  const counts = {}; picks.forEach((p) => { counts[p.n] = (counts[p.n] || 0) + 1; });
+  const got = Object.keys(counts).length;
+  $('z-count').textContent = DB.length + '色のうち ' + got + '色を見つけました' + (got === DB.length ? ' 🎉 ぜんぶ集めました！' : '') + '（ひろった数：' + picks.length + '）';
+  $('z-bar').style.width = (got / DB.length * 100) + '%';
+  const grid = $('grid'); grid.textContent = '';
+  DB.forEach((c) => {
+    const b = document.createElement('button');
+    const n = counts[c.name] || 0;
+    b.className = 'tile' + (n ? '' : ' no');
+    if (n) { b.style.background = c.hex; b.style.color = inkFor(c.rgb[0], c.rgb[1], c.rgb[2]); }
+    b.append(document.createTextNode(c.name));
+    if (n > 1) { const em = document.createElement('em'); em.textContent = '×' + n; b.append(em); }
+    b.onclick = () => openDetail(c);
+    grid.append(b);
+  });
+}
+let detailColor = null;
+function openDetail(c) {
+  detailColor = c;
+  $('d-sw').style.background = c.hex;
+  $('d-yomi').textContent = c.yomi === c.name ? '' : c.yomi;
+  $('d-name').textContent = c.name;
+  $('d-info').textContent = (c.kanji ? '漢字で書くと「' + c.kanji + '」。' : '') + '色の値の目安：' + c.hex + '（赤' + c.rgb[0] + '・緑' + c.rgb[1] + '・青' + c.rgb[2] + '）／マンセル値 ' + c.munsell + (c.same ? '。同じ値の色名：' + c.same : '');
+  const mine = picks.filter((p) => p.n === c.name).sort((a, b) => b.t - a.t);
+  $('d-h').textContent = mine.length ? 'ひろった色（' + mine.length + '）' : 'まだ見つけていません。この色に近いものを探してみよう！';
+  const box = $('d-list'); box.textContent = '';
+  mine.forEach((p) => {
+    const row = document.createElement('div'); row.className = 'prow';
+    const sw = document.createElement('i'); sw.style.background = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
+    const d = new Date(p.t), tx = document.createElement('div');
+    tx.textContent = '赤' + p.r + '・緑' + p.g + '・青' + p.b + '（' + rgb2hex(p.r, p.g, p.b) + '） ' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+    const del = document.createElement('button'); del.className = 'danger'; del.textContent = '消す';
+    del.onclick = () => {
+      if (!confirm('このひろった色を消しますか？')) return;
+      picks = picks.filter((q) => q.id !== p.id); save(KEY_PICKS, picks); showCount(); renderZukan(); openDetail(c);
+    };
+    row.append(sw, tx, del); box.append(row);
+  });
+  $('detail').classList.add('open'); $('detail').scrollTop = 0;
+}
+$('open-zukan').onclick = () => { renderZukan(); $('zukan').classList.add('open'); $('zukan').scrollTop = 0; };
+$('z-close').onclick = () => $('zukan').classList.remove('open');
+$('d-close').onclick = () => $('detail').classList.remove('open');
+
+// ===== 設定：バックアップ・投票日・ぜんぶ消す =====
+$('open-settings').onclick = () => { $('vote').value = voteDays.join('\n'); $('settings').classList.add('open'); $('settings').scrollTop = 0; };
+$('s-close').onclick = () => $('settings').classList.remove('open');
+$('export').onclick = async () => {
+  if (isVoteDay()) { alert('投票日のため共有できません。あした以降に書き出してください。'); return; }
+  if (!picks.length) { alert('まだ、ひろった色がありません。'); return; }
+  const d = new Date();
+  const name = 'iro-backup-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '.json';
+  const data = JSON.stringify({ app: 'iro', version: APP_VERSION, exportedAt: d.toISOString(), picks }, null, 1);
+  const file = new File([data], name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); } catch (e) {}
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+};
+$('import-btn').onclick = () => $('import').click();
+$('import').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch (err) { alert('ファイルを読み取れませんでした。'); return; }
+  if (!data || data.app !== 'iro' || !Array.isArray(data.picks)) { alert('このアプリのバックアップファイルではありません。'); return; }
+  const have = new Set(picks.map((p) => p.id));
+  const list = data.picks.map(normPick).filter(Boolean).filter((p) => { if (have.has(p.id)) return false; have.add(p.id); return true; });
+  if (!list.length) { alert('新しく読み込める色がありませんでした。'); return; }
+  if (picks.length + list.length > MAX_PICKS) { alert('図鑑に入りきりません（上限' + MAX_PICKS + '件）。いらない色を消してから読み込んでください。'); return; }
+  if (!confirm(list.length + '件の色を読み込みます（いまある色はそのまま残ります）。よろしいですか？')) return;
+  picks = picks.concat(list);
+  if (!save(KEY_PICKS, picks)) { alert('保存できませんでした。'); return; }
+  showCount(); alert('読み込みました。');
+};
+$('vote-save').onclick = () => {
+  const lines = $('vote').value.split('\n').map((s) => s.trim()).filter(Boolean);
+  const bad = lines.filter((s) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return true; const d = new Date(s + 'T00:00:00'); return isNaN(d) || p2(d.getMonth() + 1) !== s.slice(5, 7) || p2(d.getDate()) !== s.slice(8, 10); });
+  if (bad.length) { alert('日付の書き方を確かめてください：' + bad[0] + '\n「2027-04-25」の形で、1行に1日です。'); return; }
+  voteDays = [...new Set(lines)]; save(KEY_VOTE, voteDays); alert('投票日を保存しました。');
+};
+$('wipe').onclick = () => {
+  if (!picks.length) { alert('ひろった色はありません。'); return; }
+  if (!confirm('ひろった色（' + picks.length + '件）をすべて消します。元にもどせません。よろしいですか？')) return;
+  picks = []; save(KEY_PICKS, picks); showCount(); alert('すべて消しました。');
+};
+
+// ===== オフライン動作と更新の受け取り（サービスワーカー） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded || camOn) return; // カメラを使っている最中は読み込み直さない
+    reloaded = true; location.reload();
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = APP_VERSION;
+$('s-n').textContent = DB.length;
+showCount();
+{ const m = load(KEY_MODE, 'cam'); setMode(m === 'photo' || m === 'slider' ? m : 'cam'); }
+</script>
+</body>
+</html>

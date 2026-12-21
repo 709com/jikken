@@ -1,0 +1,469 @@
+<!doctype html>
+<!-- このファイルは「声の模様」の本体です。マイクに入った音を、色のついた模様（流れる模様・花の模様・波形）にしてその場で見せます。 -->
+<!-- 音はiPhoneの中で模様にするだけで、録音も保存も送信もしません。「画像で保存」を押したときだけ、今の模様の画像をあなたが選んだ先へ渡します。投票日は保存・共有を止めます。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>声の模様</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="声の模様">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0f7d8c">
+<style>
+  :root { --bg:#f1f7f8; --card:#fff; --text:#15262b; --sub:#55696f; --accent:#0f7d8c; --accent-soft:#d9eef1; --line:#d5e3e6; --danger:#c8372d; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0b1418; --card:#14222a; --text:#e6f1f3; --sub:#93a8ae; --accent:#4fc3d4; --accent-soft:#143842; --line:#23363d; --danger:#ef6b61; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { overflow-x:hidden; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.5; }
+  main { max-width:600px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 0 10px; }
+  h1 { font-size:1.3rem; margin:0; }
+  button, .filebtn { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  textarea { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:9px 10px; width:100%; min-height:5em; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 12px; white-space:nowrap; }
+  #update { display:none; background:var(--accent); color:#fff; border-radius:12px; padding:10px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; }
+  #update button { background:#fff; color:var(--accent); border-radius:99px; padding:6px 14px; font-weight:700; }
+
+  /* 模様の舞台 */
+  #stage { position:relative; border-radius:16px; overflow:hidden; background:#05060f; box-shadow:0 6px 24px rgba(0,60,80,.3); }
+  #view { display:block; width:100%; height:100%; }
+  #idle { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; color:#e6f1f3; background:rgba(5,6,15,.55); padding:20px; font-size:1rem; line-height:1.8; }
+  .axis { position:absolute; left:8px; font-size:.7rem; color:rgba(255,255,255,.75); text-shadow:0 0 4px #000; pointer-events:none; }
+  ul.hints { margin:6px 0 0; padding-left:1.3em; font-size:.88rem; }
+  ul.hints li { margin-bottom:3px; }
+  .msg { background:var(--accent-soft); color:var(--text); border-radius:10px; padding:8px 12px; font-size:.88rem; margin:10px 0 0; }
+  .stop { background:#fff5e0; color:#6b4a00; border-radius:10px; padding:8px 12px; font-size:.88rem; margin:10px 0 0; }
+  @media (prefers-color-scheme: dark) { .stop { background:#3a2e12; color:#f3dca6; } }
+
+  .lbl { font-size:.82rem; color:var(--sub); margin:14px 0 5px; }
+  .row { display:grid; gap:8px; }
+  .row.c3 { grid-template-columns:1fr 1fr 1fr; }
+  .row.c2 { grid-template-columns:1fr 1fr; }
+  .opt { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 4px; text-align:center; font-size:.95rem; min-height:48px; display:flex; align-items:center; justify-content:center; }
+  .opt.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+  .primary { background:var(--accent); color:#fff; border-radius:14px; padding:14px 18px; font-weight:700; font-size:1.05rem; width:100%; margin-top:16px; min-height:54px; }
+  .primary.off { opacity:.45; }
+  .plain { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; }
+  .note { font-size:.8rem; color:var(--sub); margin:8px 0 0; }
+  footer { text-align:center; font-size:.78rem; color:var(--sub); margin-top:18px; }
+
+  .sheet { position:fixed; inset:0; background:var(--bg); overflow:auto; display:none; z-index:10; }
+  .sheet.open { display:block; }
+  .sheet .inner { max-width:600px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  .sheet h2 { font-size:1.15rem; margin:4px 0 12px; }
+  label.f { display:block; font-size:.85rem; color:var(--sub); margin:10px 0 4px; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .actions .primary { width:auto; margin-top:0; font-size:1rem; min-height:0; padding:12px 18px; }
+</style>
+</head>
+<body>
+<main>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <header>
+    <h1>🎶 声の模様</h1>
+    <button class="iconbtn" id="open-settings">⚙️ 設定</button>
+  </header>
+
+  <div id="stage">
+    <canvas id="view" aria-label="音の模様"></canvas>
+    <div class="axis" id="ax-hi" style="top:6px">↑ 高い音</div>
+    <div class="axis" id="ax-lo" style="bottom:6px">↓ 低い音</div>
+    <div id="idle">「マイクではじめる」か<br>「試し音」を押してください</div>
+  </div>
+
+  <div class="msg" id="msg">声や音が、色のついた模様になって流れます。</div>
+  <div class="stop" id="vote-bar" hidden>きょうは投票日のため、保存・共有を止めています。見て遊ぶことはできます。</div>
+
+  <div class="row" style="margin-top:12px">
+    <button class="opt" id="mic" style="font-weight:700">🎤 マイクではじめる</button>
+  </div>
+  <div class="lbl">マイクなしで試す（試し音）</div>
+  <div class="row c2">
+    <button class="opt" id="tone-scale">🎹 ドレミの音</button>
+    <button class="opt" id="tone-sweep">🚀 低い音→高い音</button>
+  </div>
+
+  <div class="lbl">表示</div>
+  <div class="row c3" id="modes">
+    <button class="opt" data-m="flow">流れる模様</button>
+    <button class="opt" data-m="flower">花の模様</button>
+    <button class="opt" data-m="wave">波形</button>
+  </div>
+
+  <div class="row c2" style="margin-top:12px">
+    <button class="opt" id="freeze">⏸ 止める（静止）</button>
+    <button class="opt" id="clear">🧹 消す</button>
+  </div>
+  <button class="primary" id="save">💾 画像で保存</button>
+
+  <div class="lbl">遊び方のヒント</div>
+  <ul class="hints">
+    <li>口笛：1本の細い線になります。高さを変えると線が上下します</li>
+    <li>手拍子：縦のすじが立ちます。リズムを打ってみましょう</li>
+    <li>楽器：しま模様が何段も重なります。同じ音でも楽器で違います</li>
+    <li>鳥の声：外で静かに待ってみましょう。どんな形が出るかな</li>
+    <li>「あ・い・う・え・お」と言い比べる、家族で声を比べるのもおすすめ</li>
+  </ul>
+
+  <p class="note">🔒 音は、このiPhoneの中で模様にするだけです。録音も保存も送信もしません。「画像で保存」を押したときだけ、今の模様の画像を、あなたが選んだ先へ渡します。</p>
+  <p class="note">🔈 試し音が聞こえないときは、iPhoneの音量と消音の設定を確かめてください。</p>
+  <footer>版 <span id="ver"></span></footer>
+</main>
+
+<!-- 設定 -->
+<div class="sheet" id="settings">
+  <div class="inner">
+    <h2>設定</h2>
+    <label class="f" for="vote-days">投票日（1行に1日。例：2027-04-25）</label>
+    <textarea id="vote-days" inputmode="text" autocapitalize="off" spellcheck="false"></textarea>
+    <p class="note">投票日の当日（0時からその日の終わりまで）は、画像の保存・共有を止めます。</p>
+    <div class="actions">
+      <button class="primary" id="vote-save">投票日を保存</button>
+      <button class="plain" id="close-settings">閉じる</button>
+    </div>
+    <p class="note" style="margin-top:22px">このアプリが覚えているのは、表示の種類と投票日だけです（このiPhoneの中）。音・模様の画像は覚えません。</p>
+    <p class="note">試し音の「ドレミ」は、ラ＝440ヘルツを基準にした平均律（1オクターブを12等分する決め方）の計算式で出しています。</p>
+    <p class="note">版 <span id="ver2"></span></p>
+  </div>
+</div>
+
+<script>
+// このスクリプトは、音の取り込み・模様の描画・試し音・画像の保存・投票日の停止・オフライン対応をまとめて受け持ちます。
+const APP_VERSION = '1.0.0';
+const $ = (id) => document.getElementById(id);
+const KEY_VOTE = 'koemoyo:voteDays', KEY_MODE = 'koemoyo:mode';
+const DEFAULT_VOTE = ['2027-04-25'];
+
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function say(t) { $('msg').textContent = t; }
+
+// ===== 投票日（この日は保存・共有を止める） =====
+function validDay(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3];
+}
+function voteDays() {
+  const raw = lsGet(KEY_VOTE);
+  if (raw === null) return DEFAULT_VOTE.slice();
+  try { const a = JSON.parse(raw); if (Array.isArray(a)) return a.filter((x) => typeof x === 'string' && validDay(x)); } catch (e) {}
+  return DEFAULT_VOTE.slice();
+}
+function today() {
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function isVoteDay() { return voteDays().includes(today()); }
+function updateVoteUI() {
+  const v = isVoteDay();
+  $('vote-bar').hidden = !v;
+  $('save').classList.toggle('off', v);
+  $('save').textContent = v ? '投票日のため共有できません' : '💾 画像で保存';
+}
+setInterval(updateVoteUI, 30000);
+
+
+// ===== 色（弱い音は暗く、強い音ほど 紫→赤紫→だいだい→黄→白） =====
+const STOPS = [[0, 5, 6, 15], [0.22, 38, 22, 110], [0.45, 176, 35, 143], [0.68, 255, 122, 60], [0.86, 255, 230, 107], [1, 255, 255, 255]];
+const LUT = new Uint8Array(256 * 3), LUTS = [];
+for (let i = 0; i < 256; i++) {
+  const v = i / 255; let k = 0;
+  while (k < STOPS.length - 2 && v > STOPS[k + 1][0]) k++;
+  const a = STOPS[k], b = STOPS[k + 1], t = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0])));
+  for (let c = 0; c < 3; c++) LUT[i * 3 + c] = Math.round(a[c + 1] + (b[c + 1] - a[c + 1]) * t);
+  LUTS.push('rgb(' + LUT[i * 3] + ',' + LUT[i * 3 + 1] + ',' + LUT[i * 3 + 2] + ')');
+}
+
+// ===== 音の入口（マイク／試し音） =====
+let ac = null, analyser = null, freq = null, wave = null;
+let micStream = null, micNode = null;
+let toneNodes = null, toneKind = '';
+const F_LO = 80, F_HI = 8000;   // 表示する音の高さの範囲（ヘルツ）
+
+function ensureAudio() {
+  if (!ac) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    ac = new AC();
+    analyser = ac.createAnalyser();
+    analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.55;
+    analyser.minDecibels = -95; analyser.maxDecibels = -20;
+    freq = new Uint8Array(analyser.frequencyBinCount);
+    wave = new Uint8Array(analyser.fftSize);
+  }
+  if (ac.state !== 'running') { try { ac.resume(); } catch (e) {} }
+  return true;
+}
+function updateAudioUI() {
+  const micOn = !!micStream;
+  $('mic').classList.toggle('on', micOn);
+  $('mic').textContent = micOn ? '🎤 マイクを切る' : '🎤 マイクではじめる';
+  $('tone-scale').classList.toggle('on', toneKind === 'scale');
+  $('tone-sweep').classList.toggle('on', toneKind === 'sweep');
+  $('tone-scale').textContent = toneKind === 'scale' ? '⏹ 音を止める' : '🎹 ドレミの音';
+  $('tone-sweep').textContent = toneKind === 'sweep' ? '⏹ 音を止める' : '🚀 低い音→高い音';
+  $('idle').hidden = micOn || !!toneNodes || everStarted;
+}
+let everStarted = false;   // 一度でも音を通したら、案内の幕を外す
+
+function stopMic() {
+  if (micNode) { try { micNode.disconnect(); } catch (e) {} micNode = null; }
+  if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
+}
+let micBusy = false;
+async function startMic() {
+  if (micBusy) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('このブラウザではマイクが使えません。下の「試し音」で遊べます。'); return; }
+  if (!ensureAudio()) { say('このブラウザでは音を扱えません。'); return; }   // ボタンを押した中で音の準備をする
+  micBusy = true;
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+    if (document.hidden) { s.getTracks().forEach((t) => t.stop()); return; }
+    stopMic();
+    micStream = s;
+    micNode = ac.createMediaStreamSource(s);
+    micNode.connect(analyser);   // 模様にするだけ。スピーカーにも、どこにもつながない
+    everStarted = true; setFrozen(false);
+    say('マイクの音を模様にしています。声・口笛・手拍子を試してみてください。');
+  } catch (e) {
+    stopMic();
+    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) say('マイクが許可されませんでした。iPhoneの設定で、このページのマイクを「許可」にするとまた使えます。下の「試し音」でも遊べます。');
+    else if (e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError')) say('使えるマイクが見つかりませんでした。下の「試し音」で遊べます。');
+    else say('マイクを始められませんでした。ほかのアプリがマイクを使っていないか確かめてください。下の「試し音」でも遊べます。');
+  } finally { micBusy = false; updateAudioUI(); }
+}
+$('mic').onclick = () => { if (micStream) { stopMic(); say('マイクを切りました。'); updateAudioUI(); } else startMic(); };
+
+// 試し音：ラ＝440ヘルツの平均律で「ドレミファソラシド」、または低い音から高い音へのすべり
+const noteHz = (n) => 440 * Math.pow(2, (n - 69) / 12);
+function stopTone() {
+  if (!toneNodes) return;
+  const n = toneNodes; toneNodes = null; toneKind = '';
+  n.osc.onended = null;
+  try { n.osc.stop(); } catch (e) {}
+  try { n.osc.disconnect(); n.gain.disconnect(); } catch (e) {}
+}
+function playTone(kind) {
+  if (toneKind === kind) { stopTone(); updateAudioUI(); return; }
+  if (!ensureAudio()) { say('このブラウザでは音を扱えません。'); return; }
+  stopTone();
+  const osc = ac.createOscillator(), gain = ac.createGain(), t0 = ac.currentTime + 0.05;
+  let end;
+  gain.gain.setValueAtTime(0, ac.currentTime);
+  if (kind === 'scale') {
+    osc.type = 'triangle';
+    const notes = [60, 62, 64, 65, 67, 69, 71, 72], len = 0.5;
+    notes.forEach((n, i) => {
+      const t = t0 + i * len;
+      osc.frequency.setValueAtTime(noteHz(n), t);
+      gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(0.22, t + 0.03);
+      gain.gain.setValueAtTime(0.22, t + len - 0.08); gain.gain.linearRampToValueAtTime(0, t + len - 0.01);
+    });
+    end = t0 + notes.length * len;
+  } else {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(150, t0);
+    osc.frequency.exponentialRampToValueAtTime(3000, t0 + 3);
+    osc.frequency.exponentialRampToValueAtTime(150, t0 + 6);
+    gain.gain.setValueAtTime(0, t0); gain.gain.linearRampToValueAtTime(0.16, t0 + 0.05);
+    gain.gain.setValueAtTime(0.16, t0 + 5.9); gain.gain.linearRampToValueAtTime(0, t0 + 6);
+    end = t0 + 6;
+  }
+  osc.connect(gain); gain.connect(analyser); gain.connect(ac.destination);
+  osc.start(t0); osc.stop(end + 0.05);
+  toneNodes = { osc, gain }; toneKind = kind;
+  osc.onended = () => { if (toneNodes && toneNodes.osc === osc) { stopTone(); updateAudioUI(); } };
+  everStarted = true; setFrozen(false);
+  say(kind === 'scale' ? '試し音「ドレミファソラシド」を模様にしています。階段のように上がっていきます。' : '試し音（低い音→高い音→低い音）を模様にしています。山の形になります。');
+  updateAudioUI();
+}
+$('tone-scale').onclick = () => playTone('scale');
+$('tone-sweep').onclick = () => playTone('sweep');
+
+// 画面を離れたら、マイクも音も止める
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopLoop();
+    const was = !!micStream || !!toneNodes;
+    stopMic(); stopTone();
+    if (ac && ac.state === 'running') { try { ac.suspend(); } catch (e) {} }
+    if (was) say('画面を離れたので、マイクと音を止めました。もう一度ボタンを押すと再開します。');
+    updateAudioUI();
+  } else { updateVoteUI(); startLoop(); }
+});
+
+// ===== 模様を描く =====
+const cv = $('view'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1, raf = 0, frozen = false, spin = 0;
+let mode = lsGet(KEY_MODE); if (!['flow', 'flower', 'wave'].includes(mode)) mode = 'flow';
+let colImg = null;
+
+function clearView() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = LUTS[0]; ctx.fillRect(0, 0, W, H); }
+function resize() {
+  const cw = $('stage').parentElement.clientWidth - 32;
+  const ch = Math.max(180, Math.min(Math.round(cw * 0.95), Math.round(window.innerHeight * 0.44)));
+  $('stage').style.height = ch + 'px';
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const w = Math.round(cw * dpr), h = Math.round(ch * dpr);
+  if (w !== W || h !== H) { W = cv.width = w; H = cv.height = h; colImg = null; clearView(); }
+}
+window.addEventListener('resize', resize);
+
+// ある高さ（ヘルツ）の音の強さを 0〜255 で返す（となりの値をなめらかにつなぐ）
+function levelAt(hz) {
+  const pos = hz / (ac.sampleRate / 2) * freq.length, i = Math.floor(pos), f = pos - i;
+  if (i >= freq.length - 1) return 0;
+  return freq[i] + (freq[i + 1] - freq[i]) * f;
+}
+const hzAt = (r) => F_LO * Math.pow(F_HI / F_LO, r);   // 0〜1 を 低い音〜高い音 に（高さの感じ方に合わせた目盛り）
+
+function drawFlow() {
+  const step = Math.max(1, Math.round(1.5 * dpr));
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(cv, -step, 0);
+  if (!colImg || colImg.width !== step || colImg.height !== H) colImg = ctx.createImageData(step, H);
+  const d = colImg.data;
+  for (let y = 0; y < H; y++) {
+    const v = Math.round(levelAt(hzAt(1 - y / (H - 1)))) * 3;
+    for (let x = 0; x < step; x++) { const p = (y * step + x) * 4; d[p] = LUT[v]; d[p + 1] = LUT[v + 1]; d[p + 2] = LUT[v + 2]; d[p + 3] = 255; }
+  }
+  ctx.putImageData(colImg, W - step, 0);
+}
+function drawFlower() {
+  const cx = W / 2, cy = H / 2, z = 1.014, r0 = Math.min(W, H) * 0.07, M = 288, P = 6;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(cv, cx - cx * z, cy - cy * z, W * z, H * z);   // 今までの模様を少し広げる＝外へ咲いていく
+  spin += 0.003;
+  const da = Math.PI * 2 / M;
+  for (let k = 0; k < M; k++) {
+    const u = (k / M * P) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2;   // 花びらの形になるよう、左右対称にくり返す
+    const v = levelAt(hzAt(0.08 + tri * 0.8));
+    const r = r0 * (1 + v / 255 * 1.6), a = k * da + spin;
+    ctx.fillStyle = LUTS[Math.round(v)];
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a - 0.002, a + da + 0.002); ctx.closePath(); ctx.fill();
+  }
+}
+function drawWave() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = 'rgba(5,6,15,0.22)'; ctx.fillRect(0, 0, W, H);
+  // いちばん強い音の高さで線の色を決める
+  let best = 0, bi = 0;
+  for (let i = 2; i < freq.length; i++) if (freq[i] > best) { best = freq[i]; bi = i; }
+  const hz = Math.max(F_LO, Math.min(F_HI, bi * ac.sampleRate / 2 / freq.length));
+  const hue = best < 30 ? 190 : 260 - Math.log(hz / F_LO) / Math.log(F_HI / F_LO) * 300;
+  // 波の始まりをそろえて、ゆれにくくする
+  let s = 0; const n = wave.length / 2;
+  for (let i = 1; i < n; i++) if (wave[i - 1] < 128 && wave[i] >= 128) { s = i; break; }
+  ctx.lineWidth = 2.5 * dpr; ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'hsl(' + hue + ',95%,65%)'; ctx.shadowColor = 'hsl(' + hue + ',95%,55%)'; ctx.shadowBlur = 10 * dpr;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = i / (n - 1) * W, y = H / 2 - (wave[s + i] - 128) / 128 * H * 0.46;
+    if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+  }
+  ctx.stroke(); ctx.shadowBlur = 0;
+}
+function frame() {
+  raf = requestAnimationFrame(frame);
+  if (frozen || !ac || ac.state !== 'running') return;
+  analyser.getByteFrequencyData(freq);
+  if (mode === 'flow') drawFlow();
+  else if (mode === 'flower') drawFlower();
+  else { analyser.getByteTimeDomainData(wave); drawWave(); }
+}
+function startLoop() { if (!raf) raf = requestAnimationFrame(frame); }
+function stopLoop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+function updateModeUI() {
+  document.querySelectorAll('#modes .opt').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
+  $('ax-hi').hidden = $('ax-lo').hidden = mode !== 'flow';
+}
+document.querySelectorAll('#modes .opt').forEach((b) => b.onclick = () => {
+  if (mode === b.dataset.m) return;
+  mode = b.dataset.m; lsSet(KEY_MODE, mode); clearView(); setFrozen(false); updateModeUI();
+});
+function setFrozen(f) {
+  frozen = f;
+  $('freeze').classList.toggle('on', f);
+  $('freeze').textContent = f ? '▶️ 動かす' : '⏸ 止める（静止）';
+}
+$('freeze').onclick = () => setFrozen(!frozen);
+$('clear').onclick = () => { clearView(); setFrozen(false); };
+
+// ===== 画像で保存（共有、できなければダウンロード） =====
+let saving = false;
+function download(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+$('save').onclick = async () => {
+  updateVoteUI();
+  if (isVoteDay()) { alert('投票日のため共有できません。翌日以降に保存・共有してください。'); return; }
+  if (saving) return;   // 連打で2回保存しない
+  saving = true;
+  try {
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+    if (!blob) { alert('画像を作れませんでした。もう一度お試しください。'); return; }
+    if (isVoteDay()) { updateVoteUI(); alert('投票日のため共有できません。翌日以降に保存・共有してください。'); return; }
+    const d = new Date(), p = (n) => String(n).padStart(2, '0');
+    const name = 'koemoyo-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.png';
+    let file = null;
+    try { file = new File([blob], name, { type: 'image/png' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); }
+      catch (e) { if (!e || e.name !== 'AbortError') download(blob, name); }
+    } else download(blob, name);
+  } finally { saving = false; }
+};
+
+// ===== 設定 =====
+$('open-settings').onclick = () => { $('vote-days').value = voteDays().join('\n'); $('settings').classList.add('open'); };
+$('close-settings').onclick = () => $('settings').classList.remove('open');
+$('vote-save').onclick = () => {
+  const lines = $('vote-days').value.split('\n').map((s) => s.trim()).filter(Boolean);
+  const bad = lines.filter((s) => !validDay(s));
+  if (bad.length) { alert('日付として読めない行があります：「' + bad[0] + '」\n2027-04-25 のように、半角で入れ直してください。'); return; }
+  const days = Array.from(new Set(lines)).sort();
+  if (!days.length && !confirm('投票日が1日も登録されていない状態になります。よろしいですか？')) return;
+  lsSet(KEY_VOTE, JSON.stringify(days));
+  $('vote-days').value = days.join('\n');
+  updateVoteUI();
+  alert('投票日を保存しました。');
+};
+
+// ===== オフライン動作と更新の受け取り（サービスワーカー） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded || $('settings').classList.contains('open')) return; // 入力中は読み込み直さない
+    reloaded = true; location.reload();
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = $('ver2').textContent = APP_VERSION;
+resize(); updateModeUI(); updateAudioUI(); updateVoteUI();
+if (!document.hidden) startLoop();
+</script>
+</body>
+</html>

@@ -1,0 +1,775 @@
+<!doctype html>
+<!-- このファイルは「絵が音楽になる」の本体です。指で描いた線が、左から右へ動く再生線に触れた所で音になります（縦の位置＝音の高さ、色＝音色、太さ＝音の大きさ）。 -->
+<!-- 描いた絵と作品は、このiPhoneの中だけに保存します。外部には送りません。バックアップの書き出しは、投票日には止まります。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>絵が音楽になる</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="絵が音楽">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1c2454">
+<style>
+  :root { --bg:#f2f3fb; --card:#fff; --text:#171a33; --sub:#5a5f80; --accent:#3d4fc4; --accent-soft:#dfe3fa; --line:#d5d8ee; --danger:#c8372d; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0d1230; --card:#182048; --text:#e9ebfb; --sub:#9aa0c8; --accent:#8fa0ff; --accent-soft:#232d66; --line:#2a3368; --danger:#ef6b61; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { overflow-x:hidden; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.5; }
+  main { max-width:600px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 0 10px; }
+  h1 { font-size:1.05rem; margin:0; white-space:nowrap; }
+  button, .filebtn { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  input[type=text], textarea { font:inherit; font-size:16px; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; width:100%; }
+  textarea { min-height:5em; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 10px; white-space:nowrap; font-size:.9rem; }
+  #update { display:none; background:var(--accent); color:#fff; border-radius:12px; padding:10px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; }
+  #update button { background:#fff; color:#3d4fc4; border-radius:99px; padding:6px 14px; font-weight:700; }
+
+  #stage { position:relative; border-radius:16px; overflow:hidden; background:#0b1030; box-shadow:0 6px 24px rgba(30,40,120,.35); touch-action:none; -webkit-user-select:none; user-select:none; }
+  #view { display:block; width:100%; height:100%; touch-action:none; }
+  #empty { position:absolute; inset:0; display:flex; flex-direction:column; gap:10px; align-items:center; justify-content:center; text-align:center; color:#e9ebfb; padding:16px; font-size:.95rem; line-height:1.7; pointer-events:none; }
+  #empty button { pointer-events:auto; background:#fff; color:#1c2454; border-radius:99px; padding:9px 18px; font-weight:700; }
+  .axis { position:absolute; right:8px; font-size:.68rem; color:rgba(255,255,255,.6); pointer-events:none; }
+  .msg { background:var(--accent-soft); color:var(--text); border-radius:10px; padding:8px 12px; font-size:.88rem; margin:10px 0 0; }
+  .stop { background:#fff5e0; color:#6b4a00; border-radius:10px; padding:8px 12px; font-size:.88rem; margin:10px 0 0; }
+  @media (prefers-color-scheme: dark) { .stop { background:#3a2e12; color:#f3dca6; } }
+
+  .lbl { font-size:.8rem; color:var(--sub); margin:12px 0 5px; }
+  .row { display:grid; gap:8px; }
+  .row.c4 { grid-template-columns:repeat(4,1fr); }
+  .row.c3 { grid-template-columns:1fr 1fr 1fr; }
+  .row.c2 { grid-template-columns:1fr 1fr; }
+  .opt { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 2px; text-align:center; font-size:.88rem; min-height:48px; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.25; }
+  .opt.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+  @media (prefers-color-scheme: dark) { .opt.on, .primary { color:#0d1230 !important; } }
+  .opt.off { opacity:.4; }
+  .col .dot { width:22px; height:22px; border-radius:50%; margin-bottom:2px; border:2px solid rgba(255,255,255,.8); box-shadow:0 0 0 1px var(--line); }
+  .col.on { background:var(--card); color:var(--text) !important; border:3px solid var(--accent); }
+  .wd .bar { width:34px; border-radius:9px; background:currentColor; margin-bottom:4px; }
+  .primary { background:var(--accent); color:#fff; border-radius:14px; padding:13px 18px; font-weight:700; font-size:1.05rem; width:100%; min-height:54px; }
+  .plain { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; }
+  .danger { color:var(--danger); }
+  .note { font-size:.8rem; color:var(--sub); margin:8px 0 0; }
+  footer { text-align:center; font-size:.78rem; color:var(--sub); margin-top:18px; }
+
+  .sheet { position:fixed; inset:0; background:var(--bg); overflow:auto; display:none; z-index:10; }
+  .sheet.open { display:block; }
+  .sheet .inner { max-width:600px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  .sheet h2 { font-size:1.15rem; margin:4px 0 12px; }
+  .sheet h3 { font-size:.95rem; margin:22px 0 6px; }
+  label.f { display:block; font-size:.85rem; color:var(--sub); margin:10px 0 4px; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .actions .primary { width:auto; font-size:1rem; min-height:0; padding:12px 18px; }
+  .work { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px; margin-top:8px; }
+  .work canvas { width:72px; height:54px; border-radius:8px; flex:none; background:#0b1030; }
+  .work .nm { flex:1; min-width:0; }
+  .work .nm b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .work .nm span { font-size:.75rem; color:var(--sub); }
+  .work button { background:var(--accent-soft); border-radius:10px; padding:9px 10px; font-size:.85rem; white-space:nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <header>
+    <h1>🎨 絵が音楽になる</h1>
+    <span style="display:flex;gap:6px">
+      <button class="iconbtn" id="open-works">💾 作品</button>
+      <button class="iconbtn" id="open-settings">⚙️</button>
+    </span>
+  </header>
+
+  <div id="stage">
+    <canvas id="view" aria-label="絵を描く場所"></canvas>
+    <div class="axis" style="top:5px">↑ 高い音</div>
+    <div class="axis" style="bottom:5px">↓ 低い音</div>
+    <div id="empty"><div>指で線を描いて、▶️ を押すと<br>絵が音楽になります</div><button id="sample">🌈 見本の絵を入れる</button></div>
+  </div>
+
+  <div class="row" style="grid-template-columns:2fr 1fr;margin-top:10px">
+    <button class="primary" id="play">▶️ 音楽にする</button>
+    <button class="opt" id="loop">🔁 くり返し</button>
+  </div>
+  <div class="msg" id="msg">上が高い音、下が低い音。色で音色が、太さで音の大きさが変わります。</div>
+  <div class="stop" id="vote-bar" hidden>きょうは投票日のため、バックアップの書き出しを止めています。描いて遊ぶことはできます。</div>
+
+  <div class="lbl">色＝音色</div>
+  <div class="row c4" id="colors"></div>
+  <div class="lbl">線の太さ＝音の大きさ</div>
+  <div class="row c3" id="widths"></div>
+  <div class="row c4" style="margin-top:10px">
+    <button class="opt on" id="t-draw">✏️<span>描く</span></button>
+    <button class="opt" id="t-erase">🧽<span>消しゴム</span></button>
+    <button class="opt" id="undo">↩️<span>もどす</span></button>
+    <button class="opt" id="clear">🗑<span>全部消す</span></button>
+  </div>
+
+  <div class="lbl">音階にそろえる</div>
+  <div class="row c3" id="scales">
+    <button class="opt" data-v="doremi">ドレミ</button>
+    <button class="opt" data-v="penta">5音<span style="font-size:.7rem">（ドレミソラ）</span></button>
+    <button class="opt" data-v="free">そろえない</button>
+  </div>
+  <div class="lbl">速さ</div>
+  <div class="row c3" id="speeds">
+    <button class="opt" data-v="slow">🐢 ゆっくり</button>
+    <button class="opt" data-v="mid">🚶 ふつう</button>
+    <button class="opt" data-v="fast">🐇 はやい</button>
+  </div>
+
+  <p class="note">🔈 音が出ないときは、iPhoneの音量と、横の消音スイッチ（マナーモード）を確かめてください。</p>
+  <p class="note">🔒 描いた絵は、このiPhoneの中だけに保存します。外部には送りません。</p>
+  <footer>版 <span id="ver"></span></footer>
+</main>
+
+<!-- 作品 -->
+<div class="sheet" id="works">
+  <div class="inner">
+    <h2>作品</h2>
+    <label class="f" for="w-name">今の絵の名前</label>
+    <input type="text" id="w-name" maxlength="20" placeholder="例：にじのうた">
+    <p class="note">名前に、本名など個人が分かる情報は入れないでください。</p>
+    <div class="actions">
+      <button class="primary" id="w-save">保存する</button>
+      <button class="plain" id="w-saveas" hidden>別の作品として保存</button>
+      <button class="plain" id="w-new">新しい絵を描く</button>
+      <button class="plain" id="close-works">閉じる</button>
+    </div>
+    <div class="msg" id="w-msg" hidden></div>
+    <h3>保存した作品</h3>
+    <div id="w-list"></div>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div class="sheet" id="settings">
+  <div class="inner">
+    <h2>設定</h2>
+    <h3 style="margin-top:0">音の高さについて</h3>
+    <p class="note">音の高さは、ラ＝440ヘルツを基準にした平均律（1オクターブを12等分する決め方）の計算式で出しています。「ドレミ」はハ長調の7音、「5音」はド・レ・ミ・ソ・ラの5音、「そろえない」は線の高さをそのまま音の高さにします。</p>
+    <h3>バックアップ</h3>
+    <p class="note">保存した作品を1つのファイルに書き出したり、書き出したファイルから読み込んだりできます。</p>
+    <div class="actions">
+      <button class="plain" id="b-export">作品を書き出す</button>
+      <label class="plain filebtn">ファイルから読み込む<input type="file" id="b-import" accept=".json,application/json" hidden></label>
+    </div>
+    <label class="f" for="vote-days">投票日（1行に1日。例：2027-04-25）</label>
+    <textarea id="vote-days" inputmode="text" autocapitalize="off" spellcheck="false"></textarea>
+    <p class="note">投票日の当日（0時からその日の終わりまで）は、バックアップの書き出し（共有）を止めます。</p>
+    <div class="actions">
+      <button class="primary" id="vote-save">投票日を保存</button>
+      <button class="plain" id="close-settings">閉じる</button>
+    </div>
+    <p class="note" style="margin-top:22px">版 <span id="ver2"></span></p>
+  </div>
+</div>
+
+<script>
+// このスクリプトは、絵（線の集まり）から「いつ・どの高さの音が鳴るか」を求める計算を受け持ちます。画面や音とは切り離してあり、数だけで試験できます。
+const EonCore = (() => {
+  'use strict';
+  const LO = 48, HI = 84;   // 音の範囲（低いド〜3オクターブ上のド）。数字は鍵盤の番号（ラ＝69）
+  const SCALES = { doremi: [0, 2, 4, 5, 7, 9, 11], penta: [0, 2, 4, 7, 9], free: null };
+  const SPEEDS = { slow: 9.6, mid: 6.4, fast: 3.6 };   // 左から右まで行くのにかかる秒数
+  const WIDTHS = [0.012, 0.028, 0.05];   // 線の太さ（絵の横幅に対する割合）
+  const MAX_POINTS = 6000, MAX_WORKS = 40;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // ラ＝440ヘルツの平均律
+  const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const noteCache = {};
+  function scaleNotes(scale) {
+    if (noteCache[scale]) return noteCache[scale];
+    const set = SCALES[scale]; if (!set) return null;
+    const a = []; for (let m = LO; m <= HI; m++) if (set.includes(m % 12)) a.push(m);
+    return (noteCache[scale] = a);
+  }
+  const colsFor = (scale) => (scale === 'free' ? 96 : 32);   // 横をいくつに区切るか（そろえるときは、リズムもそろう）
+  // 縦の位置（0＝いちばん上、1＝いちばん下）から音の高さへ
+  function pitchAt(y, scale) {
+    const yy = clamp(y, 0, 1), notes = scaleNotes(scale);
+    if (!notes) return HI - yy * (HI - LO);
+    return notes[clamp(Math.floor((1 - yy) * notes.length), 0, notes.length - 1)];
+  }
+  // 音の高さから縦の位置へ（光の点を描く場所）
+  function yOf(m, scale) {
+    const notes = scaleNotes(scale);
+    if (!notes) return clamp((HI - m) / (HI - LO), 0, 1);
+    const i = notes.indexOf(m); return i < 0 ? 0.5 : 1 - (i + 0.5) / notes.length;
+  }
+  const volOf = (w) => clamp(0.3 + (w - WIDTHS[0]) / (WIDTHS[2] - WIDTHS[0]) * 0.7, 0.3, 1);
+
+  // 絵から楽譜を作る：それぞれの線をたどり、横の区切りごとに「どの高さか」を調べ、同じ高さが続く所は1つの長い音にまとめる
+  // 返すもの：{ t:始まり(0〜1), d:長さ(0〜1), col, len, c:色, v:大きさ, m:音の高さ（そろえないときは区切りごとの列） } の並び
+  function score(strokes, scale) {
+    const cols = colsFor(scale), snap = scale !== 'free', out = [], seen = new Set();
+    for (const st of strokes || []) {
+      if (!st || !st.pts || !st.pts.length) continue;
+      const v = volOf(st.w); let cur = null;
+      const flush = () => {
+        if (!cur) return;
+        const len = cur.hi - cur.lo + 1; let m = cur.p;
+        if (!snap) { m = []; let last = cur.p; for (let c = cur.lo; c <= cur.hi; c++) { if (cur.n[c]) last = cur.sum[c] / cur.n[c]; m.push(last); } }
+        const key = st.c + '|' + cur.lo + '|' + len + '|' + (snap ? m : m.map((x) => x.toFixed(1)).join(','));
+        if (!seen.has(key)) { seen.add(key); out.push({ t: cur.lo / cols, d: len / cols, col: cur.lo, len, c: st.c, v, m }); }
+        cur = null;
+      };
+      const add = (x, y) => {
+        const col = clamp(Math.floor(x * cols), 0, cols - 1), p = pitchAt(y, scale);
+        if (cur) {
+          const dc = col - cur.last, sg = Math.sign(dc);
+          if (Math.abs(dc) <= 1 && (!snap || p === cur.p) && (sg === 0 || cur.dir === 0 || sg === cur.dir)) { if (sg) cur.dir = sg; }
+          else flush();
+        }
+        if (!cur) cur = { lo: col, hi: col, last: col, dir: 0, p, sum: {}, n: {} };
+        cur.last = col; if (col < cur.lo) cur.lo = col; if (col > cur.hi) cur.hi = col;
+        if (!snap) { cur.sum[col] = (cur.sum[col] || 0) + p; cur.n[col] = (cur.n[col] || 0) + 1; }
+      };
+      const P = st.pts; add(P[0][0], P[0][1]);
+      for (let i = 1; i < P.length; i++) {
+        const ax = P[i - 1][0], ay = P[i - 1][1], dx = P[i][0] - ax, dy = P[i][1] - ay;
+        const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx) * cols * 2, Math.abs(dy) * 100)));
+        for (let k = 1; k <= n; k++) add(ax + dx * k / n, ay + dy * k / n);
+      }
+      flush();
+    }
+    out.sort((a, b) => a.t - b.t || a.c - b.c);
+    return out.length > 800 ? out.slice(0, 800) : out;
+  }
+  // ある音の、ある区切りでの高さ
+  const pitchOf = (ev, i) => (Array.isArray(ev.m) ? ev.m[clamp(i, 0, ev.m.length - 1)] : ev.m);
+  // 再生線の位置（0〜1）で鳴っている音
+  function activeAt(events, pos) { return events.filter((e) => pos >= e.t && pos < e.t + e.d); }
+
+  // 読み込んだ作品を点検して、形をそろえる（欠けた所は補い、おかしな線は捨てる）
+  function cleanStrokes(list) {
+    const out = []; let total = 0;
+    if (!Array.isArray(list)) return out;
+    for (const st of list) {
+      if (!st || !Array.isArray(st.pts)) continue;
+      const pts = [];
+      for (const p of st.pts) {
+        if (!Array.isArray(p) || !isFinite(p[0]) || !isFinite(p[1]) || typeof p[0] !== 'number' || typeof p[1] !== 'number') continue;
+        if (total >= MAX_POINTS) break;
+        pts.push([clamp(p[0], 0, 1), clamp(p[1], 0, 1)]); total++;
+      }
+      if (!pts.length) continue;
+      const c = [0, 1, 2, 3].includes(st.c) ? st.c : 0;
+      const w = typeof st.w === 'number' && isFinite(st.w) ? clamp(st.w, WIDTHS[0], WIDTHS[2]) : WIDTHS[1];
+      out.push({ c, w, pts });
+    }
+    return out;
+  }
+  function cleanWork(o) {
+    if (!o || typeof o !== 'object') return null;
+    const strokes = cleanStrokes(o.strokes);
+    if (!strokes.length) return null;
+    let name = typeof o.name === 'string' ? o.name.trim().slice(0, 20) : ''; if (!name) name = '名前のない作品';
+    return { id: typeof o.id === 'string' && /^[a-z0-9]{4,24}$/.test(o.id) ? o.id : '', name, strokes,
+      scale: SCALES.hasOwnProperty(o.scale) ? o.scale : 'doremi', speed: SPEEDS.hasOwnProperty(o.speed) ? o.speed : 'mid',
+      updated: typeof o.updated === 'number' && isFinite(o.updated) && o.updated > 0 ? o.updated : 0 };
+  }
+  // バックアップの中身を点検する。別のアプリのファイルや壊れたファイルは断る
+  function readBackup(text) {
+    let o; try { o = JSON.parse(text); } catch (e) { return { error: 'ファイルが壊れているか、バックアップのファイルではありません。' }; }
+    if (!o || o.app !== 'eongaku' || !Array.isArray(o.works)) return { error: 'このアプリ（絵が音楽になる）のバックアップではありません。' };
+    const works = o.works.map(cleanWork).filter(Boolean);
+    return { works, skipped: o.works.length - works.length };
+  }
+  return { LO, HI, SCALES, SPEEDS, WIDTHS, MAX_POINTS, MAX_WORKS, midiHz, scaleNotes, colsFor, pitchAt, yOf, volOf, score, pitchOf, activeAt, cleanStrokes, cleanWork, readBackup };
+})();
+if (typeof module !== 'undefined') module.exports = EonCore;
+</script>
+<script>
+// このスクリプトは、絵を描く操作・音を鳴らす仕組み・光る演出・作品の保存・バックアップ・投票日の停止・オフライン対応を受け持ちます。
+const APP_VERSION = '1.0.0';
+const $ = (id) => document.getElementById(id);
+const C = EonCore;
+const KEY_DRAFT = 'eongaku:draft', KEY_WORKS = 'eongaku:works', KEY_VOTE = 'eongaku:voteDays';
+const DEFAULT_VOTE = ['2027-04-25'];
+const COLORS = [
+  { hex: '#ff6b81', glow: '#ffc2cc', name: 'ふえ' },
+  { hex: '#58bfff', glow: '#c6e8ff', name: 'ピアノ' },
+  { hex: '#62e08f', glow: '#c9f7d8', name: 'ラッパ' },
+  { hex: '#ffd84d', glow: '#fff3bf', name: 'すず' }
+];
+const WIDTH_NAMES = ['細い＝小さい音', 'ふつう', '太い＝大きい音'];
+
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function say(t) { $('msg').textContent = t; }
+
+// ===== 今の絵 =====
+let strokes = [], scale = 'doremi', speed = 'mid', loopOn = true, curId = '', curName = '', dirty = false;
+let color = 1, widthIdx = 1, tool = 'draw';
+let undoStack = [], events = [], eventsOk = false;
+(function loadDraft() {
+  try {
+    const o = JSON.parse(lsGet(KEY_DRAFT) || 'null');
+    if (!o) return;
+    strokes = C.cleanStrokes(o.strokes);
+    if (C.SCALES.hasOwnProperty(o.scale)) scale = o.scale;
+    if (C.SPEEDS.hasOwnProperty(o.speed)) speed = o.speed;
+    if (typeof o.loop === 'boolean') loopOn = o.loop;
+    if (typeof o.id === 'string') curId = o.id;
+    if (typeof o.name === 'string') curName = o.name.slice(0, 20);
+    dirty = !!o.dirty;
+  } catch (e) {}
+})();
+let draftTimer = 0;
+function saveDraft() {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => { lsSet(KEY_DRAFT, JSON.stringify({ strokes, scale, speed, loop: loopOn, id: curId, name: curName, dirty })); }, 250);
+}
+function changed(isEdit) { eventsOk = false; if (isEdit) dirty = true; saveDraft(); updateUI(); draw(); }
+function getEvents() { if (!eventsOk) { events = C.score(strokes, scale); eventsOk = true; } return events; }
+function pushUndo() { undoStack.push(strokes.slice()); if (undoStack.length > 60) undoStack.shift(); }
+const pointCount = () => strokes.reduce((n, s) => n + s.pts.length, 0);
+const r3 = (v) => Math.round(v * 1000) / 1000;
+
+// ===== 音 =====
+let ac = null, master = null, voices = 0;
+function ensureAudio() {
+  if (!ac) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    ac = new AC();
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 8;
+    master = ac.createGain(); master.gain.value = 0.8; master.connect(comp); comp.connect(ac.destination);
+  }
+  if (ac.state !== 'running') { try { ac.resume(); } catch (e) {} }
+  return true;
+}
+// 1つの音を鳴らす（色ごとに音色が違う）。colDur は横の1区切りの秒数
+function playNote(ev, when, colDur) {
+  if (voices > 28) return;
+  const dur = Math.max(0.09, ev.len * colDur), g = ac.createGain(), oscs = [];
+  const hz0 = C.midiHz(C.pitchOf(ev, 0)), t = Math.max(when, ac.currentTime), v = ev.v;
+  const mk = (type, mul, dest) => {
+    const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(hz0 * mul, t);
+    if (Array.isArray(ev.m)) for (let i = 1; i < ev.m.length; i++) o.frequency.linearRampToValueAtTime(C.midiHz(ev.m[i]) * mul, t + i * colDur);
+    o.connect(dest || g); oscs.push(o); return o;
+  };
+  let end = t + dur + 0.15;
+  g.gain.setValueAtTime(0, t);
+  if (ev.c === 0) {          // ふえ：やわらかく始まり、のびる
+    mk('sine', 1); const h = ac.createGain(); h.gain.value = 0.12; h.connect(g); mk('sine', 2, h);
+    g.gain.linearRampToValueAtTime(0.26 * v, t + 0.05); g.gain.setValueAtTime(0.26 * v, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.12);
+  } else if (ev.c === 1) {   // ピアノ：ぽんと鳴って、だんだん小さくなる
+    mk('triangle', 1); const h = ac.createGain(); h.gain.value = 0.2; h.connect(g); mk('sine', 2, h);
+    g.gain.linearRampToValueAtTime(0.34 * v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.08 * v, t + Math.max(dur, 0.35)); g.gain.linearRampToValueAtTime(0, t + Math.max(dur, 0.35) + 0.12);
+    end = t + Math.max(dur, 0.35) + 0.15;
+  } else if (ev.c === 2) {   // ラッパ：明るく、はっきり
+    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.min(5000, hz0 * 4 + 400); f.Q.value = 1; f.connect(g);
+    mk('sawtooth', 1, f);
+    g.gain.linearRampToValueAtTime(0.15 * v, t + 0.03); g.gain.setValueAtTime(0.15 * v, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.08);
+  } else {                   // すず：高くチリンと鳴る
+    mk('sine', 2); const h = ac.createGain(); h.gain.value = 0.3; h.connect(g); mk('sine', 5.52, h);
+    const d2 = Math.max(dur, 0.6);
+    g.gain.linearRampToValueAtTime(0.24 * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.004, t + d2); g.gain.linearRampToValueAtTime(0, t + d2 + 0.05);
+    end = t + d2 + 0.08;
+  }
+  g.connect(playing ? playing.bus : master); voices++;
+  oscs.forEach((o) => { o.start(t); o.stop(end); });
+  oscs[0].onended = () => { voices--; try { g.disconnect(); } catch (e) {} };
+}
+
+// ===== 再生（左から右へ動く線） =====
+let playing = null, pings = [], timer = 0, raf = 0;
+function colDur() { return C.SPEEDS[speed] / C.colsFor(scale); }
+function startPlay() {
+  if (!strokes.length) { say('まず、指で線を描いてください。「見本の絵を入れる」でも試せます。'); return; }
+  if (!ensureAudio()) { say('このブラウザでは音を出せません。'); return; }   // ボタンを押した中で音の準備をする
+  const bus = ac.createGain(); bus.connect(master);
+  playing = { t0: ac.currentTime + 0.08, sched: 0, bus };   // sched＝どこまで音を予約したか（始まりからの秒数）
+  pings = [];
+  timer = setInterval(schedule, 40); schedule(); startLoop(); updateUI();
+  say('再生線が線に触れると音が鳴ります。再生中に描き足すこともできます。');
+}
+function stopPlay(msg) {
+  if (!playing) return;
+  const bus = playing.bus, now = ac.currentTime;   // 鳴っている音を、すっと消す
+  bus.gain.setTargetAtTime(0, now, 0.03); setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 500);
+  playing = null; clearInterval(timer); timer = 0; pings = [];
+  updateUI(); draw(); if (msg) say(msg);
+}
+function schedule() {
+  if (!playing) return;
+  const L = C.SPEEDS[speed], now = ac.currentTime, horizon = now - playing.t0 + 0.18, ev = getEvents(), cd = colDur();
+  if (!loopOn && now - playing.t0 > L + 0.3) { stopPlay('おしまい。もう一度聞くには ▶️ を押してください。'); return; }
+  const from = Math.max(playing.sched, 0);
+  for (let cyc = Math.floor(from / L); cyc * L < horizon; cyc++) {
+    if (!loopOn && cyc > 0) break;
+    for (const e of ev) {
+      const at = (cyc + e.t) * L;
+      if (at >= from && at < horizon) { playNote(e, playing.t0 + at, cd); pings.push({ e, at: playing.t0 + at }); }
+    }
+  }
+  playing.sched = Math.max(playing.sched, horizon);
+  if (pings.length > 200) pings.splice(0, pings.length - 200);
+}
+function playPos() { const L = C.SPEEDS[speed], t = ac.currentTime - playing.t0; if (t < 0) return 0; return loopOn ? (t % L) / L : Math.min(1, t / L); }
+$('play').onclick = () => { if (playing) stopPlay('止めました。'); else startPlay(); };
+$('loop').onclick = () => { loopOn = !loopOn; if (playing) { const p = playPos(); playing.t0 = ac.currentTime - p * C.SPEEDS[speed]; playing.sched = ac.currentTime - playing.t0; } saveDraft(); updateUI(); };
+
+// ===== 描く・消す =====
+const cv = $('view'), g = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1, live = null, erasing = null, lastBlip = { m: null, at: 0 };
+function resize() {
+  const cw = $('stage').clientWidth;
+  const ch = Math.max(220, Math.min(Math.round(cw * 0.9), Math.round(window.innerHeight * 0.46)));
+  $('stage').style.height = ch + 'px';
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const w = Math.round(cw * dpr), h = Math.round(ch * dpr);
+  if (w !== W || h !== H) { W = cv.width = w; H = cv.height = h; }
+  draw();
+}
+window.addEventListener('resize', resize);
+function posOf(e) { const r = cv.getBoundingClientRect(); return [r3(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))), r3(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)))]; }
+// 描いている所の音を、小さく鳴らす（再生中は鳴らさない）
+function blip(y) {
+  if (playing || !ac || ac.state !== 'running') return;
+  const m = C.pitchAt(y, scale), now = performance.now();
+  if (scale === 'free' ? now - lastBlip.at < 110 : m === lastBlip.m && now - lastBlip.at < 600) return;
+  lastBlip = { m, at: now };
+  playNote({ m, len: 1, c: color, v: C.volOf(C.WIDTHS[widthIdx]) * 0.8 }, ac.currentTime, 0.12);
+}
+function eraseAt(p) {
+  const keep = strokes.filter((st) => {
+    const lim = st.w / 2 + 0.035, P = st.pts;
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[Math.min(i + 1, P.length - 1)];
+      const dx = b[0] - a[0], dy = (b[1] - a[1]) * H / W, px = p[0] - a[0], py = (p[1] - a[1]) * H / W, L2 = dx * dx + dy * dy;
+      const t = L2 ? Math.max(0, Math.min(1, (px * dx + py * dy) / L2)) : 0;
+      if (Math.hypot(px - dx * t, py - dy * t) < lim) return false;
+    }
+    return true;
+  });
+  if (keep.length !== strokes.length) {
+    if (!erasing.saved) { pushUndo(); erasing.saved = true; }
+    strokes = keep; changed(true);
+  }
+}
+cv.addEventListener('pointerdown', (e) => {
+  if (live || erasing) return;
+  e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  ensureAudio();   // 画面に触れた中で音の準備をする
+  const p = posOf(e);
+  if (tool === 'erase') { erasing = { id: e.pointerId, saved: false, at: p }; eraseAt(p); draw(); return; }
+  if (pointCount() >= C.MAX_POINTS) { say('線がいっぱいになりました。「消しゴム」や「全部消す」で減らすか、作品を保存して新しい絵にしてください。'); return; }
+  live = { id: e.pointerId, st: { c: color, w: C.WIDTHS[widthIdx], pts: [p] } };
+  blip(p[1]); $('empty').hidden = true; draw();
+});
+cv.addEventListener('pointermove', (e) => {
+  if (erasing && erasing.id === e.pointerId) { erasing.at = posOf(e); eraseAt(erasing.at); draw(); return; }
+  if (!live || live.id !== e.pointerId) return;
+  const p = posOf(e), q = live.st.pts[live.st.pts.length - 1];
+  if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.006 || live.st.pts.length > 900) return;
+  live.st.pts.push(p); blip(p[1]);
+  if (!playing) draw();
+});
+function endStroke(e) {
+  if (erasing && erasing.id === e.pointerId) { erasing = null; draw(); return; }
+  if (!live || live.id !== e.pointerId) return;
+  const st = live.st; live = null;
+  pushUndo(); strokes = strokes.concat([st]); changed(true);
+}
+cv.addEventListener('pointerup', endStroke);
+cv.addEventListener('pointercancel', endStroke);
+
+function strokePath(st, glow) {
+  const P = st.pts, col = COLORS[st.c], lw = Math.max(2 * dpr, st.w * W);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = g.fillStyle = glow ? col.glow : col.hex;
+  g.shadowColor = col.hex; g.shadowBlur = glow ? 22 * dpr : 0;
+  g.lineWidth = glow ? lw * 1.2 : lw;
+  g.beginPath();
+  if (P.length === 1) { g.arc(P[0][0] * W, P[0][1] * H, g.lineWidth / 2, 0, 7); g.fill(); }
+  else { g.moveTo(P[0][0] * W, P[0][1] * H); for (let i = 1; i < P.length; i++) g.lineTo(P[i][0] * W, P[i][1] * H); g.stroke(); }
+  g.shadowBlur = 0;
+}
+function bounds(st) {
+  if (st._b) return st._b;
+  let a = 1, b = 0; for (const p of st.pts) { if (p[0] < a) a = p[0]; if (p[0] > b) b = p[0]; }
+  Object.defineProperty(st, '_b', { value: [a, b], enumerable: false }); return st._b;
+}
+function draw() {
+  if (!W) return;
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#141a4a'); bg.addColorStop(1, '#0a0e26');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  // 目もり：音階の段（ドの段は少し明るく）と、横の区切り
+  const notes = C.scaleNotes(scale);
+  if (notes) {
+    const rh = H / notes.length;
+    notes.forEach((m, i) => { const y = H - (i + 1) * rh; g.fillStyle = m % 12 === 0 ? 'rgba(255,255,255,.09)' : i % 2 ? 'rgba(255,255,255,.025)' : 'rgba(255,255,255,0)'; g.fillRect(0, y, W, rh); });
+    g.fillStyle = 'rgba(255,255,255,.45)'; g.font = Math.round(9 * dpr) + 'px sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    notes.forEach((m, i) => { if (m % 12 === 0) g.fillText('ド', 4 * dpr, H - (i + 0.5) * rh); });
+  }
+  g.fillStyle = 'rgba(255,255,255,.06)';
+  for (let k = 1; k < 8; k++) g.fillRect(Math.round(W * k / 8), 0, Math.max(1, dpr), H);
+
+  const pos = playing ? playPos() : -1, px = pos * W;
+  for (const st of strokes) { const b = bounds(st), pad = st.w / 2 + 0.004; strokePath(st, pos >= 0 && pos >= b[0] - pad && pos <= b[1] + pad); }
+  if (live) strokePath(live.st, true);
+  if (erasing) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(erasing.at[0] * W, erasing.at[1] * H, 0.035 * W, 0, 7); g.stroke(); }
+  if (pos >= 0) {
+    const gr = g.createLinearGradient(px - 40 * dpr, 0, px, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,.22)');
+    g.fillStyle = gr; g.fillRect(px - 40 * dpr, 0, 40 * dpr, H);
+    g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 12 * dpr; g.fillRect(px - dpr, 0, 2 * dpr, H); g.shadowBlur = 0;
+    // 鳴っている音の所に光の玉、鳴りはじめに広がる輪
+    const cols = C.colsFor(scale), now = ac.currentTime;
+    for (const e of C.activeAt(getEvents(), pos)) {
+      const y = C.yOf(C.pitchOf(e, Math.floor(pos * cols) - e.col), scale) * H, col = COLORS[e.c];
+      g.fillStyle = '#fff'; g.shadowColor = col.hex; g.shadowBlur = 24 * dpr;
+      g.beginPath(); g.arc(px, y, (5 + e.v * 6 + Math.sin(now * 30) * 1.5) * dpr, 0, 7); g.fill(); g.shadowBlur = 0;
+    }
+    for (const p of pings) {
+      const a = (now - p.at) / 0.7; if (a < 0 || a > 1) continue;
+      const col = COLORS[p.e.c];
+      g.strokeStyle = col.glow; g.globalAlpha = 1 - a; g.lineWidth = 2.5 * dpr;
+      g.beginPath(); g.arc(p.e.t * W, C.yOf(C.pitchOf(p.e, 0), scale) * H, (8 + a * 34 * (0.5 + p.e.v)) * dpr, 0, 7); g.stroke(); g.globalAlpha = 1;
+    }
+  }
+}
+function startLoop() { if (!raf) raf = requestAnimationFrame(frame); }
+function frame() { raf = 0; draw(); if (playing) raf = requestAnimationFrame(frame); }
+
+// ===== 道具のボタン =====
+COLORS.forEach((c, i) => {
+  const b = document.createElement('button'); b.className = 'opt col'; b.dataset.i = i;
+  const d = document.createElement('span'); d.className = 'dot'; d.style.background = c.hex;
+  const t = document.createElement('span'); t.textContent = c.name; b.appendChild(d); b.appendChild(t);
+  b.onclick = () => { color = i; tool = 'draw'; updateUI(); if (ensureAudio() && !playing) playNote({ m: 72, len: 2, c: i, v: 0.8 }, ac.currentTime, 0.15); };
+  $('colors').appendChild(b);
+});
+WIDTH_NAMES.forEach((n, i) => {
+  const b = document.createElement('button'); b.className = 'opt wd'; b.dataset.i = i;
+  const d = document.createElement('span'); d.className = 'bar'; d.style.height = [4, 9, 16][i] + 'px';
+  const t = document.createElement('span'); t.textContent = n; t.style.fontSize = '.72rem'; b.appendChild(d); b.appendChild(t);
+  b.onclick = () => { widthIdx = i; tool = 'draw'; updateUI(); };
+  $('widths').appendChild(b);
+});
+$('t-draw').onclick = () => { tool = 'draw'; updateUI(); };
+$('t-erase').onclick = () => { tool = 'erase'; updateUI(); say('消しゴム：消したい線を指でなぞると、その線が消えます。「もどす」で戻せます。'); };
+$('undo').onclick = () => { if (!undoStack.length) { say('これ以上はもどせません。'); return; } strokes = undoStack.pop(); changed(true); };
+$('clear').onclick = () => { if (!strokes.length) return; pushUndo(); strokes = []; changed(true); say('全部消しました。まちがえたときは「もどす」で戻せます。'); };
+document.querySelectorAll('#scales .opt').forEach((b) => b.onclick = () => { scale = b.dataset.v; if (playing) playing.sched = ac.currentTime - playing.t0; changed(true); });
+document.querySelectorAll('#speeds .opt').forEach((b) => b.onclick = () => {
+  if (playing) { const p = playPos(); speed = b.dataset.v; playing.t0 = ac.currentTime - p * C.SPEEDS[speed]; playing.sched = ac.currentTime - playing.t0; } else speed = b.dataset.v;
+  changed(true);
+});
+// 見本の絵：波の線、のぼる階段、星のような点
+function sampleStrokes() {
+  const wave = [], up = [], dots = [];
+  for (let i = 0; i <= 60; i++) wave.push([r3(0.04 + 0.92 * i / 60), r3(0.62 + 0.16 * Math.sin(i / 60 * Math.PI * 4))]);
+  for (let i = 0; i <= 20; i++) up.push([r3(0.5 + 0.42 * i / 20), r3(0.45 - 0.3 * i / 20)]);
+  [[0.08, 0.3], [0.2, 0.18], [0.32, 0.26], [0.44, 0.12]].forEach((p) => dots.push({ c: 3, w: C.WIDTHS[2], pts: [p] }));
+  return [{ c: 1, w: C.WIDTHS[1], pts: wave }, { c: 0, w: C.WIDTHS[1], pts: up }].concat(dots)
+    .concat([{ c: 2, w: C.WIDTHS[0], pts: [[0.06, 0.88], [0.24, 0.88]] }, { c: 2, w: C.WIDTHS[0], pts: [[0.3, 0.82], [0.48, 0.82]] }]);
+}
+$('sample').onclick = () => { pushUndo(); strokes = sampleStrokes(); changed(true); say('見本の絵を入れました。▶️ を押してみてください。'); };
+
+function updateUI() {
+  $('play').textContent = playing ? '⏹ 止める' : '▶️ 音楽にする';
+  $('loop').classList.toggle('on', loopOn);
+  document.querySelectorAll('#colors .opt').forEach((b) => b.classList.toggle('on', +b.dataset.i === color));
+  document.querySelectorAll('#widths .opt').forEach((b) => b.classList.toggle('on', +b.dataset.i === widthIdx));
+  document.querySelectorAll('#scales .opt').forEach((b) => b.classList.toggle('on', b.dataset.v === scale));
+  document.querySelectorAll('#speeds .opt').forEach((b) => b.classList.toggle('on', b.dataset.v === speed));
+  $('t-draw').classList.toggle('on', tool === 'draw'); $('t-erase').classList.toggle('on', tool === 'erase');
+  $('undo').classList.toggle('off', !undoStack.length); $('clear').classList.toggle('off', !strokes.length);
+  $('empty').hidden = strokes.length > 0 || !!live;
+}
+
+// ===== 作品の保存 =====
+function loadWorks() {
+  try { const a = JSON.parse(lsGet(KEY_WORKS) || '[]'); if (Array.isArray(a)) return a.map(C.cleanWork).filter((w) => w && w.id); } catch (e) {}
+  return [];
+}
+function storeWorks(list) { return lsSet(KEY_WORKS, JSON.stringify(list)); }
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function wMsg(t) { $('w-msg').hidden = !t; $('w-msg').textContent = t || ''; }
+function fmtDate(ms) { if (!ms) return ''; const d = new Date(ms), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + p(d.getMinutes()); }
+function thumb(c, strokesList) {
+  const x = c.getContext('2d'), w = c.width = 144, h = c.height = 108;
+  x.fillStyle = '#0b1030'; x.fillRect(0, 0, w, h); x.lineCap = x.lineJoin = 'round';
+  for (const st of strokesList) {
+    x.strokeStyle = x.fillStyle = COLORS[st.c].hex; x.lineWidth = Math.max(2, st.w * w); x.beginPath();
+    if (st.pts.length === 1) { x.arc(st.pts[0][0] * w, st.pts[0][1] * h, x.lineWidth / 2, 0, 7); x.fill(); }
+    else { st.pts.forEach((p, i) => (i ? x.lineTo(p[0] * w, p[1] * h) : x.moveTo(p[0] * w, p[1] * h))); x.stroke(); }
+  }
+}
+function renderWorks() {
+  const list = loadWorks().sort((a, b) => b.updated - a.updated), box = $('w-list');
+  box.textContent = '';
+  $('w-save').textContent = curId && list.some((w) => w.id === curId) ? '上書き保存' : '保存する';
+  $('w-saveas').hidden = !(curId && list.some((w) => w.id === curId));
+  if (!list.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'まだ保存した作品はありません。'; box.appendChild(p); return; }
+  list.forEach((w) => {
+    const row = document.createElement('div'); row.className = 'work';
+    const c = document.createElement('canvas'); thumb(c, w.strokes);
+    const nm = document.createElement('div'); nm.className = 'nm';
+    const b = document.createElement('b'); b.textContent = w.name + (w.id === curId ? '（今の絵）' : '');
+    const s = document.createElement('span'); s.textContent = fmtDate(w.updated);
+    nm.appendChild(b); nm.appendChild(s);
+    const open = document.createElement('button'); open.textContent = '開く';
+    open.onclick = () => {
+      if (dirty && strokes.length && !confirm('今の絵は、まだ保存していません。保存せずに「' + w.name + '」を開きますか？')) return;
+      stopPlay(); strokes = w.strokes; scale = w.scale; speed = w.speed; curId = w.id; curName = w.name; undoStack = []; dirty = false;
+      changed(false); $('works').classList.remove('open'); say('「' + w.name + '」を開きました。');
+    };
+    const del = document.createElement('button'); del.textContent = '削除'; del.className = 'danger';
+    del.onclick = () => {
+      if (!confirm('「' + w.name + '」を削除します。元に戻せません。よろしいですか？')) return;
+      storeWorks(loadWorks().filter((x) => x.id !== w.id));
+      if (curId === w.id) { curId = ''; dirty = strokes.length > 0; saveDraft(); }
+      renderWorks(); wMsg('削除しました。');
+    };
+    row.appendChild(c); row.appendChild(nm); row.appendChild(open); row.appendChild(del); box.appendChild(row);
+  });
+}
+function saveWork(asNew) {
+  if (!strokes.length) { wMsg('まだ何も描いていません。線を描いてから保存してください。'); return; }
+  const name = $('w-name').value.trim().slice(0, 20);
+  if (!name) { wMsg('名前を入れてください。'); $('w-name').focus(); return; }
+  const list = loadWorks(), body = JSON.stringify(strokes);
+  let i = asNew ? -1 : list.findIndex((w) => w.id === curId);
+  if (i < 0 && list.some((w) => w.name === name && w.scale === scale && w.speed === speed && JSON.stringify(w.strokes) === body)) { wMsg('同じ名前・同じ絵が、もう保存されています。'); return; }   // 連打で2件できないように
+  if (i < 0 && list.length >= C.MAX_WORKS) { wMsg('保存できるのは' + C.MAX_WORKS + '作品までです。いらない作品を削除してください。'); return; }
+  const w = { id: i < 0 ? newId() : curId, name, strokes, scale, speed, updated: Date.now() };
+  if (i < 0) list.push(w); else list[i] = w;
+  if (!storeWorks(list)) { wMsg('保存できませんでした。iPhoneの空きが足りないか、保存が止められています。いらない作品を削除してから、もう一度お試しください。'); return; }
+  curId = w.id; curName = name; dirty = false; saveDraft(); renderWorks(); wMsg('「' + name + '」を保存しました。');
+}
+$('open-works').onclick = () => { stopPlay(); $('w-name').value = curName; wMsg(''); renderWorks(); $('works').classList.add('open'); };
+$('close-works').onclick = () => $('works').classList.remove('open');
+$('w-save').onclick = () => saveWork(false);
+$('w-saveas').onclick = () => saveWork(true);
+$('w-new').onclick = () => {
+  if (dirty && strokes.length && !confirm('今の絵は、まだ保存していません。消して、新しい絵にしますか？')) return;
+  strokes = []; undoStack = []; curId = ''; curName = ''; dirty = false; changed(false);
+  $('works').classList.remove('open'); say('新しい絵です。指で線を描いてください。');
+};
+
+// ===== 投票日（この日はバックアップの書き出しを止める） =====
+function validDay(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3];
+}
+function voteDays() {
+  const raw = lsGet(KEY_VOTE);
+  if (raw === null) return DEFAULT_VOTE.slice();
+  try { const a = JSON.parse(raw); if (Array.isArray(a)) return a.filter((x) => typeof x === 'string' && validDay(x)); } catch (e) {}
+  return DEFAULT_VOTE.slice();
+}
+function today() { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+function isVoteDay() { return voteDays().includes(today()); }
+function updateVoteUI() {
+  const v = isVoteDay();
+  $('vote-bar').hidden = !v;
+  $('b-export').classList.toggle('danger', v);
+  $('b-export').textContent = v ? '投票日のため共有できません' : '作品を書き出す';
+}
+setInterval(updateVoteUI, 30000);
+
+// ===== バックアップ =====
+let exporting = false;
+function download(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+$('b-export').onclick = async () => {
+  updateVoteUI();
+  if (isVoteDay()) { alert('投票日のため共有できません。翌日以降に書き出してください。'); return; }
+  if (exporting) return;
+  const works = loadWorks();
+  if (!works.length) { alert('保存した作品がまだありません。'); return; }
+  exporting = true;
+  try {
+    const d = new Date(), p = (n) => String(n).padStart(2, '0');
+    const name = 'eongaku-backup-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '.json';
+    const blob = new Blob([JSON.stringify({ app: 'eongaku', version: 1, exported: d.toISOString(), works })], { type: 'application/json' });
+    let file = null; try { file = new File([blob], name, { type: 'application/json' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch (e) { if (!e || e.name !== 'AbortError') download(blob, name); }
+    } else download(blob, name);
+  } finally { exporting = false; }
+};
+$('b-import').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (f.size > 5e6) { alert('ファイルが大きすぎます。このアプリのバックアップではないようです。'); return; }
+  let text = ''; try { text = await f.text(); } catch (er) { alert('ファイルを読めませんでした。'); return; }
+  const r = C.readBackup(text);
+  if (r.error) { alert(r.error); return; }
+  if (!r.works.length) { alert('読み込める作品が入っていませんでした。'); return; }
+  const list = loadWorks(); let added = 0, updated = 0, same = 0, full = 0;
+  for (const w of r.works) {
+    if (!w.id) w.id = newId();
+    if (!w.updated) w.updated = Date.now();
+    const i = list.findIndex((x) => x.id === w.id);
+    if (i >= 0) { if (w.updated > list[i].updated) { list[i] = w; updated++; } else same++; }
+    else if (list.length >= C.MAX_WORKS) full++;
+    else { list.push(w); added++; }
+  }
+  if (!storeWorks(list)) { alert('保存できませんでした。iPhoneの空きが足りないようです。'); return; }
+  alert('読み込みました。\n新しく入った作品：' + added + '件\n新しい内容に置きかえた作品：' + updated + '件\nすでにあった作品：' + same + '件' +
+    (r.skipped ? '\n中身が読めず、とばした作品：' + r.skipped + '件' : '') + (full ? '\n' + C.MAX_WORKS + '作品をこえるため、入らなかった作品：' + full + '件' : ''));
+};
+
+// ===== 設定 =====
+$('open-settings').onclick = () => { stopPlay(); $('vote-days').value = voteDays().join('\n'); updateVoteUI(); $('settings').classList.add('open'); };
+$('close-settings').onclick = () => $('settings').classList.remove('open');
+$('vote-save').onclick = () => {
+  const lines = $('vote-days').value.split('\n').map((s) => s.trim()).filter(Boolean);
+  const bad = lines.filter((s) => !validDay(s));
+  if (bad.length) { alert('日付として読めない行があります：「' + bad[0] + '」\n2027-04-25 のように、半角で入れ直してください。'); return; }
+  const days = Array.from(new Set(lines)).sort();
+  if (!days.length && !confirm('投票日が1日も登録されていない状態になります。よろしいですか？')) return;
+  lsSet(KEY_VOTE, JSON.stringify(days));
+  $('vote-days').value = days.join('\n');
+  updateVoteUI();
+  alert('投票日を保存しました。');
+};
+
+// 画面を離れたら音を止める
+window.addEventListener('pagehide', () => { clearTimeout(draftTimer); lsSet(KEY_DRAFT, JSON.stringify({ strokes, scale, speed, loop: loopOn, id: curId, name: curName, dirty })); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (playing) stopPlay('画面を離れたので、音を止めました。'); if (ac && ac.state === 'running') { try { ac.suspend(); } catch (e) {} } }
+  else updateVoteUI();
+});
+
+// ===== オフライン動作と更新の受け取り（サービスワーカー） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded || document.querySelector('.sheet.open') || live) return; // 入力中は読み込み直さない
+    reloaded = true; location.reload();
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = $('ver2').textContent = APP_VERSION;
+resize(); updateUI(); updateVoteUI();
+</script>
+</body>
+</html>

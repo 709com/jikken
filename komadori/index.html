@@ -1,0 +1,811 @@
+<!doctype html>
+<!-- このファイルは「コマ撮りアニメ」の本体です。おもちゃや粘土を少しずつ動かして1コマずつ撮ると、動くアニメになります。 -->
+<!-- 撮ったコマはこのiPhoneの中だけに保存し、送信しません。「動画にする」→「保存・共有する」を押したときだけ、動画をあなたが選んだ先へ渡します。投票日は書き出し・共有を止めます。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>コマ撮りアニメ</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="コマ撮り">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#c9501c">
+<style>
+  :root { --bg:#fbf5f0; --card:#fff; --text:#2b1d14; --sub:#77655a; --accent:#c9501c; --accent-soft:#fbe5d8; --line:#ecdfd5; --danger:#c8372d; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1a1410; --card:#2a211b; --text:#f6ede6; --sub:#b9a89c; --accent:#f08a55; --accent-soft:#4a2d1c; --line:#43362d; --danger:#ef6b61; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { overflow-x:hidden; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.5; }
+  main, .sheet .inner { max-width:600px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 0 10px; }
+  h1 { font-size:1.3rem; margin:0; }
+  button, .filebtn { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  textarea, input[type=text] { font:inherit; font-size:16px; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:9px 10px; width:100%; }
+  textarea { min-height:5em; }
+  input[type=range] { width:100%; accent-color:var(--accent); height:32px; margin:0; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 12px; white-space:nowrap; }
+  #update { display:none; background:var(--accent); color:#fff; border-radius:12px; padding:10px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; }
+  #update button { background:#fff; color:var(--accent); border-radius:99px; padding:6px 14px; font-weight:700; }
+
+  .msg { background:var(--accent-soft); color:var(--text); border-radius:10px; padding:8px 12px; font-size:.88rem; margin:10px 0 0; }
+  .stop { background:#fff5e0; color:#6b4a00; border-radius:10px; padding:8px 12px; font-size:.88rem; margin:10px 0 0; }
+  @media (prefers-color-scheme: dark) { .stop { background:#3a2e12; color:#f3dca6; } }
+  .lbl { font-size:.82rem; color:var(--sub); margin:14px 0 5px; }
+  .row { display:grid; gap:8px; }
+  .row.c3 { grid-template-columns:1fr 1fr 1fr; }
+  .row.c2 { grid-template-columns:1fr 1fr; }
+  .opt { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 4px; text-align:center; font-size:.92rem; min-height:48px; display:flex; align-items:center; justify-content:center; }
+  .opt.src { flex-direction:column; font-size:.86rem; white-space:nowrap; }
+  .opt.src span { font-size:1.4rem; line-height:1.2; }
+  .opt.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+  .opt:disabled { opacity:.4; }
+  .primary { background:var(--accent); color:#fff; border-radius:14px; padding:14px 18px; font-weight:700; font-size:1.05rem; width:100%; margin-top:12px; min-height:54px; }
+  .primary.off { opacity:.45; }
+  .plain { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; }
+  .dangerbtn { background:none; color:var(--danger); border:1px solid var(--danger); border-radius:12px; padding:10px 16px; margin-top:22px; }
+  .note { font-size:.8rem; color:var(--sub); margin:8px 0 0; }
+  footer { text-align:center; font-size:.78rem; color:var(--sub); margin-top:18px; }
+
+  /* 作品の一覧 */
+  .work { display:flex; gap:12px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px; margin-top:10px; width:100%; text-align:left; }
+  .work .th { width:64px; height:64px; border-radius:10px; background:var(--accent-soft); flex:none; object-fit:cover; display:flex; align-items:center; justify-content:center; font-size:1.6rem; }
+  .work .nm { font-weight:700; overflow-wrap:anywhere; }
+  .work .meta { font-size:.8rem; color:var(--sub); }
+  #empty { text-align:center; color:var(--sub); padding:26px 8px 8px; }
+
+  /* 撮影の舞台 */
+  #stage { position:relative; margin:0 auto; border-radius:14px; overflow:hidden; background:#17110d; box-shadow:0 4px 18px rgba(90,40,10,.28); }
+  #stage.drawing { touch-action:none; }
+  #cam, #view { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #cam { object-fit:cover; }
+  #hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; color:#e9dcd2; padding:18px; font-size:.95rem; }
+  #rec { position:absolute; left:8px; top:8px; background:#c8372d; color:#fff; border-radius:99px; font-size:.78rem; padding:2px 10px; font-weight:700; }
+  .toprow { display:flex; gap:8px; align-items:center; margin:4px 0 10px; }
+  .toprow input { flex:1; min-width:0; }
+  .pens { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; align-items:center; }
+  .pen { width:40px; height:40px; border-radius:50%; border:3px solid var(--line); flex:none; }
+  .pen.on { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
+  .pens .plain { padding:8px 12px; font-size:.88rem; }
+
+  /* コマの一覧 */
+  #strip { display:flex; gap:6px; overflow-x:auto; padding:4px 2px 8px; -webkit-overflow-scrolling:touch; }
+  .fr { position:relative; flex:none; padding:0; background:none; border:3px solid transparent; border-radius:8px; line-height:0; }
+  .fr img { height:64px; width:auto; border-radius:5px; display:block; background:#ddd; }
+  .fr.on { border-color:var(--accent); }
+  .fr b { position:absolute; left:3px; bottom:3px; background:rgba(0,0,0,.6); color:#fff; font-size:.66rem; line-height:1.3; border-radius:5px; padding:0 4px; font-weight:400; }
+  .slide { display:flex; align-items:center; gap:10px; }
+  .slide span { flex:none; min-width:5.2em; text-align:right; font-size:.9rem; }
+  .check { display:flex; align-items:center; gap:8px; margin-top:6px; font-size:.95rem; }
+  .check input { width:22px; height:22px; accent-color:var(--accent); }
+  #out { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin-top:12px; }
+  #out video { width:100%; max-height:46vh; border-radius:10px; background:#000; display:block; }
+
+  .sheet { position:fixed; inset:0; background:var(--bg); overflow:auto; display:none; z-index:10; }
+  .sheet.open { display:block; }
+  #settings { z-index:20; }
+  .sheet h2 { font-size:1.15rem; margin:4px 0 12px; }
+  label.f { display:block; font-size:.85rem; color:var(--sub); margin:10px 0 4px; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .actions .primary { width:auto; margin-top:0; font-size:1rem; min-height:0; padding:12px 18px; }
+</style>
+</head>
+<body>
+<main>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <header>
+    <h1>🎬 コマ撮りアニメ</h1>
+    <button class="iconbtn" id="open-settings">⚙️ 設定</button>
+  </header>
+  <div class="msg">おもちゃや粘土を少し動かして1コマ撮る。これをくり返すと、動くアニメになります。</div>
+  <div class="stop" id="vote-bar" hidden>きょうは投票日のため、動画の書き出し・共有を止めています。撮る・見ることはできます。</div>
+  <button class="primary" id="new-work">＋ 新しい作品を作る</button>
+  <div id="works"></div>
+  <div id="empty" hidden>まだ作品がありません。<br>上のボタンから、さいしょの作品を作りましょう。</div>
+  <p class="note" id="usage-all"></p>
+  <p class="note">👋 まわりの人を写すときは、一声かけてからにしましょう。</p>
+  <p class="note">🔒 撮ったコマは、このiPhoneの中だけに保存します。送信はしません。</p>
+  <footer>版 <span id="ver"></span></footer>
+</main>
+
+<!-- 作品を作る画面 -->
+<div class="sheet" id="editor">
+  <div class="inner">
+    <div class="toprow">
+      <button class="iconbtn" id="back">← 一覧</button>
+      <input type="text" id="name" maxlength="30" aria-label="作品の名前" placeholder="作品の名前" autocomplete="off">
+    </div>
+    <div class="stop" id="vote-bar2" hidden>きょうは投票日のため、動画の書き出し・共有を止めています。</div>
+
+    <div id="stage">
+      <video id="cam" playsinline muted autoplay hidden></video>
+      <canvas id="view" aria-label="コマの表示"></canvas>
+      <div id="hint"></div>
+      <div id="rec" hidden>● 動画を作っています</div>
+    </div>
+    <button class="primary" id="shoot" hidden>📸 撮る</button>
+    <div class="msg" id="msg"></div>
+
+    <div class="lbl">コマを足す方法</div>
+    <div class="row c3">
+      <button class="opt src" id="m-camera"><span>📷</span>カメラ</button>
+      <label class="opt src filebtn" for="file"><span>🖼</span>写真を選ぶ</label>
+      <button class="opt src" id="m-draw"><span>✏️</span>指で描く</button>
+    </div>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+    <div class="row" style="margin-top:8px" id="flip-row" hidden>
+      <button class="opt" id="flip">🔄 前と後ろのカメラを切り替える</button>
+    </div>
+    <div class="pens" id="pens" hidden>
+      <button class="pen on" data-c="#222222" style="background:#222" aria-label="黒"></button>
+      <button class="pen" data-c="#e03a2f" style="background:#e03a2f" aria-label="赤"></button>
+      <button class="pen" data-c="#2267d8" style="background:#2267d8" aria-label="青"></button>
+      <button class="pen" data-c="#2e9e4f" style="background:#2e9e4f" aria-label="緑"></button>
+      <button class="pen" data-c="#f2b600" style="background:#f2b600" aria-label="黄"></button>
+      <button class="pen" data-c="#ffffff" style="background:#fff" aria-label="消しゴム"></button>
+      <button class="plain" id="draw-clear">ぜんぶ消す</button>
+    </div>
+    <div id="orient-box" hidden>
+      <div class="lbl">コマの向き（1コマ目を撮るまで変えられます）</div>
+      <div class="row c2">
+        <button class="opt" id="o-port">たて長</button>
+        <button class="opt" id="o-land">よこ長</button>
+      </div>
+    </div>
+
+    <div class="lbl">前のコマをうっすら重ねる</div>
+    <div class="slide"><input type="range" id="onion" min="0" max="80" step="5" aria-label="前のコマの濃さ"><span id="onion-v"></span></div>
+
+    <div class="lbl" id="strip-lbl">コマの一覧</div>
+    <div id="strip"></div>
+    <div class="row c3" id="frame-tools" hidden>
+      <button class="opt" id="f-prev">◀ 前へ</button>
+      <button class="opt" id="f-del">🗑 消す</button>
+      <button class="opt" id="f-next">後ろへ ▶</button>
+    </div>
+
+    <div class="lbl">再生</div>
+    <button class="primary" id="play" style="margin-top:0">▶ 再生する</button>
+    <div class="slide" style="margin-top:8px"><input type="range" id="fps" min="1" max="24" step="1" aria-label="再生の速さ"><span id="fps-v"></span></div>
+    <label class="check"><input type="checkbox" id="loop"> くり返し再生する</label>
+
+    <div class="lbl">動画にして残す</div>
+    <button class="primary" id="export" style="margin-top:0">🎞 動画にする</button>
+    <p class="note">「くり返し再生する」に印があるときは、3回くり返した動画になります。</p>
+    <div id="out" hidden>
+      <video id="out-video" controls playsinline muted></video>
+      <button class="primary" id="share">💾 保存・共有する</button>
+      <p class="note" id="out-note"></p>
+    </div>
+
+    <p class="note" id="usage"></p>
+    <p class="note">👋 まわりの人を写すときは、一声かけてからにしましょう。</p>
+    <p class="note">🔒 カメラの映像は、このiPhoneの中でコマにするだけです。送信はしません。</p>
+    <button class="dangerbtn" id="del-work">この作品を消す</button>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div class="sheet" id="settings">
+  <div class="inner">
+    <h2>設定</h2>
+    <label class="f" for="vote-days">投票日（1行に1日。例：2027-04-25）</label>
+    <textarea id="vote-days" inputmode="text" autocapitalize="off" spellcheck="false"></textarea>
+    <p class="note">投票日の当日（0時からその日の終わりまで）は、動画の書き出し・共有を止めます。</p>
+    <div class="actions">
+      <button class="primary" id="vote-save">投票日を保存</button>
+      <button class="plain" id="close-settings">閉じる</button>
+    </div>
+    <p class="note" style="margin-top:22px">作品とコマは、このiPhoneの中だけに保存しています。アプリを消したり、Safariの「履歴とWebサイトデータを消去」をしたりすると、作品も消えます。残したい作品は「動画にする」で動画にして、写真アプリなどに保存してください。</p>
+    <p class="note">コマが増えると、iPhoneの空きを使います。1コマはおよそ30〜80KBです（1作品 300コマまで）。</p>
+    <p class="note">作品の名前に、個人を特定できる情報は書かないでください。</p>
+    <p class="note">版 <span id="ver2"></span></p>
+  </div>
+</div>
+
+<script>
+// このスクリプトは、コマの撮影（カメラ・写真・指で描く）、端末内への保存、再生、動画への書き出し、投票日の停止、オフライン対応をまとめて受け持ちます。
+const APP_VERSION = '1.0.0';
+const $ = (id) => document.getElementById(id);
+const KEY_VOTE = 'komadori:voteDays', KEY_ONION = 'komadori:onion';
+const DEFAULT_VOTE = ['2027-04-25'];
+const MAX_FRAMES = 300;
+const VOTE_MSG = '投票日のため共有できません。翌日以降に書き出し・共有してください。';
+
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+// ===== 投票日（この日は書き出し・共有を止める） =====
+function validDay(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3];
+}
+function voteDays() {
+  const raw = lsGet(KEY_VOTE);
+  if (raw === null) return DEFAULT_VOTE.slice();
+  try { const a = JSON.parse(raw); if (Array.isArray(a)) return a.filter((x) => typeof x === 'string' && validDay(x)); } catch (e) {}
+  return DEFAULT_VOTE.slice();
+}
+function today() {
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function isVoteDay() { return voteDays().includes(today()); }
+function updateVoteUI() {
+  const v = isVoteDay();
+  $('vote-bar').hidden = $('vote-bar2').hidden = !v;
+  $('export').classList.toggle('off', v);
+  $('share').classList.toggle('off', v);
+  if (!recording) $('export').textContent = v ? '投票日のため共有できません' : '🎞 動画にする';
+  $('share').textContent = v ? '投票日のため共有できません' : '💾 保存・共有する';
+}
+setInterval(updateVoteUI, 30000);
+
+// ===== 端末内の保存（IndexedDB） =====
+let db = null;
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('komadori', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('works')) d.createObjectStore('works', { keyPath: 'id' });   // 作品（名前・速さ・コマの順番）
+      if (!d.objectStoreNames.contains('frames')) d.createObjectStore('frames', { keyPath: 'id' }); // コマの画像（縮小したJPEG）
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function tx(stores, mode, fn) {
+  return new Promise((res, rej) => {
+    const t = db.transaction(stores, mode); let out;
+    t.oncomplete = () => res(out);
+    t.onerror = t.onabort = () => rej(t.error || new Error('abort'));
+    out = fn(t);
+  });
+}
+function getOne(store, key) {
+  return new Promise((res, rej) => {
+    const r = db.transaction(store).objectStore(store).get(key);
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+function getAll(store) {
+  return new Promise((res, rej) => {
+    const r = db.transaction(store).objectStore(store).getAll();
+    r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error);
+  });
+}
+function newId() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
+// 欠けた項目を補う（変な値を画面に出さない）
+function fixWork(w) {
+  if (!w || typeof w.id !== 'string') return null;
+  if (typeof w.name !== 'string' || !w.name.trim()) w.name = '名前のない作品';
+  w.fps = Math.round(Number(w.fps)); if (!(w.fps >= 1 && w.fps <= 24)) w.fps = 8;
+  w.loop = w.loop !== false;
+  const land = Number(w.w) > Number(w.h);
+  w.w = land ? 640 : 480; w.h = land ? 480 : 640;
+  w.frames = (Array.isArray(w.frames) ? w.frames : []).filter((f) => f && typeof f.id === 'string').map((f) => ({ id: f.id, bytes: Number(f.bytes) > 0 ? Number(f.bytes) : 0 }));
+  if (!(Number(w.created) > 0)) w.created = Date.now();
+  if (!(Number(w.updated) > 0)) w.updated = w.created;
+  return w;
+}
+function workBytes(w) { return w.frames.reduce((s, f) => s + f.bytes, 0); }
+function fmtBytes(n) { return n < 1048576 ? '約 ' + Math.round(n / 1024) + ' KB' : '約 ' + (n / 1048576).toFixed(1) + ' MB'; }
+
+// ===== 作品の一覧 =====
+let works = [];
+let listUrls = [];
+async function renderList() {
+  listUrls.forEach((u) => URL.revokeObjectURL(u)); listUrls = [];
+  works.sort((a, b) => b.updated - a.updated);
+  const box = $('works'); box.textContent = '';
+  $('empty').hidden = works.length > 0;
+  let total = 0, count = 0;
+  for (const w of works) {
+    total += workBytes(w); count += w.frames.length;
+    const b = document.createElement('button'); b.className = 'work';
+    let th;
+    if (w.frames.length) {
+      th = document.createElement('img'); th.alt = '';
+      getOne('frames', w.frames[0].id).then((f) => {
+        if (!f || !f.data) return;
+        const u = URL.createObjectURL(new Blob([f.data], { type: 'image/jpeg' })); listUrls.push(u); th.src = u;
+      }).catch(() => {});
+    } else { th = document.createElement('div'); th.textContent = '🎬'; }
+    th.className = 'th';
+    const d = document.createElement('div');
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = w.name;
+    const mt = document.createElement('div'); mt.className = 'meta';
+    mt.textContent = w.frames.length ? w.frames.length + 'コマ・' + fmtBytes(workBytes(w)) : 'まだコマがありません';
+    d.append(nm, mt); b.append(th, d);
+    b.onclick = () => openWork(w.id);
+    box.append(b);
+  }
+  $('usage-all').textContent = '📦 使っている量の目安：' + (count ? fmtBytes(total) + '（全部で ' + count + 'コマ）' : 'まだ 0 です');
+}
+let creating = false;
+$('new-work').onclick = async () => {
+  if (creating || !db) return;   // 連打で2つ作らない
+  creating = true;
+  try {
+    const w = fixWork({ id: newId(), name: '作品 ' + (works.length + 1), fps: 8, loop: true, w: 480, h: 640, frames: [], created: Date.now() });
+    await tx('works', 'readwrite', (t) => { t.objectStore('works').put(w); });
+    works.push(w);
+    await openWork(w.id);
+  } catch (e) { alert('作品を作れませんでした。iPhoneの空きが足りないかもしれません。'); }
+  finally { creating = false; }
+};
+
+// ===== 作品を作る画面 =====
+let cur = null;               // 開いている作品
+const imgs = new Map();       // コマの画像（id → 画像）
+let sel = -1;                 // 選んでいるコマ
+let mode = 'view';            // view（見る）／camera／draw
+let onion = parseInt(lsGet(KEY_ONION), 10); if (!(onion >= 0 && onion <= 80)) onion = 35;
+let playing = false, playTimer = 0, recording = false, recAbort = null;
+let outBlob = null, outUrl = '';
+const cv = $('view'), ctx = cv.getContext('2d');
+const video = $('cam');
+const drawCv = document.createElement('canvas'), dctx = drawCv.getContext('2d');
+let penColor = '#222222';
+
+function say(t) { $('msg').textContent = t; }
+function loadImg(id, buf) {
+  return new Promise((res) => {
+    const url = URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' })), img = new Image();
+    img.onload = () => { imgs.set(id, img); res(true); };
+    img.onerror = () => { URL.revokeObjectURL(url); res(false); };
+    img.src = url;
+  });
+}
+function dropImg(id) { const im = imgs.get(id); if (im) { URL.revokeObjectURL(im.src); imgs.delete(id); } }
+function clearDraw() { drawCv.width = cur.w; drawCv.height = cur.h; dctx.fillStyle = '#fff'; dctx.fillRect(0, 0, cur.w, cur.h); }
+function saveWork() { cur.updated = Date.now(); return tx('works', 'readwrite', (t) => { t.objectStore('works').put(cur); }); }
+
+async function openWork(id) {
+  const w = works.find((x) => x.id === id); if (!w) return;
+  cur = w; sel = w.frames.length - 1; mode = 'view';
+  $('name').value = w.name; $('fps').value = w.fps; $('loop').checked = w.loop; $('onion').value = onion;
+  clearDraw(); clearOut();
+  $('editor').classList.add('open'); $('editor').scrollTop = 0;
+  say('コマを読み込んでいます…');
+  updateUI(); resize();
+  // こわれて読めないコマは一覧から外す（保存の中身は、次にコマを足したり消したりしたときに直る）
+  const ok = [];
+  for (const f of w.frames) {
+    let rec = null; try { rec = await getOne('frames', f.id); } catch (e) {}
+    if (cur !== w) return;
+    if (rec && rec.data && await loadImg(f.id, rec.data)) ok.push(f);
+  }
+  if (cur !== w) return;
+  w.frames = ok; sel = ok.length - 1;
+  say(ok.length ? '「カメラ」「写真を選ぶ」「指で描く」でコマを足せます。「再生する」で動きを見られます。' : 'まず「カメラ」を押して、1コマ目を撮りましょう。カメラがなくても「写真を選ぶ」「指で描く」で作れます。');
+  updateUI(); renderStrip(); render();
+}
+function closeWork() {
+  stopPlay(); if (recAbort) recAbort(); stopCamera(); clearOut();
+  imgs.forEach((im) => URL.revokeObjectURL(im.src)); imgs.clear();
+  cur = null; mode = 'view';
+  $('editor').classList.remove('open');
+  renderList();
+}
+$('back').onclick = closeWork;
+$('name').onchange = () => {
+  if (!cur) return;
+  const v = $('name').value.trim();
+  if (!v) { $('name').value = cur.name; return; }
+  cur.name = v; saveWork().catch(() => {});
+};
+$('del-work').onclick = async () => {
+  if (!cur || recording) return;
+  if (!confirm('「' + cur.name + '」を消します。' + (cur.frames.length ? cur.frames.length + 'コマすべてが消え、' : '') + '元に戻せません。よろしいですか？')) return;
+  const w = cur;
+  try {
+    await tx(['works', 'frames'], 'readwrite', (t) => { w.frames.forEach((f) => t.objectStore('frames').delete(f.id)); t.objectStore('works').delete(w.id); });
+    works = works.filter((x) => x !== w);
+    closeWork();
+  } catch (e) { alert('消せませんでした。もう一度お試しください。'); }
+};
+
+// 画面の大きさに合わせて舞台の大きさを決める
+function resize() {
+  if (!cur) return;
+  const availW = Math.min($('stage').parentElement.clientWidth - 32, 560), maxH = Math.round(window.innerHeight * 0.5);
+  let w = availW, h = w * cur.h / cur.w;
+  if (h > maxH) { h = maxH; w = h * cur.w / cur.h; }
+  $('stage').style.width = Math.round(w) + 'px'; $('stage').style.height = Math.round(h) + 'px';
+}
+window.addEventListener('resize', resize);
+
+function lastImg() { return cur && cur.frames.length ? imgs.get(cur.frames[cur.frames.length - 1].id) : null; }
+function drawOnion() {
+  const im = lastImg();
+  if (im && onion > 0) { ctx.globalAlpha = onion / 100; ctx.drawImage(im, 0, 0, cur.w, cur.h); ctx.globalAlpha = 1; }
+}
+// 舞台を描く（カメラのときは映像の上に前のコマをうっすら重ねる）
+function render() {
+  if (!cur || playing || recording) return;
+  if (cv.width !== cur.w || cv.height !== cur.h) { cv.width = cur.w; cv.height = cur.h; }
+  ctx.globalAlpha = 1; ctx.clearRect(0, 0, cur.w, cur.h);
+  let hint = '';
+  if (mode === 'camera') drawOnion();
+  else if (mode === 'draw') { ctx.drawImage(drawCv, 0, 0); drawOnion(); }
+  else {
+    const im = sel >= 0 && cur.frames[sel] ? imgs.get(cur.frames[sel].id) : null;
+    if (im) ctx.drawImage(im, 0, 0, cur.w, cur.h); else hint = 'ここにコマが映ります';
+  }
+  $('hint').textContent = hint; $('hint').hidden = !hint;
+}
+function updateUI() {
+  if (!cur) return;
+  $('m-camera').classList.toggle('on', mode === 'camera');
+  $('m-draw').classList.toggle('on', mode === 'draw');
+  $('flip-row').hidden = mode !== 'camera';
+  $('pens').hidden = mode !== 'draw';
+  $('cam').hidden = mode !== 'camera';
+  $('stage').classList.toggle('drawing', mode === 'draw');
+  $('shoot').hidden = mode === 'view';
+  $('shoot').textContent = mode === 'draw' ? '✏️ この絵をコマにする' : '📸 撮る';
+  $('orient-box').hidden = cur.frames.length > 0;
+  $('o-port').classList.toggle('on', cur.h > cur.w); $('o-land').classList.toggle('on', cur.w > cur.h);
+  $('onion-v').textContent = onion ? onion + '％' : '重ねない';
+  $('fps-v').textContent = '1秒に' + cur.fps + 'コマ';
+  $('play').textContent = playing ? '■ 止める' : '▶ 再生する';
+  $('frame-tools').hidden = !(sel >= 0 && cur.frames.length);
+  $('f-prev').disabled = sel <= 0; $('f-next').disabled = sel >= cur.frames.length - 1;
+  const n = cur.frames.length;
+  $('strip-lbl').textContent = 'コマの一覧（' + n + 'コマ' + (n ? '・' + (n / cur.fps).toFixed(1) + '秒' : '') + '）';
+  $('usage').textContent = '📦 この作品が使っている量の目安：' + (n ? fmtBytes(workBytes(cur)) + '（' + n + 'コマ）' : 'まだ 0 です');
+  updateVoteUI();
+}
+function renderStrip(scrollEnd) {
+  const box = $('strip'); box.textContent = '';
+  cur.frames.forEach((f, i) => {
+    const b = document.createElement('button'); b.className = 'fr' + (i === sel ? ' on' : ''); b.setAttribute('aria-label', (i + 1) + 'コマ目');
+    const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy';
+    const src = imgs.get(f.id); if (src) im.src = src.src;
+    im.width = Math.round(64 * cur.w / cur.h); im.height = 64;
+    const n = document.createElement('b'); n.textContent = i + 1;
+    b.append(im, n);
+    b.onclick = () => { if (playing || recording) return; sel = i; renderStrip(); updateUI(); render(); };
+    box.append(b);
+  });
+  if (!cur.frames.length) { const p = document.createElement('p'); p.className = 'note'; p.style.margin = '0'; p.textContent = 'まだコマがありません。'; box.append(p); }
+  const on = box.querySelector('.fr.on');
+  if (scrollEnd) box.scrollLeft = box.scrollWidth; else if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+// ===== カメラ =====
+let stream = null, facing = 'environment', camBusy = false;
+function stopCamera() {
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  video.srcObject = null;
+}
+async function startCamera() {
+  if (camBusy || !cur || recording) return;
+  stopPlay();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('このブラウザではカメラが使えません。「写真を選ぶ」か「指で描く」でコマを作れます。'); return; }
+  camBusy = true;
+  try {
+    stopCamera();
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    if (document.hidden || !cur) { s.getTracks().forEach((t) => t.stop()); return; }
+    stream = s; video.srcObject = s; mode = 'camera';
+    updateUI();
+    try { await video.play(); } catch (e) {}
+    say(cur.frames.length ? '前のコマがうっすら見えます。おもちゃを少しだけ動かして「撮る」を押しましょう。' : 'iPhoneを動かないように置いて、「撮る」を押しましょう。');
+  } catch (e) {
+    stopCamera(); if (mode === 'camera') mode = 'view';
+    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) say('カメラが許可されませんでした。iPhoneの設定で、このページのカメラを「許可」にするとまた使えます。「写真を選ぶ」か「指で描く」でもコマを作れます。');
+    else if (e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError')) say('使えるカメラが見つかりませんでした。「写真を選ぶ」か「指で描く」でコマを作れます。');
+    else say('カメラを始められませんでした。ほかのアプリがカメラを使っていないか確かめてください。「写真を選ぶ」か「指で描く」でもコマを作れます。');
+  } finally { camBusy = false; updateUI(); render(); }
+}
+$('m-camera').onclick = () => {
+  if (mode === 'camera') { stopCamera(); mode = 'view'; say('カメラを止めました。'); updateUI(); render(); } else startCamera();
+};
+$('flip').onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; startCamera(); };
+$('m-draw').onclick = () => {
+  if (!cur || recording) return;
+  stopPlay();
+  if (mode === 'draw') { mode = 'view'; say('描くのをやめました。絵はそのまま残っています。'); }
+  else { stopCamera(); mode = 'draw'; say('上の白いところに指で描いて、「この絵をコマにする」を押します。絵は残るので、少し描き足して次のコマにできます。'); }
+  updateUI(); render();
+};
+$('o-port').onclick = () => setOrient(480, 640);
+$('o-land').onclick = () => setOrient(640, 480);
+function setOrient(w, h) {
+  if (!cur || cur.frames.length || recording) return;
+  cur.w = w; cur.h = h; clearDraw(); saveWork().catch(() => {});
+  resize(); updateUI(); render();
+}
+
+// ===== コマを足す =====
+// 元の絵を、コマの形いっぱいに（はみ出す分は切って）描く
+function coverDraw(c, el, sw, sh) {
+  const k = Math.max(c.width / sw, c.height / sh), dw = sw * k, dh = sh * k;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(el, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+}
+function frameCanvas() { const c = document.createElement('canvas'); c.width = cur.w; c.height = cur.h; return c; }
+async function addFrame(c) {
+  const w = cur;
+  if (w.frames.length >= MAX_FRAMES) { say('1つの作品は ' + MAX_FRAMES + 'コマまでです。新しい作品を作ってください。'); return false; }
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.82));
+  if (!blob) { say('コマを作れませんでした。もう一度お試しください。'); return false; }
+  const buf = await blob.arrayBuffer();
+  if (cur !== w) return false;
+  const f = { id: newId(), bytes: buf.byteLength };
+  w.frames.push(f); w.updated = Date.now();
+  try {
+    await tx(['works', 'frames'], 'readwrite', (t) => { t.objectStore('frames').put({ id: f.id, workId: w.id, data: buf }); t.objectStore('works').put(w); });
+  } catch (e) {
+    w.frames.splice(w.frames.indexOf(f), 1);
+    say('保存できませんでした。iPhoneの空きが足りないかもしれません。いらない作品やコマを消してください。');
+    updateUI(); return false;
+  }
+  await loadImg(f.id, buf);
+  if (cur !== w) return false;
+  sel = w.frames.length - 1; clearOut();
+  return true;
+}
+let shooting = false;
+$('shoot').onclick = async () => {
+  if (shooting || !cur || playing || recording) return;   // 連打で同じコマを2枚作らない
+  shooting = true;
+  try {
+    const c = frameCanvas();
+    if (mode === 'camera') {
+      if (!stream || video.readyState < 2 || !video.videoWidth) { say('カメラの準備ができていません。少し待ってから押してください。'); return; }
+      coverDraw(c, video, video.videoWidth, video.videoHeight);
+    } else if (mode === 'draw') c.getContext('2d').drawImage(drawCv, 0, 0);
+    else return;
+    if (await addFrame(c)) {
+      say(cur.frames.length + 'コマ目を撮りました。' + (mode === 'camera' ? '少し動かして、また「撮る」。' : '少し描き足して、また押しましょう。'));
+      updateUI(); renderStrip(true); render();
+    }
+  } finally { shooting = false; }
+};
+$('file').onchange = async () => {
+  const files = Array.from($('file').files || []);
+  $('file').value = '';
+  if (!files.length || !cur || shooting || recording) return;
+  shooting = true; stopPlay();
+  let added = 0, bad = 0;
+  try {
+    for (const file of files) {
+      if (!cur) break;
+      const url = URL.createObjectURL(file);
+      const img = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = url; });
+      if (img && img.naturalWidth && cur) {
+        const c = frameCanvas(); coverDraw(c, img, img.naturalWidth, img.naturalHeight);
+        if (await addFrame(c)) added++; else { URL.revokeObjectURL(url); break; }
+      } else bad++;
+      URL.revokeObjectURL(url);
+    }
+    if (!cur) return;
+    if (added) say('写真から ' + added + 'コマ足しました。' + (bad ? '（読み込めなかった写真が ' + bad + '枚ありました）' : ''));
+    else if (bad) say('この写真は読み込めませんでした。別の写真を選んでください。');
+    updateUI(); renderStrip(true); render();
+  } finally { shooting = false; }
+};
+
+// ===== 指で描く =====
+let stroke = null;
+function drawPos(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cur.w / r.width, y: (e.clientY - r.top) * cur.h / r.height }; }
+$('stage').addEventListener('pointerdown', (e) => {
+  if (mode !== 'draw' || playing || recording) return;
+  stroke = drawPos(e); try { $('stage').setPointerCapture(e.pointerId); } catch (_) {}
+  dctx.fillStyle = penColor; dctx.beginPath(); dctx.arc(stroke.x, stroke.y, penColor === '#ffffff' ? 16 : 5, 0, 7); dctx.fill(); render();
+});
+$('stage').addEventListener('pointermove', (e) => {
+  if (!stroke || mode !== 'draw') return;
+  const p = drawPos(e);
+  dctx.strokeStyle = penColor; dctx.lineWidth = penColor === '#ffffff' ? 32 : 10; dctx.lineCap = dctx.lineJoin = 'round';
+  dctx.beginPath(); dctx.moveTo(stroke.x, stroke.y); dctx.lineTo(p.x, p.y); dctx.stroke();
+  stroke = p; render();
+});
+['pointerup', 'pointercancel'].forEach((n) => $('stage').addEventListener(n, () => { stroke = null; }));
+document.querySelectorAll('.pen').forEach((b) => b.onclick = () => {
+  penColor = b.dataset.c; document.querySelectorAll('.pen').forEach((x) => x.classList.toggle('on', x === b));
+});
+$('draw-clear').onclick = () => { if (cur) { clearDraw(); render(); } };
+
+// ===== 重ねる濃さ・コマの入れ替え・削除 =====
+$('onion').oninput = () => { onion = +$('onion').value; lsSet(KEY_ONION, String(onion)); updateUI(); render(); };
+async function moveFrame(d) {
+  if (!cur || playing || recording || shooting) return;
+  const j = sel + d; if (sel < 0 || j < 0 || j >= cur.frames.length) return;
+  const a = cur.frames; [a[sel], a[j]] = [a[j], a[sel]]; sel = j; clearOut();
+  renderStrip(); updateUI(); render();
+  try { await saveWork(); } catch (e) { say('並べ替えを保存できませんでした。'); }
+}
+$('f-prev').onclick = () => moveFrame(-1);
+$('f-next').onclick = () => moveFrame(1);
+$('f-del').onclick = async () => {
+  if (!cur || playing || recording || shooting || sel < 0 || !cur.frames[sel]) return;
+  if (!confirm((sel + 1) + 'コマ目を消します。元に戻せません。よろしいですか？')) return;
+  const f = cur.frames[sel], at = sel;
+  cur.frames.splice(at, 1); cur.updated = Date.now();
+  try {
+    await tx(['works', 'frames'], 'readwrite', (t) => { t.objectStore('frames').delete(f.id); t.objectStore('works').put(cur); });
+  } catch (e) { cur.frames.splice(at, 0, f); say('消せませんでした。もう一度お試しください。'); return; }
+  dropImg(f.id); sel = Math.min(at, cur.frames.length - 1); clearOut();
+  say('コマを消しました。');
+  renderStrip(); updateUI(); render();
+};
+
+// ===== 再生 =====
+function showFrame(i) {
+  const im = imgs.get(cur.frames[i].id);
+  ctx.globalAlpha = 1;
+  if (im) ctx.drawImage(im, 0, 0, cur.w, cur.h); else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cur.w, cur.h); }
+}
+function stopPlay() {
+  if (!playing) return;
+  playing = false; clearTimeout(playTimer);
+  if (cur) { updateUI(); render(); }
+}
+function startPlay() {
+  if (!cur || recording) return;
+  if (!cur.frames.length) { say('まだコマがありません。先にコマを足してください。'); return; }
+  render(); playing = true; $('hint').hidden = true; updateUI();
+  let i = 0;
+  const step = () => {
+    if (!playing || !cur) return;
+    if (i >= cur.frames.length) { if (cur.loop) i = 0; else { stopPlay(); return; } }
+    showFrame(i); i++;
+    playTimer = setTimeout(step, 1000 / cur.fps);
+  };
+  step();
+}
+$('play').onclick = () => { if (playing) stopPlay(); else startPlay(); };
+$('fps').oninput = () => { if (!cur) return; cur.fps = +$('fps').value; updateUI(); };
+$('fps').onchange = () => { if (cur) { clearOut(); saveWork().catch(() => {}); } };
+$('loop').onchange = () => { if (cur) { cur.loop = $('loop').checked; clearOut(); saveWork().catch(() => {}); } };
+
+// ===== 動画にする（書き出し）と共有 =====
+function clearOut() {
+  outBlob = null; if (outUrl) { URL.revokeObjectURL(outUrl); outUrl = ''; }
+  $('out-video').removeAttribute('src'); $('out').hidden = true;
+}
+function pickMime() {
+  if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+  return ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+}
+$('export').onclick = async () => {
+  updateVoteUI();
+  if (isVoteDay()) { alert(VOTE_MSG); return; }
+  if (!cur || recording) return;
+  if (!cur.frames.length) { say('まだコマがありません。先にコマを足してください。'); return; }
+  const mime = cv.captureStream ? pickMime() : '';
+  if (!mime) {
+    say('このiPhone（ブラウザ）では、動画ファイルを作る仕組みが使えません。代わりに、iPhoneの「画面収録」で「再生する」の様子を録画すると残せます。');
+    $('msg').scrollIntoView({ block: 'center' }); return;
+  }
+  stopPlay(); stopCamera(); if (mode === 'camera') mode = 'view';
+  clearOut(); render();
+  recording = true; $('rec').hidden = false; $('hint').hidden = true; $('export').textContent = '動画を作っています…'; updateUI();
+  $('stage').scrollIntoView({ block: 'center' });
+  const w = cur, n = w.frames.length, total = n * (w.loop ? 3 : 1), fps = w.fps;
+  let blob = null;
+  try {
+    blob = await new Promise((res, rej) => {
+      const st = cv.captureStream(30), chunks = [];
+      const rec = new MediaRecorder(st, { mimeType: mime, videoBitsPerSecond: 2500000 });
+      let timer = 0, aborted = false;
+      const finish = () => { clearInterval(timer); recAbort = null; st.getTracks().forEach((t) => t.stop()); };
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onerror = () => { finish(); rej(new Error('rec')); };
+      rec.onstop = () => { finish(); if (aborted) rej(new Error('abort')); else res(new Blob(chunks, { type: mime.split(';')[0] })); };
+      recAbort = () => { aborted = true; try { rec.stop(); } catch (e) { finish(); rej(new Error('abort')); } };
+      showFrame(0);
+      rec.start();
+      const t0 = performance.now();
+      timer = setInterval(() => {
+        const i = Math.floor((performance.now() - t0) / 1000 * fps);
+        if (i >= total) { clearInterval(timer); try { rec.stop(); } catch (e) { finish(); rej(e); } return; }
+        showFrame(i % n);   // 同じコマでも描き直して、動画に確実に入れる
+      }, 33);
+    });
+  } catch (e) { blob = null; }
+  recording = false; $('rec').hidden = true;
+  if (cur !== w) return;
+  updateUI(); render();
+  if (!blob || !blob.size) { say('動画を作れませんでした（途中で画面を離れると止まります）。もう一度お試しください。'); return; }
+  outBlob = blob; outUrl = URL.createObjectURL(blob);
+  $('out-video').src = outUrl; $('out').hidden = false;
+  $('out-note').textContent = '動画ができました（' + fmtBytes(blob.size) + '・' + (total / fps).toFixed(1) + '秒）。「保存・共有する」から「ビデオを保存」などを選ぶと、写真アプリに残せます。';
+  say('動画ができました。下の「保存・共有する」を押してください。');
+  $('out').scrollIntoView({ block: 'center' });
+};
+function download(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+let sharing = false;
+$('share').onclick = async () => {
+  updateVoteUI();
+  if (isVoteDay()) { alert(VOTE_MSG); return; }
+  if (sharing || !outBlob) return;
+  sharing = true;
+  try {
+    const d = new Date(), p = (x) => String(x).padStart(2, '0');
+    const name = 'komadori-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + (outBlob.type === 'video/mp4' ? '.mp4' : '.webm');
+    let file = null;
+    try { file = new File([outBlob], name, { type: outBlob.type }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); }
+      catch (e) { if (!e || e.name !== 'AbortError') download(outBlob, name); }
+    } else download(outBlob, name);
+  } finally { sharing = false; }
+};
+
+// 画面を離れたら、カメラ・再生・書き出しを止める
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopPlay(); if (recAbort) recAbort();
+    if (stream || mode === 'camera') {
+      stopCamera(); mode = 'view';
+      if (cur) { say('画面を離れたので、カメラを止めました。もう一度「カメラ」を押すと再開します。'); updateUI(); render(); }
+    }
+  } else updateVoteUI();
+});
+
+// ===== 設定 =====
+$('open-settings').onclick = () => { $('vote-days').value = voteDays().join('\n'); $('settings').classList.add('open'); };
+$('close-settings').onclick = () => $('settings').classList.remove('open');
+$('vote-save').onclick = () => {
+  const lines = $('vote-days').value.split('\n').map((s) => s.trim()).filter(Boolean);
+  const bad = lines.filter((s) => !validDay(s));
+  if (bad.length) { alert('日付として読めない行があります：「' + bad[0] + '」\n2027-04-25 のように、半角で入れ直してください。'); return; }
+  const days = Array.from(new Set(lines)).sort();
+  if (!days.length && !confirm('投票日が1日も登録されていない状態になります。よろしいですか？')) return;
+  lsSet(KEY_VOTE, JSON.stringify(days));
+  $('vote-days').value = days.join('\n');
+  updateVoteUI();
+  alert('投票日を保存しました。');
+};
+
+// ===== オフライン動作と更新の受け取り（サービスワーカー） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded || cur || $('settings').classList.contains('open')) return; // 作っている途中は読み込み直さない
+    reloaded = true; location.reload();
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = $('ver2').textContent = APP_VERSION;
+updateVoteUI();
+openDB().then(async (d) => {
+  db = d;
+  works = (await getAll('works')).map(fixWork).filter(Boolean);
+  renderList();
+}).catch(() => {
+  $('empty').hidden = false;
+  $('empty').textContent = 'このブラウザでは作品を保存できないため、使えません（プライベートブラウズでは保存できないことがあります）。';
+  $('new-work').classList.add('off');
+});
+</script>
+</body>
+</html>

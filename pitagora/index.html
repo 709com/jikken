@@ -1,0 +1,843 @@
+<!doctype html>
+<!-- このファイルは「ピタゴラ装置」の本体です。坂（いた）・ばね・ドミノ・ふうしゃ・つつを指で置き、「スタート」で玉を転がして旗まで運ぶ仕掛けを作ります。 -->
+<!-- 作った装置と おだいのクリア状況は、端末の中（localStorage）だけに保存し、外部へは一切送信しません。時間を競う要素はありません。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<title>ピタゴラ装置</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="ピタゴラ">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#e07a1f">
+<style>
+  :root { --bg:#fdf3df; --card:#fff; --text:#2b2118; --sub:#75624e; --accent:#e07a1f; --accent-soft:#fde6cc; --line:#ead9bd; --danger:#c8372d; --gold:#e8a800; --go:#2f9e55; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14181f; --card:#1f2630; --text:#eef0f3; --sub:#a3acb8; --accent:#ff9a45; --accent-soft:#43301c; --line:#2f3947; --danger:#ef6b61; --gold:#ffc929; --go:#3fbf6c; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { overscroll-behavior:none; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.5; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  main { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 0 10px; }
+  h1 { font-size:1.3rem; margin:0; white-space:nowrap; }
+  h2 { font-size:1.05rem; margin:18px 0 8px; }
+  button { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  input, textarea { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:9px 10px; width:100%; -webkit-user-select:text; user-select:text; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 12px; white-space:nowrap; }
+  #update { display:none; background:var(--accent); color:#fff; border-radius:12px; padding:10px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; }
+  #update button { background:#fff; color:var(--accent); border-radius:99px; padding:6px 14px; font-weight:700; }
+  .big { display:block; width:100%; background:var(--accent); color:#fff; border-radius:16px; padding:15px; font-size:1.25rem; font-weight:800; box-shadow:0 3px 0 rgba(0,0,0,.18); }
+  .big small { display:block; font-size:.78rem; font-weight:400; opacity:.95; }
+  .note { font-size:.8rem; color:var(--sub); margin:8px 0 0; }
+  #levels { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .lv { background:var(--card); border:2px solid var(--line); border-radius:14px; padding:8px 4px 7px; text-align:center; min-width:0; }
+  .lv b { display:block; font-size:1.4rem; line-height:1.2; color:var(--accent); }
+  .lv span { display:block; font-size:.7rem; line-height:1.25; min-height:2.5em; word-break:keep-all; overflow-wrap:anywhere; }
+  .lv i { display:block; font-style:normal; font-size:1rem; letter-spacing:1px; color:var(--line); }
+  .lv i em { font-style:normal; color:var(--gold); }
+  .lv.done { border-color:var(--gold); }
+  .sheet { position:fixed; inset:0; background:var(--bg); overflow:auto; display:none; z-index:10; }
+  .sheet.open { display:block; }
+  .sheet .inner { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  .sheet h2 { font-size:1.15rem; margin:4px 0 10px; }
+  label.f { display:block; font-size:.85rem; color:var(--sub); margin:10px 0 4px; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .primary { background:var(--accent); color:#fff; border-radius:12px; padding:12px 18px; font-weight:700; }
+  .plain { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 16px; }
+  .danger { color:var(--danger); }
+  .sv { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:10px; }
+  .sv .nm { font-weight:700; word-break:break-all; }
+  .sv .st { font-size:.8rem; color:var(--sub); }
+  .sv .ops { display:flex; gap:6px; margin-top:8px; }
+  .sv .ops button { flex:1; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:8px 4px; font-size:.9rem; white-space:nowrap; }
+  .sv .ops .open { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:700; }
+  .empty { color:var(--sub); text-align:center; padding:22px 0; font-size:.92rem; }
+
+  /* つくる画面 */
+  #play { position:fixed; inset:0; z-index:20; display:none; flex-direction:column; background:var(--bg); padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); touch-action:none; }
+  #play.open { display:flex; }
+  .pbar { display:flex; align-items:center; gap:8px; padding:6px 10px 4px; }
+  .pbar .ttl { flex:1; min-width:0; font-weight:800; font-size:.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; }
+  .pbar button { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-size:.85rem; white-space:nowrap; }
+  #stage { flex:1; min-height:0; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  #cv { display:block; touch-action:none; border-radius:10px; box-shadow:0 0 0 2px var(--line); }
+  #toast { position:absolute; left:50%; bottom:10px; transform:translateX(-50%); background:rgba(30,30,30,.88); color:#fff; border-radius:12px; padding:7px 12px; font-size:.85rem; width:max-content; max-width:92%; display:none; pointer-events:none; text-align:center; z-index:3; }
+  #toast.show { display:block; }
+  #selbar { display:flex; align-items:center; gap:6px; padding:5px 10px 3px; min-height:46px; }
+  #selbar .lbl { flex:1; min-width:0; font-size:.8rem; color:var(--sub); line-height:1.3; }
+  #selbar button { background:var(--card); border:2px solid var(--line); border-radius:10px; padding:6px 10px; font-weight:700; font-size:.9rem; white-space:nowrap; }
+  #pal { display:flex; gap:6px; padding:3px 10px; }
+  .pb { flex:1 1 0; min-width:0; background:var(--card); border:2px solid var(--line); border-radius:12px; padding:3px 2px 4px; text-align:center; font-size:.7rem; font-weight:700; line-height:1.2; }
+  .pb canvas { display:block; margin:0 auto; width:44px; height:28px; }
+  .pb { white-space:nowrap; letter-spacing:-.03em; }
+  .pb small { display:block; font-weight:400; color:var(--sub); font-size:.66rem; }
+  .pb:disabled { opacity:.38; }
+  #acts { display:flex; gap:8px; padding:5px 10px 8px; }
+  #acts button { border-radius:14px; padding:11px 4px; font-weight:800; white-space:nowrap; }
+  #acts .s { flex:1; background:var(--card); border:1px solid var(--line); font-size:.85rem; }
+  #acts .s:disabled { opacity:.4; }
+  #go { flex:1.5; background:var(--go); color:#fff; font-size:1.1rem; box-shadow:0 3px 0 rgba(0,0,0,.2); }
+  #go.stop { background:var(--danger); }
+  #clear { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.25); z-index:4; }
+  #clear.open { display:flex; }
+  #clear .card { background:var(--card); border-radius:20px; padding:16px 18px; width:min(300px,88%); text-align:center; box-shadow:0 8px 30px rgba(0,0,0,.35); }
+  #clear h3 { margin:0; font-size:1.5rem; color:var(--accent); }
+  #clear .stars { font-size:2.2rem; letter-spacing:4px; color:var(--line); line-height:1.3; }
+  #clear .stars em { font-style:normal; color:var(--gold); display:inline-block; animation:pop .45s both; }
+  #clear .stars em:nth-child(2) { animation-delay:.2s; } #clear .stars em:nth-child(3) { animation-delay:.4s; }
+  @keyframes pop { from { transform:scale(0) rotate(-90deg); } 70% { transform:scale(1.35); } to { transform:none; } }
+  #clear p { margin:2px 0 8px; font-size:.88rem; color:var(--sub); }
+  #clear button { display:block; width:100%; border-radius:14px; padding:12px; font-weight:800; margin-top:8px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>ピタゴラ装置</h1>
+    <button class="iconbtn" id="set-btn">せってい</button>
+  </header>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <button class="big" id="free-btn">じゆうに つくる<small>すきな ぶひんを すきなだけ。つくった そうちは のこせます</small></button>
+  <h2>おだい <small id="star-sum" style="font-weight:400;color:var(--sub)"></small></h2>
+  <div id="levels"></div>
+  <p class="note">ぶひんを おいて「スタート」。玉が 旗に ふれたら クリアです。つかう ぶひんが 少ないほど ★が ふえます。時間は はかりません。</p>
+  <p class="note">つくった そうちと ★は、この iPhoneの中だけに 保存します。外へは 送りません。</p>
+</main>
+
+<!-- じゆうに つくる：のこした そうちの 一覧 -->
+<div class="sheet" id="free">
+  <div class="inner">
+    <header><h2 style="margin:0">じゆうに つくる</h2><button class="iconbtn" id="free-close">もどる</button></header>
+    <button class="big" id="free-new">＋ あたらしく つくる</button>
+    <h2>のこした そうち</h2>
+    <div id="saves"></div>
+    <p class="note">つくっている あいだ、じどうで 保存されます。名前に、個人を特定できる情報は 書かないでください。</p>
+  </div>
+</div>
+
+<!-- つくる画面 -->
+<div id="play">
+  <div class="pbar">
+    <button id="back">もどる</button>
+    <div class="ttl" id="ttl"></div>
+    <button id="hint">ヒント</button>
+  </div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="toast"></div>
+    <div id="clear"><div class="card">
+      <h3 id="clear-h">クリア！</h3>
+      <div class="stars" id="clear-stars"></div>
+      <p id="clear-p"></p>
+      <button class="primary" id="clear-next">つぎの おだい</button>
+      <button class="plain" id="clear-again">もういちど 見る</button>
+      <button class="plain" id="clear-list">いちらんへ</button>
+    </div></div>
+  </div>
+  <div id="selbar"></div>
+  <div id="pal"></div>
+  <div id="acts">
+    <button class="s" id="undo">1つ もどす</button>
+    <button class="s" id="reset">やりなおす</button>
+    <button id="go">▶ スタート</button>
+  </div>
+</div>
+
+<!-- せってい -->
+<div class="sheet" id="settings">
+  <div class="inner">
+    <header><h2 style="margin:0">せってい</h2><button class="iconbtn" id="set-close">とじる</button></header>
+    <div class="actions" style="margin-top:0"><button class="plain" id="snd-btn"></button></div>
+    <h2>バックアップ</h2>
+    <p class="note" style="margin-top:0">のこした そうちと おだいの ★を、ファイルに書き出して 別の場所に とっておけます。</p>
+    <div class="actions"><button class="plain" id="exp">バックアップを書き出す</button><button class="plain" id="imp">バックアップを読み込む</button></div>
+    <input type="file" id="file" accept="application/json,.json" style="display:none">
+    <label class="f" for="vote">投票日（1行に1日。例：2027-04-25）</label>
+    <textarea id="vote" rows="2"></textarea>
+    <div class="actions" style="margin-top:6px"><button class="plain" id="vote-save">投票日を保存</button></div>
+    <p class="note">投票日の当日は、バックアップの書き出し（共有）を止めます。</p>
+    <h2>けす</h2>
+    <div class="actions" style="margin-top:0"><button class="plain danger" id="wipe-clear">おだいの ★を ぜんぶ けす</button></div>
+    <p class="note">版 <span id="ver"></span>／データは この端末の中だけに 保存しています。</p>
+  </div>
+</div>
+
+<script>
+// ===== ここから：物理の計算と おだい（画面に関係しない部分。確認用スクリプトからも同じものを使う） =====
+const WW = 360, WH = 460, BR = 9, GRAV = 900, SUB = 8, DT = 1 / (60 * SUB), VMAX = 850, SPRV = 640;
+const PLANK_L = 96, SPRING_L = 44, TUBE_L = 76, TUBE_G = 13, DOM_L = 44, DOM_T = 3, MILL_R = 32, MILL_W = 2.6;
+const DOM_I = 0.25 * DOM_L * DOM_L / 3, DOM_TH0 = 0.1, HALF_PI = Math.PI / 2;
+const KIND_NAME = { plank: 'いた', spring: 'ばね', domino: 'ドミノ', mill: 'ふうしゃ', tube: 'つつ', ball: 'たま' };
+const KIND_ORDER = ['plank', 'spring', 'domino', 'mill', 'tube', 'ball'];
+
+// 部品1つを、動かない線（線分）の集まりに直す
+function partSegs(p) {
+  const r = p.a * Math.PI / 180, ux = Math.cos(r), uy = Math.sin(r);
+  if (p.k === 'plank') return [{ x1: p.x - ux * PLANK_L / 2, y1: p.y - uy * PLANK_L / 2, x2: p.x + ux * PLANK_L / 2, y2: p.y + uy * PLANK_L / 2, e: 0.3, mu: 0.08, sp: false }];
+  if (p.k === 'spring') return [{ x1: p.x - ux * SPRING_L / 2, y1: p.y - uy * SPRING_L / 2, x2: p.x + ux * SPRING_L / 2, y2: p.y + uy * SPRING_L / 2, e: 0, mu: 0, sp: true, ref: p }];
+  if (p.k === 'tube') {
+    const nx = -uy * TUBE_G, ny = ux * TUBE_G, out = [];
+    for (const s of [-1, 1]) out.push({ x1: p.x - ux * TUBE_L / 2 + nx * s, y1: p.y - uy * TUBE_L / 2 + ny * s, x2: p.x + ux * TUBE_L / 2 + nx * s, y2: p.y + uy * TUBE_L / 2 + ny * s, e: 0.15, mu: 0.05, sp: false });
+    return out;
+  }
+  return [];
+}
+function wallSegs(walls) {
+  const out = [], add = (x1, y1, x2, y2) => out.push({ x1, y1, x2, y2, e: 0.3, mu: 0.08, sp: false });
+  for (const w of walls || []) {
+    if (w[0] === 's') add(w[1], w[2], w[3], w[4]);
+    else { const x = w[1], y = w[2], a = x + w[3], b = y + w[4]; add(x, y, a, y); add(a, y, a, b); add(a, b, x, b); add(x, b, x, y); }
+  }
+  return out;
+}
+// 計算用の世界を作る（level：玉・旗・かべ・はじめからある部品、parts：置いた部品）
+function buildSim(level, parts) {
+  const sim = { balls: [], segs: [], doms: [], mills: [], flag: level.flag.slice(), t: 0, done: false, ev: [], steps: 0 };
+  sim.segs.push({ x1: 0, y1: WH, x2: WW, y2: WH, e: 0.3, mu: 0.08 }, { x1: 0, y1: 0, x2: 0, y2: WH, e: 0.35, mu: 0.02 }, { x1: WW, y1: 0, x2: WW, y2: WH, e: 0.35, mu: 0.02 }, { x1: 0, y1: 0, x2: WW, y2: 0, e: 0.3, mu: 0.02 });
+  for (const s of wallSegs(level.walls)) sim.segs.push(s);
+  sim.balls.push({ x: level.ball[0], y: level.ball[1], vx: 0, vy: 0, rot: 0, main: true });
+  for (const p of (level.fixed || []).concat(parts || [])) {
+    if (p.k === 'ball') sim.balls.push({ x: p.x, y: p.y, vx: 0, vy: 0, rot: 0, main: false });
+    else if (p.k === 'domino') sim.doms.push({ px: p.x, py: p.y, th: 0, om: 0 });
+    else if (p.k === 'mill') sim.mills.push({ x: p.x, y: p.y, ang: 0, w: MILL_W * (p.d < 0 ? -1 : 1) });
+    else for (const s of partSegs(p)) sim.segs.push(s);
+  }
+  return sim;
+}
+// 円（玉）と線分の当たり。重なっていたら押し出して、はね返す。戻り値は当たりの強さ
+function ballVsSeg(b, ax, ay, bx, by, rad, e, mu, svx, svy, spring) {
+  const sx = bx - ax, sy = by - ay, l2 = sx * sx + sy * sy;
+  let t = l2 > 0 ? ((b.x - ax) * sx + (b.y - ay) * sy) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const cx = ax + sx * t, cy = ay + sy * t; let dx = b.x - cx, dy = b.y - cy; const d2 = dx * dx + dy * dy;
+  if (d2 >= rad * rad) return 0;
+  let d = Math.sqrt(d2), nx, ny;
+  if (d < 1e-9) { const l = Math.sqrt(l2) || 1; nx = -sy / l; ny = sx / l; if (ny > 0) { nx = -nx; ny = -ny; } } else { nx = dx / d; ny = dy / d; }
+  b.x = cx + nx * rad; b.y = cy + ny * rad;
+  const vn = (b.vx - svx) * nx + (b.vy - svy) * ny;
+  if (vn >= 0) return 0;
+  let jn;
+  if (spring && vn < -8) jn = -vn + SPRV; else jn = -(1 + (vn > -45 ? 0 : e)) * vn;
+  b.vx += jn * nx; b.vy += jn * ny;
+  if (mu > 0) { const tx = -ny, ty = nx, vt = (b.vx - svx) * tx + (b.vy - svy) * ty, m = mu * jn, f = -vt < -m ? -m : -vt > m ? m : -vt; b.vx += f * tx; b.vy += f * ty; }
+  return spring && vn < -8 ? -1 : jn;
+}
+function domInvI(d, torque) { // たおれきったドミノを、さらに押しこむ向きには動かない
+  if (d.th >= HALF_PI && torque > 0) return 0; if (d.th <= -HALF_PI && torque < 0) return 0; return 1 / DOM_I;
+}
+function stepSim(sim) {
+  const ev = sim.ev;
+  for (let it = 0; it < SUB; it++) {
+    for (const m of sim.mills) m.ang += m.w * DT;
+    // ドミノ：根もとを軸にたおれる棒として計算する
+    for (const d of sim.doms) {
+      const a = Math.abs(d.th);
+      if (a < DOM_TH0) { d.om += -(3 * GRAV / DOM_L) * d.th * DT; d.om *= 1 - 8 * DT; if (a < 0.003 && Math.abs(d.om) < 0.03) { d.th = 0; d.om = 0; } }
+      else d.om += (1.5 * GRAV / DOM_L) * Math.sin(d.th) * DT;
+      d.om *= 1 - 0.3 * DT; d.th += d.om * DT;
+      if (d.th >= HALF_PI) { d.th = HALF_PI; if (d.om > 0) { if (d.om > 1 && !d.down) ev.push(['dom', 0.6]); d.om = 0; d.down = true; } }
+      if (d.th <= -HALF_PI) { d.th = -HALF_PI; if (d.om < 0) { if (d.om < -1 && !d.down) ev.push(['dom', 0.6]); d.om = 0; d.down = true; } }
+    }
+    // ドミノどうし（先っぽが となりの胴に当たる）
+    const D = sim.doms;
+    for (let i = 0; i < D.length; i++) for (let j = 0; j < D.length; j++) {
+      if (i === j) continue; const A = D[i], B = D[j];
+      if (Math.abs(A.px - B.px) > DOM_L * 2 + 8 || Math.abs(A.py - B.py) > DOM_L * 2 + 8) continue;
+      const tx = A.px + DOM_L * Math.sin(A.th), ty = A.py - DOM_L * Math.cos(A.th);
+      const bx = B.px + DOM_L * Math.sin(B.th), by = B.py - DOM_L * Math.cos(B.th);
+      const sx = bx - B.px, sy = by - B.py; let t = ((tx - B.px) * sx + (ty - B.py) * sy) / (DOM_L * DOM_L); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const cx = B.px + sx * t, cy = B.py + sy * t, dx = tx - cx, dy = ty - cy, d = Math.sqrt(dx * dx + dy * dy);
+      if (d >= DOM_T * 2 || d < 1e-9) continue;
+      const nx = dx / d, ny = dy / d, rix = tx - A.px, riy = ty - A.py, rjx = cx - B.px, rjy = cy - B.py;
+      const ci = rix * ny - riy * nx, cj = rjx * ny - rjy * nx;
+      const ii = domInvI(A, ci), ij = domInvI(B, -cj), den = ci * ci * ii + cj * cj * ij;
+      const vn = (A.om * -riy - B.om * -rjy) * nx + (A.om * rix - B.om * rjx) * ny;
+      if (den > 1e-12) {
+        if (vn < 0) { const jj = -vn / den; A.om += jj * ci * ii; B.om -= jj * cj * ij; if (vn < -40 && !B.hit) { B.hit = true; ev.push(['dom', 1]); } }
+        const wi = ii * DOM_I, wj = ij * DOM_I, den2 = ci * ci * wi + cj * cj * wj;
+        if (den2 > 1e-9) { const lam = 0.4 * (DOM_T * 2 - d) / den2; A.th += lam * ci * wi; B.th -= lam * cj * wj; }
+      }
+    }
+    // 玉
+    for (const b of sim.balls) {
+      b.vy += GRAV * DT;
+      let sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy); if (sp > VMAX) { b.vx *= VMAX / sp; b.vy *= VMAX / sp; }
+      b.x += b.vx * DT; b.y += b.vy * DT; b.rot += b.vx * DT / BR;
+      for (const s of sim.segs) {
+        const j = ballVsSeg(b, s.x1, s.y1, s.x2, s.y2, BR, s.e, s.mu, 0, 0, s.sp);
+        if (j === -1) { ev.push(['spring', 1]); s.boing = sim.t; } else if (j > 60) ev.push(['hit', j]);
+      }
+      for (const d of sim.doms) {
+        const tx = d.px + DOM_L * Math.sin(d.th), ty = d.py - DOM_L * Math.cos(d.th), rad = BR + DOM_T;
+        const sx = tx - d.px, sy = ty - d.py; let t = ((b.x - d.px) * sx + (b.y - d.py) * sy) / (DOM_L * DOM_L); t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const cx = d.px + sx * t, cy = d.py + sy * t, dx = b.x - cx, dy = b.y - cy, dd = Math.sqrt(dx * dx + dy * dy);
+        if (dd >= rad || dd < 1e-9) continue;
+        const nx = dx / dd, ny = dy / dd; b.x = cx + nx * rad; b.y = cy + ny * rad;
+        const rx = cx - d.px, ry = cy - d.py, rxn = rx * ny - ry * nx;
+        const vn = (b.vx - d.om * -ry) * nx + (b.vy - d.om * rx) * ny;
+        if (vn < 0) {
+          const inv = domInvI(d, -rxn), j = -(1 + (vn > -45 ? 0 : 0.2)) * vn / (1 + rxn * rxn * inv);
+          b.vx += j * nx; b.vy += j * ny; d.om -= j * rxn * inv;
+          const txx = -ny, tyy = nx, vt = (b.vx - d.om * -ry) * txx + (b.vy - d.om * rx) * tyy, m = 0.03 * j, f = -vt < -m ? -m : -vt > m ? m : -vt; b.vx += f * txx; b.vy += f * tyy;
+          if (j > 60 && !d.hit) { d.hit = true; ev.push(['dom', 1]); }
+        }
+      }
+      for (const m of sim.mills) {
+        if (Math.abs(b.x - m.x) > MILL_R + BR + 4 || Math.abs(b.y - m.y) > MILL_R + BR + 4) continue;
+        for (let k = 0; k < 4; k++) {
+          const a = m.ang + k * HALF_PI, ex = m.x + Math.cos(a) * MILL_R, ey = m.y + Math.sin(a) * MILL_R;
+          // 当たる場所での羽根の速さ（玉にいちばん近い点で見る）
+          const sx = ex - m.x, sy = ey - m.y; let t = ((b.x - m.x) * sx + (b.y - m.y) * sy) / (MILL_R * MILL_R); t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const rx = sx * t, ry = sy * t;
+          const j = ballVsSeg(b, m.x, m.y, ex, ey, BR + 2, 0.1, 0.4, m.w * -ry, m.w * rx, false);
+          if (j > 80) ev.push(['hit', j]);
+        }
+      }
+    }
+    // 玉どうし
+    const Bs = sim.balls;
+    for (let i = 0; i < Bs.length; i++) for (let j = i + 1; j < Bs.length; j++) {
+      const p = Bs[i], q = Bs[j], dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy;
+      if (d2 >= 4 * BR * BR || d2 < 1e-12) continue;
+      const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, ov = (2 * BR - d) / 2;
+      p.x -= nx * ov; p.y -= ny * ov; q.x += nx * ov; q.y += ny * ov;
+      const vn = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
+      if (vn < 0) { const jj = -(1 + (vn > -45 ? 0 : 0.6)) * vn / 2; p.vx -= jj * nx; p.vy -= jj * ny; q.vx += jj * nx; q.vy += jj * ny; if (jj > 40) ev.push(['hit', jj * 2]); }
+    }
+    // ゴール（旗のさお に ふれたら）
+    if (!sim.done) for (const b of Bs) {
+      const fx = sim.flag[0], fy = sim.flag[1], cy = b.y < fy - 30 ? fy - 30 : b.y > fy ? fy : b.y, dx = b.x - fx, dy = b.y - cy;
+      if (dx * dx + dy * dy < (BR + 7) * (BR + 7)) { sim.done = true; sim.doneT = sim.t; ev.push(['goal', 1]); break; }
+    }
+    sim.t += DT;
+  }
+  if (ev.length > 60) ev.splice(0, ev.length - 60);
+}
+// 置いた部品が、はじめの玉に重なっていないか（重なっていると玉が押し出されてしまうので、スタートできない決まり）
+function ptSeg(px, py, ax, ay, bx, by) { const sx = bx - ax, sy = by - ay, l2 = sx * sx + sy * sy; let t = l2 > 0 ? ((px - ax) * sx + (py - ay) * sy) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = px - ax - sx * t, dy = py - ay - sy * t; return Math.sqrt(dx * dx + dy * dy); }
+function overlapsBall(level, parts) {
+  const balls = [level.ball];
+  for (const p of (level.fixed || []).concat(parts)) if (p.k === 'ball') balls.push([p.x, p.y]);
+  for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) if (Math.hypot(balls[i][0] - balls[j][0], balls[i][1] - balls[j][1]) < BR * 2) return true;
+  for (const p of parts) {
+    if (p.k === 'ball') continue;
+    for (const b of balls) {
+      if (p.k === 'domino') { if (ptSeg(b[0], b[1], p.x, p.y, p.x, p.y - DOM_L) < BR + DOM_T + 1) return true; }
+      else if (p.k === 'mill') { if (ptSeg(b[0], b[1], p.x - MILL_R, p.y, p.x + MILL_R, p.y) < BR + 3 || ptSeg(b[0], b[1], p.x, p.y - MILL_R, p.x, p.y + MILL_R) < BR + 3) return true; } // 止まっている羽根に重なるときだけ断る（回りはじめて玉を押すのはよい）
+      else for (const s of partSegs(p)) if (ptSeg(b[0], b[1], s.x1, s.y1, s.x2, s.y2) < BR + 1) return true;
+    }
+  }
+  return false;
+}
+// 画面なしで最後まで走らせる（確認用）。ゴールしたら、かかった秒数を返す
+function runSim(level, parts, maxT) {
+  if (overlapsBall(level, parts)) return { clear: false, t: 0, overlap: true };
+  const sim = buildSim(level, parts), n = Math.round((maxT || 25) * 60);
+  for (let i = 0; i < n; i++) { stepSim(sim); sim.ev.length = 0; if (sim.done) return { clear: true, t: sim.doneT }; }
+  return { clear: false, t: sim.t, balls: sim.balls.map((b) => [Math.round(b.x), Math.round(b.y)]) };
+}
+function starsFor(level, used) { return used <= level.par ? 3 : used <= level.par + 1 ? 2 : 1; }
+
+// ===== おだい（12面）。allow：使える部品と数、par：この数以下でクリアすると星3つ =====
+const LEVELS = [
+  { id: 'l1', name: 'さかを つくろう', hint: '玉の 下に いたを ななめに おくと、ころがって いくよ。', ball: [50, 70], flag: [300, 460], walls: [], fixed: [], allow: { plank: 2 }, par: 1 },
+  { id: 'l2', name: 'かべを こえろ', hint: 'かべより 高い ところで、いたを つないで みよう。', ball: [40, 70], flag: [310, 460], walls: [['b', 170, 330, 16, 130]], fixed: [], allow: { plank: 3 }, par: 2 },
+  { id: 'l3', name: 'たなに のせろ', hint: '旗は たなの 上。いたの おわりを たなに むけよう。', ball: [40, 70], flag: [325, 300], walls: [['s', 230, 300, 360, 300]], fixed: [], allow: { plank: 3 }, par: 2 },
+  { id: 'l4', name: 'ばねで ぴょん', hint: '玉の ま下に ばねを おいて、少し かたむけると 右へ とぶよ。', ball: [50, 300], flag: [325, 290], walls: [['s', 240, 290, 360, 290]], fixed: [], allow: { spring: 1, plank: 1 }, par: 1 },
+  { id: 'l5', name: 'ジグザグ', hint: '玉は やねを 左へ ころがって おちる。おちる ところに いたを おこう。', ball: [300, 60], flag: [330, 460], walls: [['s', 360, 170, 120, 200]], fixed: [], allow: { plank: 2, spring: 1 }, par: 1 },
+  { id: 'l6', name: 'つつで ねらえ', hint: '旗は ふかい あなの そこ。いたで はこんだ 玉を、ななめの つつに 通して、あなへ おとそう。', ball: [50, 60], flag: [272, 460], walls: [['b', 236, 250, 12, 210], ['b', 296, 250, 12, 210]], fixed: [], allow: { tube: 2, plank: 2 }, par: 2 },
+  { id: 'l7', name: 'ふうしゃで おしだせ', hint: '玉は たなの 上で じっと している。ふうしゃの はねで おして あげよう。', ball: [70, 151], flag: [300, 460], walls: [['s', 20, 160, 150, 160]], fixed: [], allow: { mill: 1, plank: 2 }, par: 2 },
+  { id: 'l8', name: 'ドミノの はし', hint: 'あなの 手前の はしっこに ドミノを 立てると、たおれて 橋に なるよ。', ball: [30, 147], flag: [335, 212], walls: [['s', 0, 150, 170, 200], ['s', 212, 200, 360, 214], ['b', 170, 200, 4, 260], ['b', 208, 200, 4, 260]], fixed: [], allow: { domino: 2 }, par: 1 },
+  { id: 'l9', name: 'ドミノたおし', hint: 'あなの 手前から、右の 玉の 近くまで ドミノを ならべよう。あいだは ドミノの せの 高さより せまく。', ball: [20, 135], flag: [342, 460], walls: [['s', 0, 150, 110, 185], ['s', 110, 185, 200, 185], ['s', 226, 173, 335, 173], ['b', 300, 300, 10, 160]], fixed: [{ k: 'ball', x: 325, y: 164, a: 0, d: 1 }], allow: { domino: 5 }, par: 3 },
+  { id: 'l10', name: 'まちぼうけの 玉', hint: '右の 玉を おして、下の あなに おとそう。いたで 玉を たなまで つれていこう。', ball: [40, 60], flag: [340, 460], walls: [['b', 300, 330, 10, 130], ['s', 300, 330, 333, 330]], fixed: [{ k: 'ball', x: 322, y: 321, a: 0, d: 1 }], allow: { plank: 3, spring: 1 }, par: 2 },
+  { id: 'l11', name: 'ばね ばね ジャンプ', hint: '高い かべが 2つ。ばねの たかさと むきを かえて、とびこえよう。', ball: [40, 200], flag: [325, 460], walls: [['b', 120, 250, 14, 210], ['b', 240, 250, 14, 210]], fixed: [], allow: { spring: 3, plank: 2 }, par: 2 },
+  { id: 'l12', name: 'ピタゴラ だいさくせん', hint: 'いたで 玉を たなへ → ドミノを たおす → 右の 玉が おちる → ばねで 上の たなへ！', ball: [30, 40], flag: [342, 330], walls: [['s', 60, 250, 140, 250], ['b', 140, 250, 26, 210], ['b', 140, 0, 26, 190], ['s', 166, 238, 250, 238], ['s', 315, 330, 360, 330]], fixed: [{ k: 'ball', x: 240, y: 229, a: 0, d: 1 }], allow: { plank: 1, domino: 3, spring: 1 }, par: 5 },
+];
+// ===== ここまで：物理の計算と おだい =====
+
+// ===== ここから下は、画面（絵・指の操作・保存・音）のプログラムです =====
+const APP_VERSION = '1.0.0';
+const K_SAVES = 'pitagora:saves', K_CLEAR = 'pitagora:clear', K_SND = 'pitagora:snd', K_VOTE = 'pitagora:vote';
+const MAX_FREE = 40, MAX_SAVES = 50;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ===== 保存データ（端末の中だけ）。こわれた値は直して読む =====
+function num(v, d, min, max) { v = Number(v); if (!Number.isFinite(v)) return d; return Math.max(min, Math.min(max, v)); }
+function sanitizePart(p) {
+  if (!p || typeof p !== 'object' || !KIND_ORDER.includes(p.k)) return null;
+  return { k: p.k, x: num(p.x, 180, 0, WW), y: num(p.y, 200, 0, WH), a: num(p.a, 0, -360, 360), d: p.d < 0 ? -1 : 1 };
+}
+function sanitizeSave(s) {
+  if (!s || typeof s !== 'object' || typeof s.id !== 'string' || !s.id) return null;
+  const pt = (a, dx, dy) => Array.isArray(a) ? [num(a[0], dx, BR, WW - BR), num(a[1], dy, BR, WH)] : [dx, dy];
+  const name = typeof s.name === 'string' && s.name.trim() ? s.name.trim().slice(0, 20) : 'なまえなし';
+  return { id: s.id.slice(0, 40), name, ball: pt(s.ball, 50, 60), flag: pt(s.flag, 310, WH), parts: (Array.isArray(s.parts) ? s.parts : []).map(sanitizePart).filter(Boolean).slice(0, MAX_FREE), at: num(s.at, 0, 0, 1e14) };
+}
+function sanitizeClear(o) { const out = {}; if (o && typeof o === 'object') for (const l of LEVELS) { const v = Math.floor(Number(o[l.id])); if (v >= 1 && v <= 3) out[l.id] = v; } return out; }
+function loadSaves() { try { const a = JSON.parse(localStorage.getItem(K_SAVES) || '[]'); return Array.isArray(a) ? a.map(sanitizeSave).filter(Boolean).slice(0, MAX_SAVES) : []; } catch (e) { return []; } }
+function loadClear() { try { return sanitizeClear(JSON.parse(localStorage.getItem(K_CLEAR) || '{}')); } catch (e) { return {}; } }
+let saves = [], cleared = {}, saveWarned = false;
+function persist() {
+  try { localStorage.setItem(K_SAVES, JSON.stringify(saves)); localStorage.setItem(K_CLEAR, JSON.stringify(cleared)); return true; }
+  catch (e) { if (!saveWarned) { saveWarned = true; alert('保存できませんでした。iPhoneの空き容量を確かめてください。'); } return false; }
+}
+let soundOn = true; try { soundOn = localStorage.getItem(K_SND) !== '0'; } catch (e) {}
+
+// ===== おと（ボタンを押したあとだけ鳴らす） =====
+let actx = null;
+function audioInit() { if (!soundOn) return; try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; } }
+function tone(f0, f1, dur, type, vol, delay) {
+  if (!soundOn || !actx || actx.state !== 'running') return;
+  try {
+    const t = actx.currentTime + (delay || 0), o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol || 0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+let sndGate = {};
+function gate(k, ms) { const n = performance.now(); if (n - (sndGate[k] || 0) < ms) return false; sndGate[k] = n; return true; }
+const sfx = {
+  put: () => tone(500, 760, 0.08, 'triangle', 0.07), pick: () => tone(660, 660, 0.04, 'triangle', 0.04), del: () => tone(400, 180, 0.12, 'triangle', 0.07),
+  turn: () => { if (gate('turn', 50)) tone(900, 900, 0.025, 'square', 0.025); },
+  start: () => { tone(523, 523, 0.09, 'square', 0.06); tone(784, 784, 0.14, 'square', 0.06, 0.09); },
+  hit: (j) => { if (gate('hit', 45)) { const p = Math.min(1, j / 600); tone(180 + 260 * p, 110, 0.06, 'sine', 0.04 + 0.12 * p); } },
+  spring: () => { if (gate('spring', 60)) tone(220, 880, 0.22, 'triangle', 0.1); },
+  dom: (p) => { if (gate('dom', 35)) tone(1100 + Math.random() * 300, 700, 0.045, 'square', 0.04 + 0.04 * p); },
+  goal: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, i === 5 ? 0.6 : 0.14, 'square', 0.08, i * 0.13)); },
+};
+function setSndLabel() { $('snd-btn').textContent = soundOn ? 'おと：あり（タップで けす）' : 'おと：なし（タップで つける）'; }
+function toggleSound() { soundOn = !soundOn; try { localStorage.setItem(K_SND, soundOn ? '1' : '0'); } catch (e) {} if (soundOn) { audioInit(); sfx.put(); } else if (actx) { try { actx.suspend(); } catch (e) {} } setSndLabel(); }
+
+// ===== いまの状態 =====
+let mode = null;      // 'level'（おだい） か 'free'（じゆうに作る）
+let cur = null;       // いまの面（玉・旗・かべ・使える部品）
+let curSave = null;   // じゆうに作る のとき、保存先
+let parts = [];       // 置いた部品
+let undoStack = [];
+let sel = -1;         // 選んでいる部品の番号（-2：玉、-3：旗）
+let sim = null, acc = 0, clearShown = false, stillFrames = 0, stillTold = false;
+let confetti = [], trail = [];
+const keep = {};      // おだいごとの、置きかけの部品（アプリを開いている間だけ）
+
+// ===== 絵をかく =====
+const cv = $('cv'), ctx = cv.getContext('2d');
+let scale = 1, dpr = 1;
+const dark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : { matches: false };
+function pal() { return dark.matches ? { bg: '#1d2430', grid: '#27313f', wall: '#b9966a', wallIn: '#8a6d49', ink: '#eef0f3' } : { bg: '#fffaf0', grid: '#f3e8d0', wall: '#6b4a2b', wallIn: '#8d6740', ink: '#2b2118' }; }
+function fit() {
+  const st = $('stage'), w = st.clientWidth - 8, h = st.clientHeight - 6; if (w <= 0 || h <= 0) return;
+  scale = Math.min(w / WW, h / WH); dpr = Math.min(3, window.devicePixelRatio || 1);
+  cv.style.width = Math.floor(WW * scale) + 'px'; cv.style.height = Math.floor(WH * scale) + 'px';
+  cv.width = Math.round(WW * scale * dpr); cv.height = Math.round(WH * scale * dpr);
+}
+function line(c, x1, y1, x2, y2) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+function drawBall(c, x, y, rot, main) {
+  c.fillStyle = main ? '#e0473c' : '#2f7fdd'; c.beginPath(); c.arc(x, y, BR, 0, Math.PI * 2); c.fill();
+  c.save(); c.translate(x, y); c.rotate(rot); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2.4; c.lineCap = 'round'; line(c, -BR * 0.55, 0, BR * 0.55, 0); c.restore();
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(x - 3, y - 3.5, 2.4, 0, Math.PI * 2); c.fill();
+}
+function drawDomino(c, px, py, th, i) {
+  const cols = ['#7a5cd6', '#2f9e55', '#e8780c', '#d6457e', '#1f8fc4'];
+  c.save(); c.translate(px, py); c.rotate(th);
+  c.fillStyle = cols[i % cols.length]; c.beginPath(); c.rect(-4, -DOM_L, 8, DOM_L); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.85)'; for (const y of [-DOM_L + 8, -DOM_L + 17, -12]) { c.beginPath(); c.arc(0, y, 1.7, 0, Math.PI * 2); c.fill(); }
+  c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(-4, -DOM_L / 2 - 4.5, 8, 1.4);
+  c.restore();
+}
+function drawMill(c, x, y, ang, d, build) {
+  c.lineCap = 'round'; c.lineWidth = 5.5;
+  for (let k = 0; k < 4; k++) { const a = ang + k * HALF_PI; c.strokeStyle = k % 2 ? '#f3b23c' : '#e0473c'; line(c, x, y, x + Math.cos(a) * MILL_R, y + Math.sin(a) * MILL_R); }
+  c.fillStyle = '#5a4634'; c.beginPath(); c.arc(x, y, 5.5, 0, Math.PI * 2); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 2, 0, Math.PI * 2); c.fill();
+  if (build) { // まわる向きの やじるし
+    const a0 = -Math.PI * 0.85, a1 = -Math.PI * 0.15, R = MILL_R + 7; c.strokeStyle = 'rgba(120,120,120,.9)'; c.lineWidth = 2.2;
+    c.beginPath(); c.arc(x, y, R, a0, a1); c.stroke();
+    const ae = d > 0 ? a1 : a0, ex = x + Math.cos(ae) * R, ey = y + Math.sin(ae) * R, ta = ae + (d > 0 ? HALF_PI : -HALF_PI);
+    c.beginPath(); c.moveTo(ex + Math.cos(ta) * 5, ey + Math.sin(ta) * 5); c.lineTo(ex + Math.cos(ta + 2.5) * 6, ey + Math.sin(ta + 2.5) * 6); c.lineTo(ex + Math.cos(ta - 2.5) * 6, ey + Math.sin(ta - 2.5) * 6); c.closePath(); c.fillStyle = 'rgba(120,120,120,.9)'; c.fill();
+  }
+}
+function drawPart(c, p, idx, boing) {
+  const r = p.a * Math.PI / 180, ux = Math.cos(r), uy = Math.sin(r);
+  c.lineCap = 'round';
+  if (p.k === 'plank') {
+    const h = PLANK_L / 2; c.strokeStyle = '#c9742b'; c.lineWidth = 6; line(c, p.x - ux * h, p.y - uy * h, p.x + ux * h, p.y + uy * h);
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.4; line(c, p.x - ux * (h - 5), p.y - uy * (h - 5), p.x + ux * (h - 5), p.y + uy * (h - 5));
+  } else if (p.k === 'spring') {
+    let nx = -uy, ny = ux; if (ny < 0 || (ny === 0 && nx > 0)) { nx = -nx; ny = -ny; } // n は「下」向き（ばねの土台がわ）
+    const h = SPRING_L / 2, lift = boing > 0 ? Math.sin(boing * Math.PI) * 9 : 0, base = 12;
+    c.strokeStyle = '#8a8f98'; c.lineWidth = 2; c.beginPath();
+    for (let i = 0; i <= 8; i++) { const t = -h + 5 + (SPRING_L - 10) * i / 8, o = i % 2 ? base : -lift + 2; const X = p.x + ux * t + nx * o, Y = p.y + uy * t + ny * o; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }
+    c.stroke();
+    c.strokeStyle = '#5a4634'; c.lineWidth = 4; line(c, p.x - ux * h + nx * base, p.y - uy * h + ny * base, p.x + ux * h + nx * base, p.y + uy * h + ny * base);
+    c.strokeStyle = '#2fae5c'; c.lineWidth = 6; line(c, p.x - ux * h - nx * lift, p.y - uy * h - ny * lift, p.x + ux * h - nx * lift, p.y + uy * h - ny * lift);
+  } else if (p.k === 'tube') {
+    const h = TUBE_L / 2, nx = -uy * TUBE_G, ny = ux * TUBE_G;
+    c.fillStyle = 'rgba(80,165,240,.2)'; c.beginPath(); c.moveTo(p.x - ux * h + nx, p.y - uy * h + ny); c.lineTo(p.x + ux * h + nx, p.y + uy * h + ny); c.lineTo(p.x + ux * h - nx, p.y + uy * h - ny); c.lineTo(p.x - ux * h - nx, p.y - uy * h - ny); c.closePath(); c.fill();
+    c.strokeStyle = '#3b8fd6'; c.lineWidth = 4; for (const s of [-1, 1]) line(c, p.x - ux * h + nx * s, p.y - uy * h + ny * s, p.x + ux * h + nx * s, p.y + uy * h + ny * s);
+  } else if (p.k === 'domino') drawDomino(c, p.x, p.y, 0, idx);
+  else if (p.k === 'mill') drawMill(c, p.x, p.y, 0, p.d, true);
+  else if (p.k === 'ball') drawBall(c, p.x, p.y, 0, false);
+}
+function handlePos(p) { // まわす つまみ の場所
+  const L = p.k === 'plank' ? PLANK_L : p.k === 'spring' ? SPRING_L : TUBE_L, r = p.a * Math.PI / 180;
+  return [p.x + Math.cos(r) * (L / 2 + 17), p.y + Math.sin(r) * (L / 2 + 17)];
+}
+const canTurn = (p) => p.k === 'plank' || p.k === 'spring' || p.k === 'tube';
+function drawFlag(c, x, y, t) {
+  c.strokeStyle = '#5a4634'; c.lineWidth = 3; c.lineCap = 'round'; line(c, x, y, x, y - 34);
+  const w = Math.sin(t * 4) * 2.5; c.fillStyle = '#e0473c'; c.beginPath(); c.moveTo(x, y - 34); c.quadraticCurveTo(x + 10, y - 31 + w, x + 20, y - 26 + w); c.quadraticCurveTo(x + 10, y - 22 - w, x, y - 18); c.closePath(); c.fill();
+  c.fillStyle = '#5a4634'; c.beginPath(); c.ellipse(x, y, 7, 2.5, 0, 0, Math.PI * 2); c.fill();
+}
+function draw(now) {
+  if (!cur) return;
+  const P = pal(), t = now / 1000;
+  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+  ctx.fillStyle = P.bg; ctx.fillRect(0, 0, WW, WH);
+  ctx.strokeStyle = P.grid; ctx.lineWidth = 1; for (let x = 30; x < WW; x += 30) line(ctx, x, 0, x, WH); for (let y = 20; y < WH; y += 30) line(ctx, 0, y, WW, y);
+  // かべ・たな
+  ctx.lineCap = 'round';
+  for (const w of cur.walls || []) {
+    if (w[0] === 's') { ctx.strokeStyle = P.wall; ctx.lineWidth = 5; line(ctx, w[1], w[2], w[3], w[4]); }
+    else { ctx.fillStyle = P.wallIn; ctx.fillRect(w[1], w[2], w[3], w[4]); ctx.strokeStyle = P.wall; ctx.lineWidth = 2; ctx.strokeRect(w[1], w[2], w[3], w[4]); }
+  }
+  ctx.strokeStyle = P.wall; ctx.lineWidth = 4; line(ctx, 0, WH, WW, WH);
+  drawFlag(ctx, cur.flag[0], cur.flag[1], t);
+  if (sel === -3) { ctx.strokeStyle = 'rgba(255,170,0,.8)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.strokeRect(cur.flag[0] - 12, cur.flag[1] - 40, 38, 46); ctx.setLineDash([]); }
+  // 選んでいる部品の ひかり
+  if (!sim && sel >= 0 && parts[sel]) {
+    const p = parts[sel]; ctx.strokeStyle = 'rgba(255,170,0,.4)'; ctx.fillStyle = 'rgba(255,170,0,.3)'; ctx.lineCap = 'round';
+    if (canTurn(p)) { const L = p.k === 'plank' ? PLANK_L : p.k === 'spring' ? SPRING_L : TUBE_L, r = p.a * Math.PI / 180; ctx.lineWidth = p.k === 'tube' ? 42 : 22; line(ctx, p.x - Math.cos(r) * L / 2, p.y - Math.sin(r) * L / 2, p.x + Math.cos(r) * L / 2, p.y + Math.sin(r) * L / 2); }
+    else if (p.k === 'domino') { ctx.lineWidth = 22; line(ctx, p.x, p.y, p.x, p.y - DOM_L); }
+    else { ctx.beginPath(); ctx.arc(p.x, p.y, p.k === 'mill' ? MILL_R + 12 : BR + 9, 0, Math.PI * 2); ctx.fill(); }
+  }
+  // 部品（うごかないもの）
+  const all = (cur.fixed || []).concat(parts); let di = 0;
+  for (const p of all) {
+    if (sim && (p.k === 'domino' || p.k === 'mill' || p.k === 'ball')) continue;
+    let boing = 0;
+    if (sim && p.k === 'spring') { const s = sim.segs.find((q) => q.ref === p); if (s && s.boing !== undefined) { const e = (sim.t - s.boing) / 0.3; if (e >= 0 && e < 1) boing = e; } }
+    drawPart(ctx, p, p.k === 'domino' ? di++ : 0, boing);
+  }
+  if (sim) {
+    sim.doms.forEach((d, i) => drawDomino(ctx, d.px, d.py, d.th, i));
+    for (const m of sim.mills) drawMill(ctx, m.x, m.y, m.ang, 1, false);
+    for (let i = 0; i < trail.length; i++) { ctx.globalAlpha = (i + 1) / trail.length * 0.3; ctx.fillStyle = '#e0473c'; ctx.beginPath(); ctx.arc(trail[i][0], trail[i][1], 2.2, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    for (const b of sim.balls) drawBall(ctx, b.x, b.y, b.rot, b.main);
+  } else {
+    // はじめの玉（ピンで とめてある）
+    const bx = cur.ball[0], by = cur.ball[1];
+    if (sel === -2) { ctx.fillStyle = 'rgba(255,170,0,.3)'; ctx.beginPath(); ctx.arc(bx, by, BR + 9, 0, Math.PI * 2); ctx.fill(); }
+    drawBall(ctx, bx, by, 0, true);
+    const bob = Math.sin(t * 3) * 2; ctx.fillStyle = P.ink; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.moveTo(bx, by - BR - 5 + bob); ctx.lineTo(bx - 5, by - BR - 13 + bob); ctx.lineTo(bx + 5, by - BR - 13 + bob); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+    // まわす つまみ
+    if (sel >= 0 && parts[sel] && canTurn(parts[sel])) {
+      const [hx, hy] = handlePos(parts[sel]);
+      ctx.fillStyle = '#ffaa00'; ctx.beginPath(); ctx.arc(hx, hy, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx, hy, 5, 0.6, Math.PI * 1.8); ctx.stroke();
+      const ax = hx + Math.cos(0.6) * 5, ay = hy + Math.sin(0.6) * 5; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(ax + 3.5, ay + 1); ctx.lineTo(ax - 2.5, ay + 2.5); ctx.lineTo(ax + 0.5, ay - 3.5); ctx.closePath(); ctx.fill();
+    }
+  }
+  for (const f of confetti) { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.r); ctx.globalAlpha = Math.min(1, f.life); ctx.fillStyle = f.c; ctx.fillRect(-3, -2, 6, 4); ctx.restore(); }
+  ctx.globalAlpha = 1;
+}
+function drawIcon(canvas, kind) {
+  const c = canvas.getContext('2d'), d = Math.min(3, window.devicePixelRatio || 1); canvas.width = 44 * d; canvas.height = 28 * d;
+  const s = kind === 'plank' ? 0.4 : kind === 'mill' ? 0.36 : kind === 'domino' ? 0.52 : kind === 'ball' ? 1 : 0.5;
+  c.setTransform(d * s, 0, 0, d * s, 22 * d, 14 * d);
+  const p = { k: kind, x: 0, y: kind === 'domino' ? DOM_L / 2 : kind === 'spring' ? -5 : 0, a: kind === 'plank' ? 14 : kind === 'tube' ? -18 : 0, d: 1 };
+  if (kind === 'mill') drawMill(c, 0, 0, 0.5, 1, false); else drawPart(c, p, 0, 0);
+}
+
+// ===== 部品の出し入れ =====
+function snapshot() { return JSON.stringify({ p: parts, b: cur.ball, f: cur.flag }); }
+function restore(s) { const o = JSON.parse(s); parts = o.p; if (mode === 'free') { cur.ball = o.b; cur.flag = o.f; } }
+function pushUndo(before) { if (before === snapshot()) return false; undoStack.push(before); if (undoStack.length > 60) undoStack.shift(); return true; }
+function afterChange() {
+  if (mode === 'free' && curSave) { curSave.parts = parts.map((p) => ({ ...p })); curSave.ball = cur.ball.slice(); curSave.flag = cur.flag.slice(); curSave.at = Date.now(); persist(); }
+  if (mode === 'level') keep[cur.id] = parts;
+  paintBars();
+}
+function countOf(kind) { return parts.filter((p) => p.k === kind).length; }
+function leftOf(kind) { return mode === 'free' ? MAX_FREE - parts.length : (cur.allow[kind] || 0) - countOf(kind); }
+// ドミノは、すぐ下の たな や ゆかの上に 立たせる
+function snapDomino(p) {
+  const segs = wallSegs(cur.walls).concat([{ x1: 0, y1: WH, x2: WW, y2: WH }]);
+  for (const q of (cur.fixed || []).concat(parts)) if (q.k === 'plank') for (const s of partSegs(q)) segs.push(s);
+  let best = null;
+  for (const s of segs) {
+    const xa = Math.min(s.x1, s.x2), xb = Math.max(s.x1, s.x2); if (xb - xa < 4 || p.x < xa || p.x > xb) continue;
+    const y = s.y1 + (s.y2 - s.y1) * (p.x - s.x1) / (s.x2 - s.x1);
+    if (y < p.y - 26) continue; // 上にある たな には もどさない（少し めりこんだ分は 上へ直す）
+    if (best === null || y < best) best = y;
+  }
+  if (best !== null) p.y = Math.min(WH, best) + DOM_T;
+}
+function addPart(kind) {
+  if (sim) return;
+  if (leftOf(kind) <= 0) { toast(mode === 'free' ? 'ぶひんは ' + MAX_FREE + 'こ までです' : KIND_NAME[kind] + 'は もう ありません'); return; }
+  const before = snapshot(), n = parts.length;
+  const p = { k: kind, x: 110 + (n % 4) * 46, y: 96 + (Math.floor(n / 4) % 4) * 44 + (kind === 'domino' ? 30 : 0), a: kind === 'plank' ? 15 : 0, d: 1 };
+  if (kind === 'domino') snapDomino(p);
+  parts.push(p); sel = parts.length - 1; pushUndo(before); sfx.put(); afterChange();
+}
+function removeSel() { if (sim || sel < 0) return; const before = snapshot(); parts.splice(sel, 1); sel = -1; pushUndo(before); sfx.del(); afterChange(); }
+function turnSel(deg) { if (sim || sel < 0 || !canTurn(parts[sel])) return; const before = snapshot(), p = parts[sel]; p.a = ((Math.round((p.a + deg) / 5) * 5 + 180) % 360 + 360) % 360 - 180; pushUndo(before); sfx.turn(); afterChange(); }
+function flipSel() { if (sim || sel < 0 || parts[sel].k !== 'mill') return; const before = snapshot(); parts[sel].d = -parts[sel].d; pushUndo(before); sfx.turn(); afterChange(); }
+function undo() { if (sim || !undoStack.length) return; restore(undoStack.pop()); sel = -1; sfx.pick(); afterChange(); }
+function resetAll() {
+  if (sim) { stopRun(); return; }
+  if (!parts.length) { toast('まだ なにも おいて いません'); return; }
+  if (!confirm('おいた ぶひんを ぜんぶ けして、さいしょから やりなおしますか？')) return;
+  const before = snapshot(); parts = []; sel = -1; pushUndo(before); sfx.del(); afterChange();
+}
+
+// ===== 下の ボタンの ならび =====
+function paintBars() {
+  const running = !!sim, kinds = mode === 'free' ? KIND_ORDER : KIND_ORDER.filter((k) => cur.allow[k]);
+  const pl = $('pal');
+  if (pl.dataset.kinds !== kinds.join(',')) {
+    pl.dataset.kinds = kinds.join(','); pl.innerHTML = kinds.map((k) => '<button class="pb" data-k="' + k + '"><canvas></canvas>' + KIND_NAME[k] + '<small></small></button>').join('');
+    for (const b of pl.children) drawIcon(b.firstChild, b.dataset.k);
+  }
+  for (const b of pl.children) { const left = leftOf(b.dataset.k); b.querySelector('small').textContent = mode === 'free' ? 'おく' : 'あと ' + Math.max(0, left) + 'こ'; b.disabled = running || left <= 0; }
+  const sb = $('selbar');
+  if (running) sb.innerHTML = '<div class="lbl">ころがって います…「とめる」で なおせます</div>';
+  else if (sel >= 0 && parts[sel]) {
+    const p = parts[sel]; let h = '<div class="lbl"><b>' + KIND_NAME[p.k] + '</b>：ゆびで うごかせます</div>';
+    if (canTurn(p)) h += '<button data-a="l" aria-label="左に まわす">↺ まわす</button><button data-a="r" aria-label="右に まわす">まわす ↻</button>';
+    if (p.k === 'mill') h += '<button data-a="f">むきを かえる</button>';
+    sb.innerHTML = h + '<button data-a="d" class="danger">けす</button>';
+  } else if (sel === -2) sb.innerHTML = '<div class="lbl"><b>玉</b>：ゆびで はじめの 場所を うごかせます</div>';
+  else if (sel === -3) sb.innerHTML = '<div class="lbl"><b>旗</b>：ゆびで ゴールの 場所を うごかせます</div>';
+  else sb.innerHTML = '<div class="lbl">' + (parts.length ? 'ぶひんに さわると、うごかしたり まわしたり できます' : '下の ぶひんを おすと、でてきます') + '</div>';
+  $('undo').disabled = running || !undoStack.length; $('reset').disabled = running;
+  const go = $('go'); go.textContent = running ? '■ とめる' : '▶ スタート'; go.classList.toggle('stop', running);
+}
+$('pal').addEventListener('click', (e) => { const b = e.target.closest('.pb'); if (b && !b.disabled) { audioInit(); addPart(b.dataset.k); } });
+$('selbar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; audioInit(); const a = b.dataset.a; if (a === 'l') turnSel(-15); else if (a === 'r') turnSel(15); else if (a === 'f') flipSel(); else if (a === 'd') removeSel(); });
+$('undo').addEventListener('click', () => { audioInit(); undo(); });
+$('reset').addEventListener('click', () => { audioInit(); resetAll(); });
+let toastT = 0;
+function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms || 2600); }
+
+// ===== 指で うごかす・まわす =====
+let drag = null;
+function toWorld(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * WW / r.width, (e.clientY - r.top) * WH / r.height]; }
+function distSeg(px, py, ax, ay, bx, by) { const sx = bx - ax, sy = by - ay, l2 = sx * sx + sy * sy; let t = l2 > 0 ? ((px - ax) * sx + (py - ay) * sy) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.hypot(px - ax - sx * t, py - ay - sy * t); }
+function partDist(p, x, y) {
+  if (p.k === 'domino') return distSeg(x, y, p.x, p.y, p.x, p.y - DOM_L);
+  if (p.k === 'mill') return Math.max(0, Math.hypot(x - p.x, y - p.y) - MILL_R * 0.8);
+  if (p.k === 'ball') return Math.max(0, Math.hypot(x - p.x, y - p.y) - BR);
+  const L = p.k === 'plank' ? PLANK_L : p.k === 'spring' ? SPRING_L : TUBE_L, r = p.a * Math.PI / 180, d = distSeg(x, y, p.x - Math.cos(r) * L / 2, p.y - Math.sin(r) * L / 2, p.x + Math.cos(r) * L / 2, p.y + Math.sin(r) * L / 2);
+  return p.k === 'tube' ? Math.max(0, d - TUBE_G) : d;
+}
+cv.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); audioInit(); hideToast();
+  if (sim || drag) return;
+  const [x, y] = toWorld(e), reach = Math.max(14, 20 / scale);
+  let hit = null;
+  if (sel >= 0 && parts[sel] && canTurn(parts[sel])) { const [hx, hy] = handlePos(parts[sel]); if (Math.hypot(x - hx, y - hy) < reach) hit = { type: 'turn', i: sel }; }
+  if (!hit) {
+    let bd = reach, bi = -1;
+    for (let i = parts.length - 1; i >= 0; i--) { const d = partDist(parts[i], x, y) - (i === sel ? 3 : 0); if (d < bd) { bd = d; bi = i; } }
+    if (bi >= 0) hit = { type: 'move', i: bi, ox: parts[bi].x - x, oy: parts[bi].y - y };
+    else if (mode === 'free' && Math.hypot(x - cur.ball[0], y - cur.ball[1]) < reach + BR) hit = { type: 'ball', ox: cur.ball[0] - x, oy: cur.ball[1] - y };
+    else if (mode === 'free' && distSeg(x, y, cur.flag[0], cur.flag[1], cur.flag[0] + 8, cur.flag[1] - 34) < reach + 6) hit = { type: 'flag', ox: cur.flag[0] - x, oy: cur.flag[1] - y };
+  }
+  if (!hit) { if (sel !== -1) { sel = -1; paintBars(); } return; }
+  hit.before = snapshot(); hit.id = e.pointerId; drag = hit;
+  const ns = hit.type === 'ball' ? -2 : hit.type === 'flag' ? -3 : hit.i;
+  if (ns !== sel) { sel = ns; sfx.pick(); paintBars(); }
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return; e.preventDefault();
+  const [x, y] = toWorld(e);
+  if (drag.type === 'turn') { const p = parts[drag.i], a = Math.round(Math.atan2(y - p.y, x - p.x) * 180 / Math.PI / 5) * 5; if (a !== p.a) { p.a = a; sfx.turn(); } }
+  else if (drag.type === 'move') { const p = parts[drag.i]; p.x = Math.round(Math.max(6, Math.min(WW - 6, x + drag.ox))); p.y = Math.round(Math.max(6, Math.min(WH - (p.k === 'domino' ? 0 : 4), y + drag.oy))); }
+  else if (drag.type === 'ball') { cur.ball = [Math.round(Math.max(BR + 2, Math.min(WW - BR - 2, x + drag.ox))), Math.round(Math.max(BR + 2, Math.min(WH - BR, y + drag.oy)))]; }
+  else if (drag.type === 'flag') { cur.flag = [Math.round(Math.max(10, Math.min(WW - 24, x + drag.ox))), Math.round(Math.max(40, Math.min(WH, y + drag.oy)))]; }
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  if (d.type === 'move' && parts[d.i] && parts[d.i].k === 'domino') snapDomino(parts[d.i]);
+  if (pushUndo(d.before)) sfx.put();
+  afterChange();
+}
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+for (const ev of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.target.closest('#play')) e.preventDefault(); }, { passive: false });
+
+// ===== ころがす =====
+function startRun() {
+  if (sim) return;
+  hideToast(); sel = -1; drag = null; sim = buildSim(cur, parts); acc = 0; clearShown = false; stillFrames = 0; stillTold = false; confetti = []; trail = [];
+  $('clear').classList.remove('open'); sfx.start(); paintBars();
+}
+function stopRun() { sim = null; confetti = []; trail = []; $('clear').classList.remove('open'); paintBars(); }
+$('go').addEventListener('click', () => { audioInit(); if (sim) stopRun(); else startRun(); });
+function onGoal() {
+  for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 220; confetti.push({ x: cur.flag[0], y: cur.flag[1] - 20, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 120, r: Math.random() * 6, vr: (Math.random() - 0.5) * 12, life: 1.2 + Math.random() * 1.2, c: ['#e0473c', '#f3b23c', '#2fae5c', '#2f7fdd', '#7a5cd6'][i % 5] }); }
+  sfx.goal();
+  let stars = 0, first = false;
+  if (mode === 'level') { stars = starsFor(cur, parts.length); first = !cleared[cur.id]; if (!cleared[cur.id] || stars > cleared[cur.id]) { cleared[cur.id] = stars; persist(); } }
+  const run = sim;
+  setTimeout(() => { if (sim === run) showClear(stars, first); }, 900);
+}
+function showClear(stars, first) {
+  clearShown = true;
+  const idx = mode === 'level' ? LEVELS.indexOf(cur) : -1;
+  $('clear-h').textContent = mode === 'level' ? 'クリア！' : 'ゴール！';
+  $('clear-stars').innerHTML = mode === 'level' ? [1, 2, 3].map((n) => n <= stars ? '<em>★</em>' : '☆').join('') : '<em>★</em>';
+  $('clear-stars').style.display = mode === 'level' ? '' : 'none';
+  $('clear-p').textContent = mode === 'level' ? 'つかった ぶひん：' + parts.length + 'こ' + (stars < 3 ? '（' + cur.par + 'こ いかで ★3つ）' : '') : 'やったね！ 旗まで とどいたよ';
+  $('clear-next').style.display = mode === 'level' && idx < LEVELS.length - 1 ? '' : 'none';
+  $('clear-list').textContent = mode === 'level' ? 'おだいの いちらんへ' : 'つづけて つくる';
+  $('clear').classList.add('open');
+}
+$('clear-next').addEventListener('click', () => { const i = LEVELS.indexOf(cur); stopRun(); openLevel(LEVELS[i + 1]); });
+$('clear-again').addEventListener('click', () => { stopRun(); startRun(); });
+$('clear-list').addEventListener('click', () => { stopRun(); if (mode === 'level') closePlay(); });
+
+let lastT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - lastT) / 1000; lastT = now;
+  if (!cur || document.hidden || !(dt > 0)) return; if (dt > 0.1) dt = 0.1;
+  if (sim) {
+    acc += dt; let n = 0;
+    while (acc >= 1 / 60 && n < 3) {
+      const was = sim.done; stepSim(sim); acc -= 1 / 60; n++;
+      for (const ev of sim.ev) { if (ev[0] === 'hit') sfx.hit(ev[1]); else if (ev[0] === 'spring') sfx.spring(); else if (ev[0] === 'dom') sfx.dom(ev[1]); }
+      sim.ev.length = 0;
+      if (sim.done && !was) onGoal();
+    }
+    if (n === 3) acc = 0;
+    const mb = sim.balls[0]; trail.push([mb.x, mb.y]); if (trail.length > 36) trail.shift();
+    // ぜんぶ 止まったら、ひとこと
+    let moving = false; for (const b of sim.balls) if (b.vx * b.vx + b.vy * b.vy > 16) moving = true;
+    for (const d of sim.doms) if (Math.abs(d.om) > 0.05) moving = true;
+    stillFrames = moving ? 0 : stillFrames + 1;
+    if (!sim.done && !stillTold && stillFrames > 110) { stillTold = true; toast('玉が とまったよ。「とめる」を おして、なおして みよう', 3600); }
+  }
+  for (const f of confetti) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 300 * dt; f.vx *= 0.99; f.r += f.vr * dt; f.life -= dt; }
+  if (confetti.length) confetti = confetti.filter((f) => f.life > 0);
+  draw(now);
+}
+
+// ===== 画面の切りかえ =====
+function hideToast() { clearTimeout(toastT); $('toast').classList.remove('show'); }
+function openPlay() { hideToast(); $('play').classList.add('open'); undoStack = []; sel = -1; sim = null; $('pal').dataset.kinds = ''; $('clear').classList.remove('open'); paintBars(); fit(); } // ボタンを並べてから、のこりの高さに盤を合わせる
+function closePlay() { sim = null; $('play').classList.remove('open'); cur = null; renderHome(); if (mode === 'free') renderSaves(); }
+function openLevel(l) {
+  mode = 'level'; cur = l; curSave = null; parts = keep[l.id] || []; keep[l.id] = parts;
+  $('ttl').textContent = 'おだい' + (LEVELS.indexOf(l) + 1) + '　' + l.name; $('hint').textContent = 'ヒント'; openPlay();
+  toast(l.hint, 4200);
+}
+function openSave(s) {
+  mode = 'free'; curSave = s; cur = { id: 'free', ball: s.ball.slice(), flag: s.flag.slice(), walls: [], fixed: [], allow: null };
+  parts = s.parts.map((p) => ({ ...p })); $('ttl').textContent = s.name; $('hint').textContent = 'つかいかた'; openPlay();
+}
+$('back').addEventListener('click', closePlay);
+$('hint').addEventListener('click', () => toast(mode === 'level' ? cur.hint : '下の ぶひんを おして 出し、ゆびで うごかします。玉と 旗も うごかせます。', 5000));
+function renderHome() {
+  let sum = 0;
+  $('levels').innerHTML = LEVELS.map((l, i) => { const s = cleared[l.id] || 0; sum += s; return '<button class="lv' + (s ? ' done' : '') + '" data-i="' + i + '"><b>' + (i + 1) + '</b><span>' + esc(l.name) + '</span><i>' + [1, 2, 3].map((n) => n <= s ? '<em>★</em>' : '★').join('') + '</i></button>'; }).join('');
+  $('star-sum').textContent = '★ ' + sum + ' / ' + LEVELS.length * 3;
+}
+$('levels').addEventListener('click', (e) => { const b = e.target.closest('.lv'); if (b) { audioInit(); openLevel(LEVELS[Number(b.dataset.i)]); } });
+function fmtDate(t) { if (!t) return ''; const d = new Date(t); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
+function renderSaves() {
+  const el = $('saves');
+  if (!saves.length) { el.innerHTML = '<div class="empty">まだ ありません。<br>「＋ あたらしく つくる」から はじめよう。</div>'; return; }
+  el.innerHTML = saves.slice().sort((a, b) => b.at - a.at).map((s) => '<div class="sv" data-id="' + esc(s.id) + '"><div class="nm">' + esc(s.name) + '</div><div class="st">ぶひん ' + s.parts.length + 'こ' + (s.at ? '・' + fmtDate(s.at) : '') + '</div><div class="ops"><button class="open" data-a="open">ひらく</button><button data-a="name">なまえ</button><button data-a="del" class="danger">けす</button></div></div>').join('');
+}
+$('free-btn').addEventListener('click', () => { audioInit(); renderSaves(); $('free').classList.add('open'); });
+$('free-close').addEventListener('click', () => { mode = null; $('free').classList.remove('open'); });
+let lastNew = 0;
+$('free-new').addEventListener('click', () => {
+  const now = Date.now(); if (now - lastNew < 600) return; lastNew = now; // 連打で2つ できないように
+  if (saves.length >= MAX_SAVES) { alert('のこせるのは ' + MAX_SAVES + 'こ までです。いらない そうちを けしてください。'); return; }
+  let n = saves.length + 1; while (saves.some((s) => s.name === 'そうち ' + n)) n++;
+  const s = { id: 's' + now.toString(36) + Math.floor(Math.random() * 1e6).toString(36), name: 'そうち ' + n, ball: [50, 60], flag: [310, WH], parts: [], at: now };
+  saves.push(s); persist(); audioInit(); openSave(s);
+});
+$('saves').addEventListener('click', (e) => {
+  const b = e.target.closest('button'), row = e.target.closest('.sv'); if (!b || !row) return;
+  const s = saves.find((q) => q.id === row.dataset.id); if (!s) return;
+  if (b.dataset.a === 'open') { audioInit(); openSave(s); }
+  else if (b.dataset.a === 'name') { const v = prompt('そうちの 名前（20文字まで）', s.name); if (v === null) return; const nm = v.trim().slice(0, 20); if (!nm) { alert('名前を 入れてください。'); return; } s.name = nm; persist(); renderSaves(); }
+  else if (b.dataset.a === 'del') { if (!confirm('「' + s.name + '」を けしますか？ もとには もどせません。')) return; saves = saves.filter((q) => q !== s); persist(); renderSaves(); }
+});
+
+// ===== せってい・バックアップ =====
+function voteDays() { let s = '2027-04-25'; try { const v = localStorage.getItem(K_VOTE); if (v !== null) s = v; } catch (e) {} return s.split('\n').map((l) => l.trim()).filter(Boolean); }
+function isVoteDay() { const d = new Date(); const t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); return voteDays().includes(t); }
+$('set-btn').addEventListener('click', () => { $('vote').value = voteDays().join('\n'); setSndLabel(); $('settings').classList.add('open'); });
+$('set-close').addEventListener('click', () => $('settings').classList.remove('open'));
+$('snd-btn').addEventListener('click', toggleSound);
+$('vote-save').addEventListener('click', () => {
+  const lines = $('vote').value.split('\n').map((l) => l.trim()).filter(Boolean);
+  for (const l of lines) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(l), d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; if (!d || d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3]) { alert('「' + l + '」は日付として読めません。2027-04-25 の形で、1行に1日ずつ書いてください。'); return; } }
+  try { localStorage.setItem(K_VOTE, lines.join('\n')); } catch (e) {} alert('保存しました');
+});
+$('exp').addEventListener('click', async () => {
+  if (isVoteDay()) { alert('投票日のため共有できません'); return; }
+  const d = new Date(), name = 'pitagora-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.json';
+  const file = new File([JSON.stringify({ app: 'pitagora', version: APP_VERSION, saves, cleared })], name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); } catch (e) {} return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+});
+$('imp').addEventListener('click', () => { $('file').value = ''; $('file').click(); });
+$('file').addEventListener('change', async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  let data; try { data = JSON.parse(await f.text()); } catch (err) { alert('ファイルを読み取れませんでした。'); return; }
+  if (!data || data.app !== 'pitagora' || !Array.isArray(data.saves)) { alert('このアプリのバックアップではありません。'); return; }
+  const good = data.saves.map(sanitizeSave).filter(Boolean), cl = sanitizeClear(data.cleared);
+  if (!confirm('そうち ' + good.length + 'こ と、おだいの ★を 読み込みます。同じ そうちが ある場合は、ファイルの内容で上書きします。よろしいですか？')) return;
+  const bs = saves.slice(), bc = { ...cleared };
+  for (const s of good) { const i = saves.findIndex((o) => o.id === s.id); if (i >= 0) saves[i] = s; else if (saves.length < MAX_SAVES) saves.push(s); }
+  for (const id in cl) cleared[id] = Math.max(cleared[id] || 0, cl[id]);
+  if (!persist()) { saves = bs; cleared = bc; return; }
+  renderHome(); renderSaves(); alert('読み込みました。');
+});
+$('wipe-clear').addEventListener('click', () => { if (!confirm('おだいの ★を ぜんぶ けしますか？ もとには もどせません。')) return; cleared = {}; persist(); renderHome(); alert('けしました。'); });
+
+// 画面を離れたら 音を止める。大きさが変わったら 合わせ直す
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (actx) { try { actx.suspend(); } catch (e) {} } } else lastT = performance.now(); });
+window.addEventListener('resize', () => { if (cur) fit(); });
+window.addEventListener('orientationchange', () => setTimeout(() => { if (cur) fit(); }, 250));
+
+// ===== サービスワーカー（電波なしでも起動できるようにする。新しい版があれば知らせる） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded || $('play').classList.contains('open')) return; // つくっている途中は読み込み直さない
+    reloaded = true; location.reload();
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = APP_VERSION;
+saves = loadSaves(); cleared = loadClear();
+setSndLabel(); renderHome();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

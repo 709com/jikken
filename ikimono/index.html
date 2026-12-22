@@ -1,0 +1,573 @@
+<!doctype html>
+<!-- このファイルは「小さな生きものの世界」の本体です。架空の小さな生きものが、えさを食べ、子を産み、子は親と少しだけちがう姿になる様子をながめる水槽です。 -->
+<!-- 世界のようすは、端末の中（localStorage）だけに自動で保存します。外部へは一切送信しません。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>小さな生きものの世界</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="生きもの">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0f6f7a">
+<style>
+  :root { --bg:#eef6f6; --card:#fff; --text:#17282b; --sub:#5b6f72; --accent:#0f6f7a; --accent-soft:#d3ecee; --line:#cfe0e2; --danger:#c8372d; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0b1416; --card:#152326; --text:#e6f2f3; --sub:#93a9ac; --accent:#3fb7c4; --accent-soft:#143a40; --line:#25393d; --danger:#ef6b61; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.45; overscroll-behavior:none; overflow:hidden; -webkit-user-select:none; user-select:none; }
+  button { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  #app { position:fixed; inset:0; display:flex; flex-direction:column; max-width:640px; margin:0 auto;
+         padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+  h1 { font-size:1.12rem; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:6px 12px; font-size:.9rem; white-space:nowrap; }
+  #update { display:none; background:var(--accent); color:#fff; border-radius:12px; padding:8px 12px; margin-bottom:6px; align-items:center; justify-content:space-between; font-size:.9rem; }
+  #update button { background:#fff; color:#0f6f7a; border-radius:99px; padding:5px 14px; font-weight:700; }
+  #stage { flex:1; min-height:120px; position:relative; border-radius:14px; overflow:hidden; background:#04181f; touch-action:none; }
+  #cv { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #card { position:absolute; left:8px; right:8px; top:8px; background:rgba(8,28,34,.86); color:#eaf7f8; border:1px solid rgba(255,255,255,.22); border-radius:12px; padding:8px 10px; font-size:.8rem; display:none; }
+  #card.open { display:block; }
+  #card .top { display:flex; align-items:center; gap:8px; margin-bottom:4px; }
+  #card .dot { width:16px; height:16px; border-radius:50%; flex:0 0 auto; border:1px solid rgba(255,255,255,.5); }
+  #card .nm { font-weight:700; font-size:1rem; flex:1; min-width:0; }
+  #card .x { background:rgba(255,255,255,.16); color:#fff; border-radius:8px; padding:3px 10px; font-size:.85rem; }
+  #card .grid { display:grid; grid-template-columns:1fr 1fr; gap:1px 12px; }
+  #card .grid span b { font-weight:700; }
+  #card .bar { height:6px; border-radius:3px; background:rgba(255,255,255,.2); margin-top:5px; overflow:hidden; }
+  #card .bar i { display:block; height:100%; background:#8fe388; }
+  #gone { position:absolute; inset:0; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(2,14,18,.6); }
+  #gone.open { display:flex; }
+  #gone .panel { background:var(--card); color:var(--text); border-radius:18px; padding:18px 16px; max-width:320px; text-align:center; }
+  #gone h2 { margin:0 0 6px; font-size:1.1rem; }
+  #gone p { margin:0 0 12px; font-size:.88rem; }
+  .primary { background:var(--accent); color:#fff; border-radius:12px; padding:12px 18px; font-weight:700; }
+  @media (prefers-color-scheme: dark) { .primary { color:#04181f; } }
+  #stats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px; }
+  .st { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:3px 2px 4px; text-align:center; min-width:0; }
+  .st small { display:block; font-size:.62rem; color:var(--sub); white-space:nowrap; }
+  .st small i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:3px; }
+  .st b { font-size:1.08rem; font-variant-numeric:tabular-nums; }
+  #gwrap { position:relative; margin-top:6px; height:54px; border-radius:10px; overflow:hidden; background:#0a2228; }
+  #gr { width:100%; height:100%; display:block; }
+  #ctl { display:flex; gap:6px; margin-top:6px; }
+  .tool { flex:1 1 0; min-width:0; background:var(--card); border:2px solid var(--line); border-radius:12px; padding:8px 0; font-size:.8rem; font-weight:700; white-space:nowrap; overflow:hidden; }
+  .tool.on { border-color:var(--accent); background:var(--accent-soft); }
+  .spd { flex:0 0 auto; min-width:38px; background:var(--card); border:2px solid var(--line); border-radius:12px; padding:8px 4px; font-size:.84rem; font-weight:700; }
+  .spd.on { border-color:var(--accent); background:var(--accent-soft); }
+  .note { font-size:.66rem; color:var(--sub); margin:5px 2px 0; line-height:1.35; }
+  .sheet { position:fixed; inset:0; background:var(--bg); overflow:auto; display:none; z-index:30; -webkit-user-select:text; user-select:text; }
+  .sheet.open { display:block; }
+  .sheet .inner { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  .sheet h2 { font-size:1.15rem; margin:4px 0 12px; }
+  .sheet h3 { font-size:1rem; margin:18px 0 6px; }
+  .sheet p, .sheet li { font-size:.9rem; }
+  .sheet ul { padding-left:1.2em; margin:6px 0; }
+  .seg { display:flex; gap:6px; }
+  .seg button { flex:1; background:var(--card); border:2px solid var(--line); border-radius:12px; padding:11px 4px; font-weight:700; }
+  .seg button.on { border-color:var(--accent); background:var(--accent-soft); }
+  .plain { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 16px; }
+  .danger { color:var(--danger); }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>小さな生きものの世界</h1>
+    <button class="iconbtn" id="set-btn">せってい</button>
+  </header>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="card">
+      <div class="top"><span class="dot" id="c-dot"></span><span class="nm" id="c-nm"></span><button class="x" id="c-x">とじる</button></div>
+      <div class="grid" id="c-grid"></div>
+      <div class="bar"><i id="c-bar"></i></div>
+    </div>
+    <div id="gone"><div class="panel">
+      <h2>しずかな水になりました</h2>
+      <p id="gone-msg"></p>
+      <button class="primary" id="gone-btn">新しい世界をはじめる</button>
+    </div></div>
+  </div>
+  <div id="stats">
+    <div class="st"><small><i style="background:#ffd166"></i>いま</small><b id="s-n">0</b><small>匹</small></div>
+    <div class="st"><small>いちばん先は</small><b id="s-g">1</b><small>世代目</small></div>
+    <div class="st"><small><i style="background:#ff7b78"></i>速さ</small><b id="s-sp">–</b><small>平均</small></div>
+    <div class="st"><small><i style="background:#62cdf5"></i>大きさ</small><b id="s-sz">–</b><small>平均</small></div>
+  </div>
+  <div id="gwrap"><canvas id="gr"></canvas></div>
+  <div id="ctl">
+    <button class="tool on" id="t-food">えさまき</button>
+    <button class="tool" id="t-rock">岩を置く</button>
+    <button class="spd" data-m="0">止</button>
+    <button class="spd on" data-m="1">×1</button>
+    <button class="spd" data-m="4">×4</button>
+    <button class="spd" data-m="16">×16</button>
+  </div>
+  <p class="note">架空の生きものの簡単な仕組みです。本物の生きものの進化を正確に再現したものではありません。<br>世界はこの端末に自動で保存します。閉じている間、世界は進みません。</p>
+</div>
+
+<div id="sheet" class="sheet"><div class="inner">
+  <h2>世界のせってい</h2>
+  <h3>えさの多さ</h3>
+  <div class="seg" id="seg-food"></div>
+  <h3>世界の広さ</h3>
+  <div class="seg" id="seg-size"></div>
+  <p style="color:var(--sub);font-size:.8rem">広さを変えると、生きものや岩の場所もいっしょに広がったり縮んだりします。</p>
+  <h3>あそびかた</h3>
+  <ul>
+    <li>生きものは、目でえさを見つけて食べに行きます。元気がたまると子を産みます。</li>
+    <li>子は、親と<b>少しだけ</b>ちがいます（速さ・大きさ・目のよさ・色・しっぽの長さと形・名前）。</li>
+    <li>速い、大きい、目がよい…は便利ですが、そのぶん元気を多く使います。どれが得かは、えさの多さや世界の広さで変わります。</li>
+    <li>色としっぽと名前は、見た目だけです（生き残りやすさには関係しません）。それでも世代が進むと、たまたまで変わっていきます。</li>
+    <li>「えさまき」をえらんで水をさわると、えさが落ちます。「岩を置く」をえらぶと岩を置けます（岩をさわると消えます）。</li>
+    <li>生きものを1匹さわると、その子の特徴と、親・子の数が見られます。まわりのうすい輪は「目で見えるはんい」です。</li>
+    <li>下の小さなグラフは、左がむかし、右がいま。黄色＝匹数、赤＝平均の速さ、水色＝平均の大きさ。速さと大きさの数字は、さいしょの生きものを 1 としたときの値です。</li>
+    <li>×4・×16で早送りできます。何十世代も進めると、世界に合った形に変わっていく様子が見えてきます。</li>
+  </ul>
+  <h3>おことわり</h3>
+  <p>これは架空の生きものの簡単な仕組みです。本物の生きものの進化を正確に再現したものではありません。</p>
+  <p>世界のようすは、この端末の中だけに自動で保存します（外へは送りません）。アプリを閉じている間、世界は進みません。開くと、閉じたときの続きから始まります。</p>
+  <h3>やりなおす</h3>
+  <button class="plain danger" id="new-btn">いまの世界を消して、新しい世界をはじめる</button>
+  <div class="actions"><button class="primary" id="sheet-close">とじる</button></div>
+  <p style="color:var(--sub);font-size:.8rem;margin-top:18px">版 <span id="ver"></span></p>
+</div></div>
+
+<script>
+// ===== 基本の設定 =====
+const APP_VERSION = '1.0.0';
+const KEY = 'ikimono:world';
+const $ = (id) => document.getElementById(id);
+const SIZES = { s: { n: 'せまい', a: 80000 }, m: { n: 'ふつう', a: 170000 }, l: { n: 'ひろい', a: 340000 } };
+const FOODS = { lo: { n: '少ない', k: 0.55 }, mid: { n: 'ふつう', k: 1 }, hi: { n: '多い', k: 1.9 } };
+const DT = 1 / 30;          // 世界の1コマ（秒）
+const POP_MAX = 220;        // 動きが重くならないための上限
+const ROCK_MAX = 40;
+const KANA = 'ポムルキトピナロミコチモラノプテクリマユニホペソカタ'.split('');
+
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = () => { let s = 0; for (let i = 0; i < 4; i++) s += Math.random(); return (s - 2) * 1.73; };
+
+let W = null;          // いまの世界
+let mult = 1;          // 早送りの倍率
+let tool = 'food';
+let selId = 0;
+let acc = 0;
+
+// ===== 世界をつくる =====
+function stageAspect() {
+  const r = $('stage').getBoundingClientRect();
+  return clamp((r.height || 400) / (r.width || 340), 0.8, 1.7);
+}
+function dims(sizeKey, asp) {
+  const a = SIZES[sizeKey].a, w = Math.sqrt(a / asp);
+  return { w: Math.round(w), h: Math.round(w * asp) };
+}
+function newName(parent) {
+  if (!parent) { const n = Math.random() < 0.5 ? 2 : 3; let s = ''; for (let i = 0; i < n; i++) s += KANA[Math.floor(Math.random() * KANA.length)]; return s; }
+  // 子の名前は、親の名前を1文字だけ変える（まれに1文字ふえる・へる）
+  const a = parent.split(''); const r = Math.random();
+  if (r < 0.12 && a.length < 4) a.splice(Math.floor(Math.random() * (a.length + 1)), 0, KANA[Math.floor(Math.random() * KANA.length)]);
+  else if (r < 0.2 && a.length > 2) a.splice(Math.floor(Math.random() * a.length), 1);
+  else a[Math.floor(Math.random() * a.length)] = KANA[Math.floor(Math.random() * KANA.length)];
+  return a.join('');
+}
+function makeCreature(world, o) {
+  return Object.assign({
+    id: world.nextId++, nm: newName(), x: 0, y: 0, a: rnd(0, 6.283), wa: 0, e: 40, age: 0, life: rnd(95, 135), g: 1,
+    sp: 1, sz: 1, se: 1, hu: 0, tl: 0.5, fn: 0.5, pid: 0, pn: '', kids: 0, cd: 4, ph: rnd(0, 6)
+  }, o);
+}
+function newWorld(sizeKey, foodKey) {
+  const d = dims(sizeKey, stageAspect());
+  const w = { v: 1, w: d.w, h: d.h, size: sizeKey, food: foodKey, t: 0, nextId: 1, cr: [], fd: [], rk: [], hist: [], histStep: 2, histAcc: 0, fAcc: 0, born: 0, over: false };
+  const n = sizeKey === 's' ? 10 : sizeKey === 'm' ? 16 : 24;
+  for (let i = 0; i < n; i++) {
+    w.cr.push(makeCreature(w, { x: rnd(20, d.w - 20), y: rnd(20, d.h - 20), hu: (i * 360 / n + rnd(-8, 8) + 360) % 360,
+      sp: clamp(1 + gauss() * 0.06, 0.8, 1.2), sz: clamp(1 + gauss() * 0.06, 0.8, 1.2), se: clamp(1 + gauss() * 0.06, 0.8, 1.2),
+      tl: rnd(0.3, 0.7), fn: rnd(0.2, 0.8), age: rnd(0, 20), e: rnd(35, 55) }));
+  }
+  w.born = n;
+  const f = Math.round(w.w * w.h / 2600);
+  for (let i = 0; i < f; i++) w.fd.push({ x: rnd(6, d.w - 6), y: rnd(6, d.h - 6) });
+  return w;
+}
+
+// ===== 世界を1コマ進める =====
+function inRock(w, x, y, pad) {
+  for (const r of w.rk) { const dx = x - r.x, dy = y - r.y, R = r.r + pad; if (dx * dx + dy * dy < R * R) return r; }
+  return null;
+}
+function step(w) {
+  const dt = DT; w.t += dt;
+  const area = w.w * w.h;
+  // えさが少しずつ わいてくる
+  w.fAcc += 1.4e-5 * area * FOODS[w.food].k * dt;
+  const fmax = area / 420;
+  while (w.fAcc >= 1) {
+    w.fAcc -= 1;
+    if (w.fd.length < fmax) { const x = rnd(5, w.w - 5), y = rnd(5, w.h - 5); if (!inRock(w, x, y, 2)) w.fd.push({ x, y }); }
+  }
+  const cr = w.cr, fd = w.fd, babies = [];
+  for (let i = 0; i < cr.length; i++) {
+    const c = cr[i];
+    c.age += dt; if (c.cd > 0) c.cd -= dt;
+    // いちばん近い、見えるえさをさがす
+    const R = 42 * c.se; let best = -1, bd = R * R;
+    for (let j = 0; j < fd.length; j++) {
+      const f = fd[j], dx = f.x - c.x; if (dx > R || dx < -R) continue;
+      const dy = f.y - c.y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = j; }
+    }
+    let mv;
+    if (best >= 0) {
+      const f = fd[best]; let da = Math.atan2(f.y - c.y, f.x - c.x) - c.a;
+      while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832;
+      const tr = 4.5 * dt; c.a += clamp(da, -tr, tr);
+      mv = c.sp * (Math.abs(da) > 1.2 ? 0.5 : 1);
+      const reach = 4 + 5 * c.sz;
+      if (bd < reach * reach) { fd[best] = fd[fd.length - 1]; fd.pop(); c.e = Math.min(100 * c.sz, c.e + 12 + 9 * c.sz); }   // 口が大きいほど、1つぶから多く食べられる
+    } else {
+      c.wa = clamp(c.wa + gauss() * 3 * dt, -1.2, 1.2); c.a += c.wa * dt; mv = c.sp * 0.55;
+    }
+    c.ph += dt * (4 + mv * 7);
+    const v = 32 * mv * dt; c.x += Math.cos(c.a) * v; c.y += Math.sin(c.a) * v;
+    const br = 5 * c.sz;
+    if (c.x < br) { c.x = br; c.a = Math.PI - c.a; } else if (c.x > w.w - br) { c.x = w.w - br; c.a = Math.PI - c.a; }
+    if (c.y < br) { c.y = br; c.a = -c.a; } else if (c.y > w.h - br) { c.y = w.h - br; c.a = -c.a; }
+    const rk = inRock(w, c.x, c.y, br);
+    if (rk) { const dx = c.x - rk.x, dy = c.y - rk.y, d = Math.hypot(dx, dy) || 1, R2 = rk.r + br; c.x = rk.x + dx / d * R2; c.y = rk.y + dy / d * R2; c.a += 2.5 * dt * (c.wa >= 0 ? 1 : -1) + 0.04; }
+    // 元気をつかう：大きい・速い・目がよいほど多くつかう
+    c.e -= dt * ((0.22 + 0.3 * Math.pow(c.sz, 1.5)) * (0.5 + 0.6 * mv * mv) + 0.2 * c.se);
+    // 元気がたまったら子を産む
+    if (c.e >= 25 + 45 * c.sz && c.cd <= 0 && c.age > 8 && cr.length + babies.length < POP_MAX) {
+      c.e -= 12 + 22 * c.sz; c.cd = 5; c.kids++;
+      const k = makeCreature(w, {
+        nm: newName(c.nm), x: c.x - Math.cos(c.a) * br, y: c.y - Math.sin(c.a) * br, a: c.a + Math.PI + rnd(-1, 1), g: c.g + 1, pid: c.id, pn: c.nm,
+        sp: clamp(c.sp * Math.exp(gauss() * 0.07), 0.3, 3), sz: clamp(c.sz * Math.exp(gauss() * 0.07), 0.5, 2.4), se: clamp(c.se * Math.exp(gauss() * 0.07), 0.3, 3),
+        hu: (c.hu + gauss() * 9 + 360) % 360, tl: clamp(c.tl + gauss() * 0.07, 0, 1), fn: clamp(c.fn + gauss() * 0.07, 0, 1)
+      });
+      k.e = 30 * k.sz; babies.push(k); w.born++;
+    }
+  }
+  // 体がぶつかったら、おしあう（大きいほうが強い）
+  for (let i = 0; i < cr.length; i++) {
+    const a = cr[i], ra = 4.5 * a.sz;
+    for (let j = i + 1; j < cr.length; j++) {
+      const b = cr[j], dx = b.x - a.x; if (dx > 24 || dx < -24) continue;
+      const dy = b.y - a.y, rr = ra + 4.5 * b.sz, d2 = dx * dx + dy * dy;
+      if (d2 < rr * rr && d2 > 0.0001) {
+        const d = Math.sqrt(d2), ov = (rr - d) * 0.5, ma = a.sz * a.sz, mb = b.sz * b.sz, t = ma + mb, ux = dx / d, uy = dy / d;
+        a.x -= ux * ov * mb / t; a.y -= uy * ov * mb / t; b.x += ux * ov * ma / t; b.y += uy * ov * ma / t;
+      }
+    }
+  }
+  // 元気がなくなった・年をとった生きものは、いなくなる
+  for (let i = cr.length - 1; i >= 0; i--) {
+    const c = cr[i];
+    if (c.e <= 0 || c.age > c.life) { ghosts.push({ x: c.x, y: c.y, a: c.a, c, t: 1 }); if (ghosts.length > 60) ghosts.shift(); cr.splice(i, 1); }
+  }
+  for (const k of babies) cr.push(k);
+  // グラフ用の記録
+  w.histAcc += dt;
+  if (w.histAcc >= w.histStep) {
+    w.histAcc = 0; const s = summary(w);
+    w.hist.push([s.n, s.sp, s.sz]);
+    if (w.hist.length > 240) { w.hist = w.hist.filter((_, i) => i % 2 === 1); w.histStep *= 2; }
+  }
+  if (cr.length === 0) w.over = true;
+}
+function summary(w) {
+  const n = w.cr.length; let sp = 0, sz = 0, g = 0;
+  for (const c of w.cr) { sp += c.sp; sz += c.sz; if (c.g > g) g = c.g; }
+  return { n, sp: n ? sp / n : 0, sz: n ? sz / n : 0, g };
+}
+
+// ===== 絵をかく =====
+const cv = $('cv'), cx = cv.getContext('2d'), gr = $('gr'), gx = gr.getContext('2d');
+let view = { k: 1, ox: 0, oy: 0, cw: 0, ch: 0, dpr: 1 };
+const ghosts = [];   // いなくなった生きものが、すっと消える絵
+const bubbles = [];
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const r = $('stage').getBoundingClientRect();
+  cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+  const g = $('gwrap').getBoundingClientRect();
+  gr.width = Math.max(1, Math.round(g.width * dpr)); gr.height = Math.max(1, Math.round(g.height * dpr));
+  view.cw = r.width; view.ch = r.height; view.dpr = dpr;
+  if (W) { view.k = Math.min(r.width / W.w, r.height / W.h); view.ox = (r.width - W.w * view.k) / 2; view.oy = (r.height - W.h * view.k) / 2; }
+}
+function drawCreature(c, k, alpha, sel) {
+  const grow = Math.min(1, 0.55 + c.age / 18), s = c.sz * grow * k;
+  const rx = 6.5 * s, ry = 3.9 * s;
+  cx.save(); cx.translate(c.x * k, c.y * k); cx.rotate(c.a);
+  if (Math.cos(c.a) < 0) cx.scale(1, -1);
+  const weak = clamp(c.e / (25 * c.sz), 0.45, 1);
+  cx.globalAlpha = alpha * weak;
+  const col = 'hsl(' + c.hu.toFixed(0) + ',70%,62%)', dark = 'hsl(' + c.hu.toFixed(0) + ',60%,42%)';
+  // しっぽ
+  const L = (3 + 10 * c.tl) * s, wg = Math.sin(c.ph) * 0.45, tw = (2 + 3.2 * c.tl) * s;
+  cx.save(); cx.translate(-rx * 0.8, 0); cx.rotate(wg);
+  cx.beginPath(); cx.moveTo(0, 0); cx.quadraticCurveTo(-L * 0.5, -tw * 0.3, -L, -tw);
+  cx.lineTo(-L * (1 - 0.65 * c.fn), 0); cx.lineTo(-L, tw); cx.quadraticCurveTo(-L * 0.5, tw * 0.3, 0, 0);
+  cx.fillStyle = dark; cx.fill(); cx.restore();
+  // からだ
+  cx.beginPath(); cx.ellipse(0, 0, rx, ry, 0, 0, 6.2832); cx.fillStyle = col; cx.fill();
+  cx.beginPath(); cx.ellipse(rx * 0.05, ry * 0.35, rx * 0.75, ry * 0.5, 0, 0, 6.2832); cx.fillStyle = 'rgba(255,255,255,.28)'; cx.fill();
+  // 目（目がよいほど大きい）
+  const er = (0.9 + 0.95 * c.se) * Math.sqrt(c.sz * grow) * k;
+  cx.beginPath(); cx.arc(rx * 0.45, -ry * 0.3, er, 0, 6.2832); cx.fillStyle = '#fff'; cx.fill();
+  cx.beginPath(); cx.arc(rx * 0.45 + er * 0.25, -ry * 0.3, er * 0.55, 0, 6.2832); cx.fillStyle = '#10222a'; cx.fill();
+  cx.restore();
+  if (sel) {
+    cx.beginPath(); cx.arc(c.x * k, c.y * k, 42 * c.se * k, 0, 6.2832); cx.fillStyle = 'rgba(255,255,255,.07)'; cx.fill();
+    cx.strokeStyle = 'rgba(255,255,255,.3)'; cx.lineWidth = 1; cx.stroke();
+    cx.beginPath(); cx.arc(c.x * k, c.y * k, rx + 5, 0, 6.2832); cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.stroke();
+  }
+}
+function draw(now) {
+  const { k, ox, oy, cw, ch, dpr } = view, w = W;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.fillStyle = '#04181f'; cx.fillRect(0, 0, cw, ch);
+  cx.save(); cx.translate(ox, oy);
+  const ww = w.w * k, wh = w.h * k;
+  cx.beginPath(); cx.rect(0, 0, ww, wh); cx.clip();
+  const g = cx.createLinearGradient(0, 0, 0, wh); g.addColorStop(0, '#1b8f9c'); g.addColorStop(0.55, '#0e5f74'); g.addColorStop(1, '#0a3550');
+  cx.fillStyle = g; cx.fillRect(0, 0, ww, wh);
+  // 水面からさす光
+  const t = now / 1000;
+  for (let i = 0; i < 5; i++) {
+    const x0 = ww * (0.08 + i * 0.22) + Math.sin(t * 0.25 + i * 1.7) * ww * 0.05, wd = ww * (0.06 + 0.03 * Math.sin(t * 0.4 + i));
+    const lg = cx.createLinearGradient(0, 0, 0, wh * 0.9); lg.addColorStop(0, 'rgba(255,255,255,.10)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    cx.fillStyle = lg; cx.beginPath(); cx.moveTo(x0, 0); cx.lineTo(x0 + wd, 0); cx.lineTo(x0 + wd - ww * 0.18, wh * 0.9); cx.lineTo(x0 - ww * 0.22, wh * 0.9); cx.fill();
+  }
+  // 岩
+  for (const r of w.rk) {
+    const x = r.x * k, y = r.y * k, R = r.r * k;
+    const rg = cx.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.1, x, y, R); rg.addColorStop(0, '#9aa7a6'); rg.addColorStop(1, '#3f4d50');
+    cx.fillStyle = rg; cx.beginPath();
+    for (let i = 0; i <= 10; i++) { const a = i / 10 * 6.2832, rr = R * (0.88 + 0.12 * Math.sin(a * 3 + r.s)); const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.92; i ? cx.lineTo(px, py) : cx.moveTo(px, py); }
+    cx.fill();
+  }
+  // えさ
+  cx.fillStyle = 'rgba(214,255,120,.22)'; cx.beginPath();
+  for (const f of w.fd) { cx.moveTo(f.x * k + 4.4 * k, f.y * k); cx.arc(f.x * k, f.y * k, 4.4 * k, 0, 6.2832); } cx.fill();
+  cx.fillStyle = '#e4ff8a'; cx.beginPath();
+  for (const f of w.fd) { cx.moveTo(f.x * k + 2 * k, f.y * k); cx.arc(f.x * k, f.y * k, Math.max(1.2, 2 * k), 0, 6.2832); } cx.fill();
+  // いなくなった生きもの
+  for (const gh of ghosts) drawCreature(Object.assign({}, gh.c, { x: gh.x, y: gh.y - (1 - gh.t) * 8, e: 999 }), k, gh.t * 0.5, false);
+  // 生きもの
+  for (const c of w.cr) drawCreature(c, k, 1, c.id === selId);
+  // あわ（かざり）
+  cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.lineWidth = 1;
+  for (const b of bubbles) { cx.beginPath(); cx.arc(b.x * ww + Math.sin(b.y * 20 + b.s) * 3, b.y * wh, b.r, 0, 6.2832); cx.stroke(); }
+  cx.restore();
+}
+function drawGraph() {
+  const dpr = view.dpr, w = gr.width / dpr, h = gr.height / dpr, H = W.hist;
+  gx.setTransform(dpr, 0, 0, dpr, 0, 0); gx.clearRect(0, 0, w, h);
+  gx.fillStyle = 'rgba(255,255,255,.5)'; gx.font = '10px -apple-system,sans-serif'; gx.textBaseline = 'top';
+  gx.textAlign = 'left'; gx.fillText('むかし', 6, 3); gx.textAlign = 'right'; gx.fillText('いま', w - 6, 3);
+  if (H.length < 2) { gx.textAlign = 'center'; gx.fillText('時間がたつと、ここにグラフが出ます', w / 2, h / 2 - 5); return; }
+  const cols = ['#ffd166', '#ff7b78', '#62cdf5'];
+  for (let s = 0; s < 3; s++) {
+    let lo = Infinity, hi = -Infinity;
+    for (const p of H) { if (p[s] < lo) lo = p[s]; if (p[s] > hi) hi = p[s]; }
+    if (s === 0) lo = 0; else { const m = (lo + hi) / 2, sp = Math.max(hi - lo, 0.3); lo = m - sp / 2; hi = m + sp / 2; }
+    if (hi - lo < 1e-6) hi = lo + 1;
+    gx.beginPath();
+    for (let i = 0; i < H.length; i++) { const x = 4 + (w - 8) * i / (H.length - 1), y = h - 5 - (h - 20) * (H[i][s] - lo) / (hi - lo); i ? gx.lineTo(x, y) : gx.moveTo(x, y); }
+    gx.strokeStyle = cols[s]; gx.lineWidth = 1.8; gx.lineJoin = 'round'; gx.stroke();
+  }
+}
+
+// ===== 画面の数字と、1匹の説明 =====
+const f2 = (v) => (Number.isFinite(v) ? v : 0).toFixed(2);
+function tailWord(c) { return (c.tl < 0.33 ? '短い' : c.tl < 0.66 ? 'ふつう' : '長い') + '・' + (c.fn < 0.33 ? 'うちわ形' : c.fn < 0.66 ? 'ややV字' : 'V字形'); }
+function colorWord(h) { const n = ['赤', 'だいだい', '黄', '黄緑', '緑', '青緑', '水色', '青', 'むらさき', 'もも色', '赤']; return n[Math.round(((h % 360) + 360) % 360 / 36)]; }
+function updateStats() {
+  const s = summary(W);
+  $('s-n').textContent = s.n; $('s-g').textContent = Math.max(1, s.g);
+  $('s-sp').textContent = s.n ? f2(s.sp) : '–'; $('s-sz').textContent = s.n ? f2(s.sz) : '–';
+  if (selId) {
+    const c = W.cr.find((q) => q.id === selId);
+    if (!c) { $('c-grid').innerHTML = '<span style="grid-column:1/3">この子は、もういなくなりました。</span>'; $('c-bar').style.width = '0%'; }
+    else {
+      const parent = c.pid ? (W.cr.some((q) => q.id === c.pid) ? c.pn + '（いまも元気）' : c.pn + '（もういない）') : 'さいしょの生きもの';
+      $('c-dot').style.background = 'hsl(' + c.hu.toFixed(0) + ',70%,62%)'; $('c-nm').textContent = c.nm + '（' + c.g + '世代目）';
+      $('c-grid').innerHTML = '<span>速さ <b>' + f2(c.sp) + '</b></span><span>大きさ <b>' + f2(c.sz) + '</b></span><span>目のよさ <b>' + f2(c.se) + '</b></span><span>色 <b>' + colorWord(c.hu) + '</b></span>' +
+        '<span style="grid-column:1/3">しっぽ <b>' + tailWord(c) + '</b></span><span style="grid-column:1/3">親 <b>' + parent + '</b></span><span>子の数 <b>' + c.kids + '</b></span><span>年れい <b>' + Math.floor(c.age) + '</b></span>';
+      $('c-bar').style.width = clamp(c.e / (100 * c.sz) * 100, 0, 100).toFixed(0) + '%';
+    }
+  }
+  if (W.over && !$('gone').classList.contains('open')) {
+    $('gone-msg').textContent = 'この世界の生きものは、みんないなくなりました。これまでに ' + W.born + ' 匹が生まれ、' + Math.max(1, W.maxG || 1) + ' 世代目まで命がつながりました。えさが足りなかったのかもしれません。また新しい世界で見まもってみましょう。';
+    $('gone').classList.add('open');
+  }
+}
+
+// ===== 保存と読み込み（端末の中だけ） =====
+const r1 = (v) => Math.round(v * 10) / 10, r3 = (v) => Math.round(v * 1000) / 1000;
+function save() {
+  if (!W) return;
+  const o = Object.assign({}, W, {
+    cr: W.cr.map((c) => Object.assign({}, c, { x: r1(c.x), y: r1(c.y), a: r3(c.a), wa: r3(c.wa), e: r1(c.e), age: r1(c.age), life: r1(c.life), sp: r3(c.sp), sz: r3(c.sz), se: r3(c.se), hu: r1(c.hu), tl: r3(c.tl), fn: r3(c.fn), cd: r1(c.cd), ph: r1(c.ph % 6.2832) })),
+    fd: W.fd.map((f) => [r1(f.x), r1(f.y)]), hist: W.hist.map((p) => [p[0], r3(p[1]), r3(p[2])]), t: r1(W.t), mult
+  });
+  try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* 保存できなくても遊びは続ける */ }
+}
+function load() {
+  let o; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; }
+  if (!o || typeof o !== 'object' || o.v !== 1 || !Array.isArray(o.cr)) return null;
+  const num = (v, d, a, b) => (typeof v === 'number' && Number.isFinite(v)) ? clamp(v, a, b) : d;
+  const w = { v: 1, w: num(o.w, 0, 100, 2000), h: num(o.h, 0, 100, 2000), size: SIZES[o.size] ? o.size : 'm', food: FOODS[o.food] ? o.food : 'mid',
+    t: num(o.t, 0, 0, 1e12), nextId: 1, cr: [], fd: [], rk: [], hist: [], histStep: num(o.histStep, 2, 2, 1e9), histAcc: 0, fAcc: 0, born: num(o.born, 0, 0, 1e12), over: false, maxG: num(o.maxG, 1, 1, 1e9) };
+  if (!w.w || !w.h) return null;
+  let maxId = 0;
+  for (const c of o.cr.slice(0, POP_MAX)) {
+    if (!c || typeof c !== 'object') continue;
+    const id = num(c.id, 0, 1, 1e12); if (!id) continue; if (id > maxId) maxId = id;
+    w.cr.push({ id, nm: typeof c.nm === 'string' && c.nm ? c.nm.slice(0, 6) : newName(), x: num(c.x, w.w / 2, 0, w.w), y: num(c.y, w.h / 2, 0, w.h), a: num(c.a, 0, -1e6, 1e6), wa: num(c.wa, 0, -2, 2),
+      e: num(c.e, 30, 0.1, 300), age: num(c.age, 0, 0, 1e4), life: num(c.life, 110, 30, 400), g: Math.round(num(c.g, 1, 1, 1e9)), sp: num(c.sp, 1, 0.3, 3), sz: num(c.sz, 1, 0.5, 2.4), se: num(c.se, 1, 0.3, 3),
+      hu: num(c.hu, 180, 0, 360), tl: num(c.tl, 0.5, 0, 1), fn: num(c.fn, 0.5, 0, 1), pid: num(c.pid, 0, 0, 1e12), pn: typeof c.pn === 'string' ? c.pn.slice(0, 6) : '', kids: Math.round(num(c.kids, 0, 0, 1e6)), cd: num(c.cd, 0, 0, 10), ph: num(c.ph, 0, 0, 10) });
+  }
+  w.nextId = Math.max(maxId + 1, Math.round(num(o.nextId, 1, 1, 1e12)));
+  if (Array.isArray(o.fd)) for (const f of o.fd.slice(0, 2000)) if (Array.isArray(f)) { const x = num(f[0], -1, 0, w.w), y = num(f[1], -1, 0, w.h); if (x >= 0 && y >= 0) w.fd.push({ x, y }); }
+  if (Array.isArray(o.rk)) for (const r of o.rk.slice(0, ROCK_MAX)) if (r && typeof r === 'object') { const x = num(r.x, -1, 0, w.w), y = num(r.y, -1, 0, w.h); if (x >= 0 && y >= 0) w.rk.push({ x, y, r: num(r.r, 16, 8, 40), s: num(r.s, 0, 0, 10) }); }
+  if (Array.isArray(o.hist)) for (const p of o.hist.slice(-240)) if (Array.isArray(p)) w.hist.push([num(p[0], 0, 0, 1e4), num(p[1], 1, 0, 5), num(p[2], 1, 0, 5)]);
+  if (w.cr.length === 0) w.over = true;
+  if ([0, 1, 4, 16].includes(o.mult)) mult = o.mult;
+  return w;
+}
+
+// ===== 毎コマの流れ =====
+let last = 0, statAcc = 0, saveAcc = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const real = Math.min(0.1, (now - last) / 1000 || 0); last = now;
+  if (document.hidden) return;
+  if (!W.over && mult > 0 && !$('sheet').classList.contains('open')) {
+    acc += real * mult; let n = Math.min(24, Math.floor(acc / DT)); acc -= n * DT; if (acc > DT * 4) acc = 0;
+    while (n-- > 0 && !W.over) step(W);
+    const s = summary(W); if (s.g > (W.maxG || 1)) W.maxG = s.g;
+  }
+  for (let i = ghosts.length - 1; i >= 0; i--) { ghosts[i].t -= real * 1.2; if (ghosts[i].t <= 0) ghosts.splice(i, 1); }
+  if (bubbles.length < 7 && Math.random() < 0.02) bubbles.push({ x: Math.random(), y: 1.02, r: rnd(1.5, 4), s: rnd(0, 6) });
+  for (let i = bubbles.length - 1; i >= 0; i--) { bubbles[i].y -= real * 0.06 * (1 + bubbles[i].r * 0.2); if (bubbles[i].y < -0.02) bubbles.splice(i, 1); }
+  draw(now);
+  statAcc += real; if (statAcc > 0.25) { statAcc = 0; updateStats(); drawGraph(); }
+  saveAcc += real; if (saveAcc > 5) { saveAcc = 0; save(); }
+}
+
+// ===== 指での操作 =====
+function toWorld(ev) { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left - view.ox) / view.k, y: (ev.clientY - r.top - view.oy) / view.k }; }
+function sprinkle(p, n) {
+  for (let i = 0; i < n; i++) {
+    const x = clamp(p.x + gauss() * 12, 4, W.w - 4), y = clamp(p.y + gauss() * 12, 4, W.h - 4);
+    if (W.fd.length < W.w * W.h / 250 && !inRock(W, x, y, 2)) W.fd.push({ x, y });
+  }
+}
+let dragging = false, lastDrop = 0;
+cv.addEventListener('pointerdown', (ev) => {
+  if (W.over) return;
+  const p = toWorld(ev);
+  if (p.x < 0 || p.y < 0 || p.x > W.w || p.y > W.h) return;
+  // まず、生きものをさわったかを調べる
+  let hit = null, hd = Math.pow(20 / view.k, 2);
+  for (const c of W.cr) { const d = (c.x - p.x) ** 2 + (c.y - p.y) ** 2; if (d < hd) { hd = d; hit = c; } }
+  if (hit) { selId = hit.id; $('card').classList.add('open'); updateStats(); return; }
+  if (tool === 'rock') {
+    const r = inRock(W, p.x, p.y, 4);
+    if (r) W.rk.splice(W.rk.indexOf(r), 1);
+    else if (W.rk.length < ROCK_MAX) { W.rk.push({ x: r1(p.x), y: r1(p.y), r: Math.round(rnd(14, 20)), s: r1(rnd(0, 6)) }); W.fd = W.fd.filter((f) => !inRock(W, f.x, f.y, 2)); }
+    $('t-rock').textContent = '岩 ' + W.rk.length + '/' + ROCK_MAX;
+  } else { sprinkle(p, 6); dragging = true; lastDrop = performance.now(); try { cv.setPointerCapture(ev.pointerId); } catch (e) {} }
+});
+cv.addEventListener('pointermove', (ev) => {
+  if (!dragging || W.over) return; const now = performance.now(); if (now - lastDrop < 70) return; lastDrop = now;
+  const p = toWorld(ev); if (p.x >= 0 && p.y >= 0 && p.x <= W.w && p.y <= W.h) sprinkle(p, 2);
+});
+const endDrag = () => { dragging = false; };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+
+function setTool(t) { tool = t; $('t-food').classList.toggle('on', t === 'food'); $('t-rock').classList.toggle('on', t === 'rock'); $('t-rock').textContent = t === 'rock' ? '岩 ' + W.rk.length + '/' + ROCK_MAX : '岩を置く'; }
+$('t-food').onclick = () => setTool('food');
+$('t-rock').onclick = () => setTool('rock');
+function setMult(m) { mult = m; document.querySelectorAll('.spd').forEach((b) => b.classList.toggle('on', Number(b.dataset.m) === m)); }
+document.querySelectorAll('.spd').forEach((b) => { b.onclick = () => { setMult(Number(b.dataset.m)); save(); }; });
+$('c-x').onclick = () => { selId = 0; $('card').classList.remove('open'); };
+
+// ===== せってい =====
+function buildSeg(el, defs, cur, on) {
+  el.innerHTML = '';
+  for (const key of Object.keys(defs)) {
+    const b = document.createElement('button'); b.textContent = defs[key].n; b.classList.toggle('on', key === cur());
+    b.onclick = () => { on(key); buildSegs(); }; el.appendChild(b);
+  }
+}
+function buildSegs() {
+  buildSeg($('seg-food'), FOODS, () => W.food, (k) => { W.food = k; save(); });
+  buildSeg($('seg-size'), SIZES, () => W.size, (k) => {
+    if (k === W.size) return;
+    // 世界の形（たて横の比）はそのままに、広さだけ変える。中のものは同じ割合の場所へ移す
+    const asp = W.h / W.w, d = dims(k, asp), fx = d.w / W.w, fy = d.h / W.h;
+    for (const c of W.cr) { c.x *= fx; c.y *= fy; } for (const f of W.fd) { f.x *= fx; f.y *= fy; } for (const r of W.rk) { r.x *= fx; r.y *= fy; }
+    W.w = d.w; W.h = d.h; W.size = k; resize(); save();
+  });
+}
+function startNew() {
+  const size = W ? W.size : 'm', food = W ? W.food : 'mid';
+  W = newWorld(size, food); selId = 0; ghosts.length = 0; acc = 0;
+  $('card').classList.remove('open'); $('gone').classList.remove('open');
+  resize(); setTool('food'); buildSegs(); updateStats(); drawGraph(); save();
+}
+$('set-btn').onclick = () => { buildSegs(); $('sheet').classList.add('open'); };
+$('sheet-close').onclick = () => { $('sheet').classList.remove('open'); last = performance.now(); };
+$('new-btn').onclick = () => { if (confirm('いまの世界を消して、新しい世界をはじめますか？（元にもどせません）')) { startNew(); $('sheet').classList.remove('open'); } };
+$('gone-btn').onclick = startNew;
+
+// 画面をはなれるとき・とじるときに保存する
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { last = performance.now(); acc = 0; } });
+window.addEventListener('pagehide', save);
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 300));
+
+// 動作確認用（画面からは使いません）
+window.__ikimono = { get world() { return W; }, run(n) { for (let i = 0; i < n && !W.over; i++) step(W); const s = summary(W); if (s.g > (W.maxG || 1)) W.maxG = s.g; return s; }, summary: () => summary(W), save };
+
+// ===== オフライン動作と更新の受け取り（サービスワーカー） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); setTimeout(resize, 50); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    reloaded = true; save(); location.reload();   // 世界を保存してから読み込み直す（続きから始まる）
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = APP_VERSION;
+W = load();
+if (!W) { W = newWorld('m', 'mid'); save(); }
+resize(); setMult(mult); setTool('food'); buildSegs(); updateStats(); drawGraph();
+requestAnimationFrame((t) => { last = t; frame(t); });
+</script>
+</body>
+</html>

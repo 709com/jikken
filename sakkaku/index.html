@@ -1,0 +1,552 @@
+<!doctype html>
+<!-- このファイルは「動く目の錯覚」の本体です。有名な目の錯覚16種類を、スライダーや指で動かして自分で確かめられる図鑑です。「どれくらいだまされたか」を測る遊びもあります。 -->
+<!-- 測った結果は、端末の中（localStorage）だけに保存します。外部へは一切送信しません。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>動く目の錯覚</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="目の錯覚">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#5b3fa8">
+<style>
+  :root { --bg:#f4f1fa; --card:#fff; --text:#221c33; --sub:#665e7a; --accent:#5b3fa8; --accent-soft:#e6dcfa; --line:#ddd5ee; --danger:#c8372d; --on:#fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12101a; --card:#1e1a2b; --text:#ece8f6; --sub:#a39bb8; --accent:#a98bf0; --accent-soft:#2f2550; --line:#342d47; --danger:#ef6b61; --on:#12101a; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.55; overscroll-behavior-y:none; }
+  main { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 0 8px; }
+  h1 { font-size:1.4rem; margin:0; }
+  button { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 12px; white-space:nowrap; }
+  #update { display:none; background:var(--accent); color:var(--on); border-radius:12px; padding:10px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; }
+  #update button { background:#fff; color:#5b3fa8; border-radius:99px; padding:6px 14px; font-weight:700; }
+  .lead { font-size:.92rem; margin:0 0 6px; }
+  .note { font-size:.78rem; color:var(--sub); margin:6px 0 0; }
+  #list { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .it { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:6px 6px 8px; text-align:center; min-width:0; display:block; width:100%; }
+  .it canvas { width:100%; aspect-ratio:320/250; display:block; border-radius:9px; background:#fff; }
+  .it .n { display:block; font-weight:700; font-size:.86rem; margin-top:5px; line-height:1.3; }
+  .it .m { display:inline-block; font-size:.68rem; background:var(--accent-soft); color:var(--accent); border-radius:99px; padding:0 8px; margin-top:3px; font-weight:700; }
+  .it .m.done { background:var(--accent); color:var(--on); }
+
+  #view { position:fixed; inset:0; background:var(--bg); display:none; z-index:10; overflow:auto; -webkit-overflow-scrolling:touch; }
+  #view.open { display:block; }
+  #view .inner { max-width:640px; margin:0 auto; padding:calc(8px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)); }
+  .bar { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+  .bar .ttl { flex:1; min-width:0; font-weight:700; font-size:1.02rem; text-align:center; line-height:1.25; }
+  .bar button { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 10px; font-size:.85rem; white-space:nowrap; }
+  #fig { width:100%; aspect-ratio:320/250; display:block; border-radius:12px; background:#fff; box-shadow:0 0 0 1px var(--line); }
+  #status { min-height:1.5em; font-size:.88rem; font-weight:700; text-align:center; margin:6px 0 0; color:var(--accent); }
+  #ctl { margin-top:4px; }
+  .row { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 12px 10px; margin-top:8px; }
+  .row label { display:block; font-size:.86rem; font-weight:700; margin-bottom:2px; }
+  .row .ends { display:flex; justify-content:space-between; font-size:.72rem; color:var(--sub); }
+  input[type=range] { width:100%; height:34px; margin:0; accent-color:var(--accent); touch-action:pan-y; }
+  .wide { display:block; width:100%; background:var(--card); border:2px solid var(--line); border-radius:12px; padding:12px; font-weight:700; margin-top:8px; }
+  .wide.on { border-color:var(--accent); background:var(--accent-soft); }
+  .primary { display:block; width:100%; background:var(--accent); color:var(--on); border-radius:12px; padding:13px 18px; font-weight:700; margin-top:8px; }
+  .plain { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 16px; }
+  .danger { color:var(--danger); }
+  #desc { font-size:.92rem; margin:12px 2px 0; }
+  #why { font-size:.84rem; color:var(--sub); margin:6px 2px 0; }
+  #result { display:none; background:var(--accent-soft); border-radius:12px; padding:10px 12px; margin-top:8px; font-size:.92rem; }
+  #result b { font-size:1.05rem; }
+  #rec { font-size:.78rem; color:var(--sub); margin:8px 2px 0; }
+  .pair { display:flex; gap:8px; } .pair > * { flex:1; }
+
+  .sheet { position:fixed; inset:0; background:var(--bg); overflow:auto; display:none; z-index:30; }
+  .sheet.open { display:block; }
+  .sheet .inner { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  .sheet h2 { font-size:1.15rem; margin:4px 0 12px; }
+  .sheet h3 { font-size:1rem; margin:16px 0 6px; }
+  .sheet p, .sheet li { font-size:.9rem; }
+  .sheet ul { padding-left:1.2em; margin:6px 0; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+</style>
+</head>
+<body>
+<main id="home">
+  <header>
+    <h1>動く目の錯覚</h1>
+    <button class="iconbtn" id="info-btn">せつめい</button>
+  </header>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <p class="lead">同じ長さなのに、ちがって見える。まっすぐなのに、曲がって見える。<br>図をえらんで、指で動かして たしかめよう。</p>
+  <p class="note">点滅する図や、強くちらつく図は入れていません。それでも見ていて気分が悪くなったら、すぐに見るのをやめてください。</p>
+  <div id="list"></div>
+  <p class="note">「はかれる」の印がある図は、どれくらい だまされたかを測れます。結果はこの端末の中だけに保存します。</p>
+</main>
+
+<section id="view"><div class="inner">
+  <div class="bar">
+    <button id="back">← 一覧</button>
+    <div class="ttl" id="ttl"></div>
+    <button id="prev">まえ</button><button id="next">つぎ</button>
+  </div>
+  <canvas id="fig"></canvas>
+  <p id="status"></p>
+  <div id="ctl"></div>
+  <div id="result"></div>
+  <p id="desc"></p>
+  <p id="why"></p>
+  <p id="rec"></p>
+</div></section>
+
+<div id="info" class="sheet"><div class="inner">
+  <h2>動く目の錯覚の せつめい</h2>
+  <p>目の錯覚（錯視）は、目や脳が「見やすく」まとめようとして、じっさいとちがって見えることです。だまされるのは、ふつうのことです。</p>
+  <h3>あそびかた</h3>
+  <ul>
+    <li>一覧から図をえらびます。</li>
+    <li>スライダーやボタンで、矢羽を消したり、まわりの形を消したりして、「ほんとうは同じ」を自分でたしかめます。</li>
+    <li>「はかってみる」がある図では、同じに見えるところまで自分で合わせて、じっさいとの差を見られます。</li>
+  </ul>
+  <h3>見るときの注意</h3>
+  <p>点滅する図や、強くちらつく図は入れていません。ただ、しま模様や細かい模様で目がつかれたり、気分が悪くなったりする人もいます。そのときは、すぐに見るのをやめて休んでください。</p>
+  <h3>説明について</h3>
+  <p>なぜ錯覚が起きるかは、今も研究が続いていて、はっきり決まっていないものが多くあります。このアプリでは「〜と考えられています」「〜という説があります」の範囲で書いています。</p>
+  <p>図は、このアプリ用にかき直したものです（もとの図そのものではありません）。画面の明るさや見るきょりで、見え方の強さは変わります。</p>
+  <p>発表した人や年は、ウィキペディア英語版の各項目（Fraser spiral illusion／Grid illusion／Café wall illusion／Jastrow illusion／Peripheral drift illusion／White's illusion、2026年12月に確認）で確かめられたものだけ書きました。そのほかの図は、広く知られた名前と見え方だけを書いています。</p>
+  <h3>記録</h3>
+  <p>測った結果は、この端末の中だけに保存します（外へは送りません）。</p>
+  <button class="plain danger" id="clear-btn">測った結果をすべて消す</button>
+  <div class="actions"><button class="primary" id="info-close" style="width:auto">とじる</button></div>
+  <p class="note" style="margin-top:18px">版 <span id="ver"></span></p>
+</div></div>
+
+<script>
+// ===== 基本の設定 =====
+const APP_VERSION = '1.0.0';
+const REC_KEY = 'sakkaku:rec';
+const $ = (id) => document.getElementById(id);
+const BW = 320, BH = 250;      // 図をかく ものさし（どの画面でもこの大きさに合わせて拡大する）
+const TAU = Math.PI * 2;
+const INK = '#1c1c1c';
+
+// ===== 図をかく道具 =====
+function ln(c, x1, y1, x2, y2) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+function guide(c, x1, y1, x2, y2) { c.save(); c.setLineDash([4, 4]); c.strokeStyle = '#e0352b'; c.lineWidth = 1.2; ln(c, x1, y1, x2, y2); c.restore(); }
+function mix(a, b, t) { return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')'; }
+const pctText = (v) => (Math.round(Math.abs(v) * 10) / 10).toString();
+
+// ===== 錯覚の一覧 =====
+// ctl：さわって確かめる仕掛け／measure：どれくらいだまされたかを測る遊び
+const LIST = [
+  { id: 'muller', name: 'ミュラー・リヤー錯視',
+    desc: '上と下の横線は、同じ長さです。矢羽が外に開いた線（上）は長く、内に閉じた線（下）は短く見えます。',
+    why: '矢羽が「奥行き」の手がかりとして受け取られるため、という説が有名ですが、ほかの説もあり、決着はついていません。',
+    def: { fin: 1, len: 150 },
+    ctl: [{ k: 'fin', label: '矢羽の大きさ（小さくして消してみよう）', min: 0, max: 1, step: 0.01, lo: 'なし', hi: '大' }],
+    measure: { k: 'len', label: '下の線の長さを、上と同じに見えるように合わせよう', min: 100, max: 200, step: 0.5, truth: 150, unit: '下の線は、上の線より', lo: '短く', hi: '長く' },
+    draw(c, p) {
+      const y1 = 80, y2 = 172, h1 = 75, h2 = p.len / 2, f = 28 * p.fin, a = 0.72;
+      c.strokeStyle = INK; c.lineWidth = 3; c.lineCap = 'round';
+      ln(c, 160 - h1, y1, 160 + h1, y1); ln(c, 160 - h2, y2, 160 + h2, y2);
+      if (f > 0.5) for (const s of [-1, 1]) for (const t of [-1, 1]) {
+        ln(c, 160 + s * h1, y1, 160 + s * (h1 + f * Math.cos(a)), y1 + t * f * Math.sin(a));
+        ln(c, 160 + s * h2, y2, 160 + s * (h2 - f * Math.cos(a)), y2 + t * f * Math.sin(a));
+      }
+      if (p.fin < 0.08 || p.reveal) { guide(c, 160 - h1, 50, 160 - h1, 205); guide(c, 160 + h1, 50, 160 + h1, 205); }
+    } },
+  { id: 'ebbing', name: 'エビングハウス錯視',
+    desc: 'まん中のオレンジの円は、左右で同じ大きさです。大きな円に囲まれると小さく、小さな円に囲まれると大きく見えます。',
+    why: 'まわりの円と大きさを比べてしまうため（大きさの対比）と考えられています。',
+    def: { sur: 1, r: 20 },
+    ctl: [{ k: 'sur', label: 'まわりの円（うすくして消してみよう）', min: 0, max: 1, step: 0.01, lo: 'なし', hi: 'こい' }],
+    measure: { k: 'r', label: '右のオレンジの円を、左と同じ大きさに見えるように合わせよう', min: 12, max: 30, step: 0.1, truth: 20, unit: '右の円は、左の円より', lo: '小さく', hi: '大きく' },
+    draw(c, p) {
+      c.globalAlpha = p.sur; c.fillStyle = '#6f9fd6';
+      for (let i = 0; i < 5; i++) { const a = i / 5 * TAU - 1.571; c.beginPath(); c.arc(92 + Math.cos(a) * 60, 125 + Math.sin(a) * 60, 29, 0, TAU); c.fill(); }
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; c.beginPath(); c.arc(240 + Math.cos(a) * 38, 125 + Math.sin(a) * 38, 7.5, 0, TAU); c.fill(); }
+      c.globalAlpha = 1; c.fillStyle = '#f08a24';
+      c.beginPath(); c.arc(92, 125, 20, 0, TAU); c.fill(); c.beginPath(); c.arc(240, 125, p.r, 0, TAU); c.fill();
+      if (p.sur < 0.08 || p.reveal) { guide(c, 60, 105, 290, 105); guide(c, 60, 145, 290, 145); }
+    } },
+  { id: 'ponzo', name: 'ポンゾ錯視',
+    desc: '2本の黄色い横棒は、同じ長さです。ななめの線がせばまっていくほう（上）にある棒が、長く見えます。',
+    why: 'ななめの線が線路のように遠近の手がかりになり、「奥にあるものは大きいはず」と受け取るため、と考えられています。',
+    def: { rail: 1, len: 80 },
+    ctl: [{ k: 'rail', label: '線路の線（うすくして消してみよう）', min: 0, max: 1, step: 0.01, lo: 'なし', hi: 'こい' }],
+    measure: { k: 'len', label: '下の棒の長さを、上と同じに見えるように合わせよう', min: 50, max: 120, step: 0.5, truth: 80, unit: '下の棒は、上の棒より', lo: '短く', hi: '長く' },
+    draw(c, p) {
+      c.globalAlpha = p.rail; c.strokeStyle = INK; c.lineWidth = 3; c.lineCap = 'round';
+      ln(c, 40, 240, 146, 10); ln(c, 280, 240, 174, 10);
+      c.lineWidth = 1.2; c.strokeStyle = '#9a9a9a';
+      for (let i = 0; i < 9; i++) { const y = 240 - 230 * (1 - Math.pow(0.78, i)) * 1.12; if (y < 14) break; const hw = 14 + 106 * (y - 10) / 230; ln(c, 160 - hw, y, 160 + hw, y); }
+      c.globalAlpha = 1; c.strokeStyle = '#e6a700'; c.lineWidth = 7; c.lineCap = 'butt';
+      ln(c, 120, 62, 200, 62); ln(c, 160 - p.len / 2, 200, 160 + p.len / 2, 200);
+      if (p.rail < 0.08 || p.reveal) { guide(c, 120, 40, 120, 225); guide(c, 200, 40, 200, 225); }
+    } },
+  { id: 'vh', name: '垂直水平錯視',
+    desc: 'たての線と横の線は、同じ長さです。たての線のほうが長く見えます。',
+    why: 'なぜ起きるかは、いくつかの説があり、はっきり決まっていません。',
+    def: { ang: 0, len: 130 },
+    ctl: [{ k: 'ang', label: 'たての線を、横にたおしてみよう', min: 0, max: 90, step: 1, lo: 'たて', hi: '横' }],
+    measure: { k: 'len', label: 'たての線の長さを、横と同じに見えるように合わせよう', min: 85, max: 175, step: 0.5, truth: 130, unit: 'たての線は、横の線より', lo: '短く', hi: '長く' },
+    draw(c, p) {
+      c.lineWidth = 4; c.lineCap = 'round'; c.strokeStyle = INK; ln(c, 95, 222, 225, 222);
+      const a = (p.reveal ? 90 : p.ang) * Math.PI / 180;
+      if (p.reveal) { c.strokeStyle = INK; ln(c, 95, 222, 95, 222 - p.len); c.globalAlpha = 0.85; }
+      c.strokeStyle = p.ang > 0 || p.reveal ? '#e0352b' : INK;
+      ln(c, 95, 222 - (a > 1.5 ? 7 : 0), 95 + Math.sin(a) * p.len, 222 - (a > 1.5 ? 7 : 0) - Math.cos(a) * p.len);
+      c.globalAlpha = 1;
+    } },
+  { id: 'pogg', name: 'ポッゲンドルフ錯視',
+    desc: '四角のうしろを通るななめの線は、1本のまっすぐな線です。左右の線が、ずれているように見えます。',
+    why: 'ななめの線と四角のふちが作る角度を、じっさいとちがって受け取るため、という説などがあります。',
+    def: { box: 1, off: 0 },
+    ctl: [{ k: 'box', label: '四角（すきとおらせてみよう）', min: 0, max: 1, step: 0.01, lo: 'とうめい', hi: 'こい' }],
+    measure: { k: 'off', label: '右の線を上下に動かして、左の線とまっすぐつながるように合わせよう', min: -30, max: 30, step: 0.25, truth: 0, abs: true },
+    draw(c, p) {
+      c.strokeStyle = INK; c.lineWidth = 2.5; c.lineCap = 'butt';
+      ln(c, 40, 225, 125, 140); ln(c, 195, 70 + p.off, 262, 3 + p.off);
+      if (p.box < 0.6 || p.reveal) guide(c, 125, 140, 262, 3);
+      c.globalAlpha = p.reveal ? 0.35 : p.box; c.fillStyle = '#9db8d9'; c.fillRect(125, 12, 70, 226);
+      c.globalAlpha = 1; c.strokeStyle = '#5c7ea8'; c.lineWidth = 1.5; c.strokeRect(125, 12, 70, 226);
+    } },
+  { id: 'zollner', name: 'ツェルナー錯視',
+    desc: '長い線は、ぜんぶ平行です。短いななめ線が交わると、たがいちがいに かたむいて見えます。',
+    why: '長い線と短い線が作る角度を、じっさいより大きめに受け取るため、という説があります。',
+    def: { hat: 1 },
+    ctl: [{ k: 'hat', label: '短いななめ線（うすくして消してみよう）', min: 0, max: 1, step: 0.01, lo: 'なし', hi: 'こい' }],
+    draw(c, p) {
+      c.save(); c.beginPath(); c.rect(0, 0, BW, BH); c.clip(); c.translate(160, 125); c.rotate(-Math.PI / 4);
+      c.strokeStyle = INK; c.lineCap = 'butt';
+      for (let i = -4; i <= 4; i++) {
+        const y = i * 34; c.lineWidth = 3; c.globalAlpha = 1; ln(c, -230, y, 230, y);
+        c.lineWidth = 2.2; c.globalAlpha = p.hat; const s = i % 2 ? 1 : -1;
+        for (let x = -220; x <= 220; x += 15) ln(c, x - 9 * s, y - 11, x + 9 * s, y + 11);
+      }
+      c.restore();
+    } },
+  { id: 'cafe', name: 'カフェウォール錯視',
+    desc: 'タイルの間の灰色の線は、ぜんぶ平行でまっすぐです。段ごとにタイルをずらすと、線がかたむいて見えます。',
+    why: 'カフェの壁のタイルで気づかれたことから、1973年にリチャード・グレゴリーが名づけました。白と黒のさかい目の明暗の向きが、かたむきの向きを決めていると考えられています。',
+    def: { off: 1, mor: 0.5 },
+    ctl: [{ k: 'off', label: 'タイルのずらし（そろえてみよう）', min: 0, max: 1, step: 0.01, lo: 'そろえる', hi: 'ずらす' },
+          { k: 'mor', label: '間の線の明るさ', min: 0, max: 1, step: 0.01, lo: '黒', hi: '白' }],
+    draw(c, p) {
+      const T = 36, R = 27, seq = [0, 1, 2, 1];
+      c.fillStyle = mix([0, 0, 0], [255, 255, 255], p.mor); c.fillRect(0, 0, BW, BH);
+      for (let r = 0; r < 9; r++) {
+        const y = 4 + r * R, ox = seq[r % 4] * T * 0.25 * p.off;
+        c.fillStyle = '#fff'; c.fillRect(0, y, BW, R - 2.2);
+        c.fillStyle = '#111';
+        for (let i = -1; i < 6; i++) c.fillRect(i * T * 2 + ox, y, T, R - 2.2);
+      }
+    } },
+  { id: 'hermann', name: 'ヘルマン格子錯視',
+    desc: '白い道が交わるところに、うすい灰色のしみが見えます。でも、じっと見つめた交差点では消えます。しみは、どこにもかかれていません。',
+    why: '1870年にルディマール・ヘルマンが報告しました。目の細胞がたがいに弱め合うしくみ（側抑制）でよく説明されますが、それでは説明できない点もあると指摘されています。',
+    def: { gap: 10, sq: 0 },
+    ctl: [{ k: 'sq', label: '四角の色（明るくしてみよう）', min: 0, max: 1, step: 0.01, lo: '黒', hi: '明るい' },
+          { k: 'gap', label: '道の太さ', min: 4, max: 18, step: 0.5, lo: '細い', hi: '太い' }],
+    draw(c, p) {
+      const P = 44; c.fillStyle = mix([0, 0, 0], [225, 225, 225], p.sq);
+      for (let y = -P / 2 + 15; y < BH; y += P) for (let x = -P / 2 + 6; x < BW; x += P) c.fillRect(x + p.gap / 2, y + p.gap / 2, P - p.gap, P - p.gap);
+    } },
+  { id: 'contrast', name: '明るさの対比',
+    desc: 'まん中の横長の帯は、はしからはしまで同じ灰色です。背景が暗い側では明るく、明るい側では暗く見えます。',
+    why: 'まわりの明るさとくらべて明るさを感じるため（明るさの対比）と考えられています。',
+    def: { bg: 1 },
+    ctl: [{ k: 'bg', label: '背景のグラデーション（消してみよう）', min: 0, max: 1, step: 0.01, lo: 'なし', hi: 'あり' }],
+    draw(c, p) {
+      const g = c.createLinearGradient(0, 0, BW, 0); g.addColorStop(0, '#0c0c0c'); g.addColorStop(1, '#f6f6f6');
+      c.fillStyle = '#d2d2d2'; c.fillRect(0, 0, BW, BH); c.globalAlpha = p.bg; c.fillStyle = g; c.fillRect(0, 0, BW, BH);
+      c.globalAlpha = 1; c.fillStyle = '#808080'; c.fillRect(30, 103, 260, 44);
+    } },
+  { id: 'white', name: 'ホワイト錯視',
+    desc: '左右の灰色の四角は、同じ灰色です。黒いしまの上にある灰色（左）は明るく、白いしまの上にある灰色（右）は暗く見えます。',
+    why: 'なぜ起きるかは、いくつかの説があり、決着はついていません。',
+    def: { st: 1 },
+    ctl: [{ k: 'st', label: '黒いしま（うすくして消してみよう）', min: 0, max: 1, step: 0.01, lo: 'なし', hi: 'こい' }],
+    draw(c, p) {
+      const h = 12; c.globalAlpha = p.st; c.fillStyle = '#000';
+      for (let i = 0; i * h * 2 < BH; i++) c.fillRect(0, 5 + i * h * 2, BW, h);
+      c.globalAlpha = 1; c.fillStyle = '#868686';
+      for (let i = 2; i < 8; i++) { c.fillRect(62, 5 + i * h * 2, 72, h); c.fillRect(186, 5 + i * h * 2 + h, 72, h); }
+    } },
+  { id: 'douka', name: '色の同化',
+    desc: '左右の赤いしまは、同じ赤です。青いしまにはさまれると紫っぽく、黄色いしまにはさまれるとオレンジっぽく見えます。',
+    why: '細かいしまでは、となりの色に近づいて見えることがあり、「色の同化」と呼ばれます。',
+    def: { st: 1 },
+    ctl: [{ k: 'st', label: '青と黄色のしま（うすくして消してみよう）', min: 0, max: 1, step: 0.01, lo: 'なし', hi: 'こい' }],
+    draw(c, p) {
+      const h = 7; c.globalAlpha = p.st;
+      for (let i = 0; i * h < BH; i++) { c.fillStyle = i % 2 ? '#1f49d8' : '#f3de2c'; c.fillRect(0, i * h, BW, h); }
+      c.globalAlpha = 1; c.fillStyle = '#e8263a';
+      for (let i = 6; i < 30; i++) { if (i % 2 === 0) c.fillRect(40, i * h, 100, h); else c.fillRect(180, i * h, 100, h); }
+    } },
+  { id: 'kanizsa', name: 'カニッツァの三角形',
+    desc: 'まん中に、白い三角形が見えます。でも、三角形の線はどこにもかかれていません。まわりより白く見えることもあります。',
+    why: '欠けた円や線を「手前に白い三角形がのっている」とまとめて受け取るため、と考えられています。',
+    def: { rot: 0 },
+    ctl: [{ k: 'rot', label: '欠けた円を回してみよう', min: 0, max: 180, step: 1, lo: 'そのまま', hi: '半回転' }],
+    draw(c, p) {
+      const cx = 160, cy = 138, R = 98, rot = p.rot * Math.PI / 180;
+      c.strokeStyle = INK; c.lineWidth = 2.5; c.lineCap = 'butt'; c.lineJoin = 'miter';
+      const V = [0, 1, 2].map((i) => { const a = Math.PI / 2 + i * TAU / 3; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R]; });
+      for (let i = 0; i < 3; i++) { const a = V[i], b = V[(i + 1) % 3], d = V[(i + 2) % 3]; c.beginPath(); c.moveTo(a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3); c.lineTo(a[0], a[1]); c.lineTo(a[0] + (d[0] - a[0]) / 3, a[1] + (d[1] - a[1]) / 3); c.stroke(); }
+      c.fillStyle = INK;
+      for (let i = 0; i < 3; i++) {
+        const a = -Math.PI / 2 + i * TAU / 3, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R, m = a + Math.PI + rot;
+        c.beginPath(); c.moveTo(x, y); c.arc(x, y, 30, m + Math.PI / 6, m - Math.PI / 6 + TAU); c.closePath(); c.fill();
+      }
+    } },
+  { id: 'fraser', name: 'フレーザー錯視（うずまき錯視）',
+    desc: 'うずまきに見えますが、じつは大きさのちがう円がならんでいるだけです。「円をなぞる」で たしかめよう。',
+    why: '1908年にジェームズ・フレーザーが発表しました。ねじれたひものような、ななめの白黒もようが、円をうずまきに見せると考えられています。',
+    def: { tw: 24, tr: 0 },
+    ctl: [{ k: 'tw', label: 'ひものねじれ（なくしてみよう）', min: 0, max: 32, step: 0.5, lo: 'なし', hi: '強い' },
+          { k: 'tr', type: 'toggle', label: '円をなぞる（赤い線を重ねる）' }],
+    draw(c, p) {
+      const cx = 160, cy = 125, tw = p.tw * Math.PI / 180;
+      c.fillStyle = '#8f8f8f'; c.fillRect(0, 0, BW, BH);
+      // 背景のうすい うずまき状のます目（ねじれを強める）
+      for (let k = 0; k < 6; k++) {
+        const r0 = 14 + k * 22, r1 = r0 + 22, n = 16;
+        for (let j = 0; j < n; j++) {
+          if ((j + k) % 2) continue;
+          const a0 = j / n * TAU + k * 0.2 * (p.tw / 24), a1 = a0 + TAU / n, sh = 0.2 * (p.tw / 24);
+          c.beginPath(); c.arc(cx, cy, r0, a0, a1); c.arc(cx, cy, r1, a1 + sh, a0 + sh, true); c.closePath(); c.fillStyle = '#a3a3a3'; c.fill();
+        }
+      }
+      c.lineCap = 'butt'; c.lineWidth = 4.6;
+      for (let k = 0; k < 6; k++) {
+        const r = 14 + k * 22, n = Math.max(8, Math.round(TAU * r / 13 / 2) * 2), L = TAU * r / n * 0.62;
+        for (let j = 0; j < n; j++) {
+          const a = j / n * TAU, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, d = a + Math.PI / 2 + tw;
+          c.strokeStyle = j % 2 ? '#fff' : '#111'; ln(c, x - Math.cos(d) * L, y - Math.sin(d) * L, x + Math.cos(d) * L, y + Math.sin(d) * L);
+        }
+      }
+      if (p.tr) { c.strokeStyle = '#e0352b'; c.lineWidth = 2; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(cx, cy, 14 + k * 22, 0, TAU); c.stroke(); } }
+    } },
+  { id: 'jastrow', name: 'ジャストロー錯視',
+    desc: '2つの形は、同じ形・同じ大きさです。たてにならべると、下のほうが大きく見えます。青い形を指で動かして、重ねてみよう。',
+    why: 'ジョセフ・ジャストローが1892年の論文で紹介しました。短いふちと長いふちがとなり合って比べてしまうため、という説明がよく使われますが、はっきり決まってはいません。',
+    def: { bx: 0, by: 62, ov: 0 }, drag: true,
+    ctl: [{ k: 'ov', type: 'toggle', label: 'ぴったり重ねる' }],
+    shape(c, ox, oy) { const cx = 160 + ox, cy = 250 + oy, a = 0.5; c.beginPath(); c.arc(cx, cy, 185, -Math.PI / 2 - a, -Math.PI / 2 + a); c.arc(cx, cy, 135, -Math.PI / 2 + a, -Math.PI / 2 - a, true); c.closePath(); },
+    draw(c, p) {
+      const bx = p.ov ? 0 : p.bx, by = p.ov ? 0 : p.by;
+      c.fillStyle = '#ee6a3a'; this.shape(c, 0, 0); c.fill();
+      c.globalAlpha = p.ov ? 0.6 : 0.92; c.fillStyle = '#2f86e0'; this.shape(c, bx, by); c.fill(); c.globalAlpha = 1;
+      if (p.ov) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; this.shape(c, 0, 0); c.stroke(); }
+    },
+    onDrag(p, dx, dy) { p.ov = 0; p.bx = Math.max(-110, Math.min(110, p.bx + dx)); p.by = Math.max(-40, Math.min(125, p.by + dy)); } },
+  { id: 'snake', name: '回って見える静止画',
+    desc: '止まっている絵なのに、円がゆっくり回って見えることがあります。見ている所ではなく、目のはしに入った円が動きやすいです。',
+    why: '北岡明佳さんが2003年に発表した「蛇の回転」と同じ種類の錯覚です。明るさのちがう色が決まった順にならぶと動いて見え、しくみは研究が続いています。色をうすくすると止まります。',
+    def: { col: 1 },
+    ctl: [{ k: 'col', label: '色のこさ（うすくすると止まる）', min: 0, max: 1, step: 0.01, lo: '灰色', hi: 'こい' }],
+    draw(c, p) {
+      const G = [150, 150, 150], C = [[0, 0, 0], [38, 60, 205], [255, 255, 255], [240, 222, 60]].map((v) => mix(G, v, p.col));
+      c.fillStyle = mix(G, [110, 110, 110], p.col); c.fillRect(0, 0, BW, BH);
+      const R = 58, n = 9;
+      for (let d = 0; d < 6; d++) {
+        const cx = 54 + (d % 3) * 106, cy = 63 + Math.floor(d / 3) * 124, dir = d % 2 ? 1 : -1;
+        for (let k = 0; k < 5; k++) {
+          const r1 = R - k * 10.5, r0 = r1 - 10.5, m = n * 4;
+          for (let j = 0; j < m; j++) {
+            const a0 = (j + k * 2) / m * TAU, a1 = a0 + TAU / m + 0.004;
+            c.beginPath(); c.arc(cx, cy, r1, a0, a1); c.arc(cx, cy, Math.max(r0, 0.1), a1, a0, true); c.closePath();
+            c.fillStyle = C[((dir * j) % 4 + 4) % 4]; c.fill();
+          }
+        }
+      }
+    } },
+  { id: 'mae', name: '運動残効（滝の錯視）',
+    desc: 'ゆっくり広がる輪を20秒見つめたあとで止まった図を見ると、止まっているのに、輪がちぢんでいくように見えます。',
+    why: '同じ向きの動きを見つづけると、その向きの動きを感じる働きが弱まり（順応）、止まったものが逆向きに動いて見えると考えられています。滝を見つめたあとに岩を見ると上に動いて見えることから「滝の錯視」とも呼ばれます。',
+    def: { start: 0, ph: 0, done: 0 }, anim: true,
+    ctl: [{ type: 'action', label: 'はじめる（20秒）', run(p) { p.start = performance.now(); p.done = 0; } }],
+    status(p, now) {
+      if (p.start) return 'まん中の赤い点を見つめて… あと ' + Math.max(0, Math.ceil(20 - (now - p.start) / 1000)) + ' 秒';
+      return p.done ? 'いま、図は止まっています。ちぢんで見えませんか？' : '「はじめる」を押して、まん中の赤い点を見つめよう';
+    },
+    draw(c, p, now) {
+      if (p.start) { const e = (now - p.start) / 1000; if (e >= 20) { p.ph = (20 * 16) % 28; p.start = 0; p.done = 1; } else p.ph = (e * 16) % 28; }
+      c.fillStyle = '#808080'; c.fillRect(0, 0, BW, BH); c.lineWidth = 2.1;
+      for (let r = 1; r < 205; r += 2) { const v = Math.round(128 + 78 * Math.sin((r - p.ph) / 28 * TAU)); c.strokeStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; c.beginPath(); c.arc(160, 125, r, 0, TAU); c.stroke(); }
+      c.fillStyle = '#e0352b'; c.beginPath(); c.arc(160, 125, 4, 0, TAU); c.fill();
+    } },
+];
+
+// ===== 図を画面にかく =====
+function paint(cv, il, p, now) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3), w = cv.clientWidth || 160;
+  const pw = Math.round(w * dpr), ph = Math.round(w * BH / BW * dpr);
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+  const c = cv.getContext('2d'), s = pw / BW;
+  c.setTransform(s, 0, 0, s, 0, 0); c.globalAlpha = 1; c.setLineDash([]);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, BW, BH);
+  c.save(); c.beginPath(); c.rect(0, 0, BW, BH); c.clip(); il.draw(c, p, now); c.restore();
+}
+
+// ===== 測った結果の保存（端末の中だけ） =====
+function loadRec() {
+  try { const o = JSON.parse(localStorage.getItem(REC_KEY) || '{}'); if (!o || typeof o !== 'object' || Array.isArray(o)) return {}; const r = {};
+    for (const il of LIST) { const v = o[il.id]; if (il.measure && typeof v === 'number' && Number.isFinite(v)) r[il.id] = v; } return r; } catch (e) { return {}; }
+}
+let rec = loadRec();
+function saveRec() { try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) {} }
+function resultText(il, v) {
+  const m = il.measure;
+  if (m.abs) { const d = Math.round(Math.abs(v) * 10) / 10; return d < 0.5 ? 'ずれは、ほぼ 0 でした。' : '右の線は、まっすぐな位置より ' + (v > 0 ? '下' : '上') + 'に ' + d + ' めもり ずれていました（図の高さは250めもり）。'; }
+  const pc = (v - m.truth) / m.truth * 100;
+  return Math.abs(pc) < 0.05 ? m.unit + ' 差が 0% でした。' : m.unit + ' ' + pctText(pc) + '% ' + (pc > 0 ? m.hi : m.lo) + ' なっていました。';
+}
+function praise(il, v) {
+  const m = il.measure, a = m.abs ? Math.abs(v) / 1.5 : Math.abs((v - m.truth) / m.truth * 100);
+  return a < 2 ? 'ほとんど だまされませんでした。するどい目です！' : a < 8 ? '少しだけ だまされました。' : 'しっかり だまされました。だまされるのは、ふつうのことです。';
+}
+
+// ===== 一覧 =====
+function renderHome() {
+  const box = $('list'); box.innerHTML = '';
+  LIST.forEach((il, i) => {
+    const b = document.createElement('button'); b.className = 'it';
+    const cv = document.createElement('canvas'); b.appendChild(cv);
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = il.name; b.appendChild(n);
+    if (il.measure) { const m = document.createElement('span'); m.className = 'm' + (il.id in rec ? ' done' : ''); m.textContent = il.id in rec ? 'はかった' : 'はかれる'; b.appendChild(m); }
+    b.onclick = () => openView(i);
+    box.appendChild(b);
+    paint(cv, il, Object.assign({}, il.def), 0);
+  });
+}
+
+// ===== 1つの図の画面 =====
+let cur = -1, P = {}, measuring = false, answered = false, raf = 0;
+const fig = $('fig');
+function redraw() {
+  if (cur < 0) return; const il = LIST[cur], now = performance.now();
+  paint(fig, il, P, now);
+  $('status').textContent = il.status ? il.status(P, now) : '';
+}
+function loop() { raf = 0; if (cur < 0 || document.hidden) return; redraw(); if (LIST[cur].anim && P.start) raf = requestAnimationFrame(loop); }
+function kick() { if (!raf) raf = requestAnimationFrame(loop); }
+function rangeRow(label, lo, hi, min, max, step, val, on) {
+  const d = document.createElement('div'); d.className = 'row';
+  const l = document.createElement('label'); l.textContent = label; d.appendChild(l);
+  const r = document.createElement('input'); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = val; r.setAttribute('aria-label', label);
+  r.addEventListener('input', () => { on(Number(r.value)); redraw(); }); d.appendChild(r);
+  if (lo || hi) { const e = document.createElement('div'); e.className = 'ends'; e.innerHTML = '<span></span><span></span>'; e.children[0].textContent = lo || ''; e.children[1].textContent = hi || ''; d.appendChild(e); }
+  return d;
+}
+function buildControls() {
+  const il = LIST[cur], box = $('ctl'); box.innerHTML = ''; $('result').style.display = 'none';
+  if (measuring) {
+    const m = il.measure;
+    if (!answered) {
+      box.appendChild(rangeRow(m.label, m.abs ? '上へ' : m.lo, m.abs ? '下へ' : m.hi, m.min, m.max, m.step, P[m.k], (v) => { P[m.k] = v; }));
+      const ok = document.createElement('button'); ok.className = 'primary'; ok.id = 'answer'; ok.textContent = 'これで同じ！ こたえあわせ';
+      ok.onclick = () => { if (answered) return; answered = true; P.reveal = 1; rec[il.id] = Math.round(P[m.k] * 100) / 100; saveRec(); buildControls(); redraw(); showRec(); };
+      box.appendChild(ok);
+    } else {
+      const r = $('result'); r.style.display = 'block'; r.innerHTML = '<b></b><br><span></span><br><span style="font-size:.8rem"></span>';
+      r.children[0].textContent = praise(il, P[m.k]); r.children[2].textContent = resultText(il, P[m.k]); r.children[4].textContent = '赤い点線や赤い線が、じっさいの位置・長さです。';
+      const pair = document.createElement('div'); pair.className = 'pair';
+      const again = document.createElement('button'); again.className = 'wide'; again.textContent = 'もういちど'; again.onclick = startMeasure;
+      const end = document.createElement('button'); end.className = 'wide'; end.textContent = 'おわる'; end.onclick = () => { measuring = false; P = Object.assign({}, il.def); buildControls(); redraw(); };
+      pair.appendChild(again); pair.appendChild(end); box.appendChild(pair);
+    }
+    return;
+  }
+  for (const k of il.ctl) {
+    if (k.type === 'toggle') {
+      const b = document.createElement('button'); b.className = 'wide' + (P[k.k] ? ' on' : ''); b.textContent = k.label;
+      b.onclick = () => { P[k.k] = P[k.k] ? 0 : 1; b.classList.toggle('on', !!P[k.k]); redraw(); }; b.dataset.k = k.k; box.appendChild(b);
+    } else if (k.type === 'action') {
+      const b = document.createElement('button'); b.className = 'primary'; b.textContent = k.label; b.onclick = () => { k.run(P); kick(); }; box.appendChild(b);
+    } else box.appendChild(rangeRow(k.label, k.lo, k.hi, k.min, k.max, k.step, P[k.k], (v) => { P[k.k] = v; }));
+  }
+  if (il.ctl.some((k) => !k.type)) {
+    const b = document.createElement('button'); b.className = 'wide'; b.textContent = 'はじめの図にもどす'; b.onclick = () => { P = Object.assign({}, il.def); buildControls(); redraw(); }; box.appendChild(b);
+  }
+  if (il.measure) { const b = document.createElement('button'); b.className = 'primary'; b.id = 'measure'; b.textContent = 'どれくらい だまされる？ はかってみる'; b.onclick = startMeasure; box.appendChild(b); }
+}
+function startMeasure() {
+  const il = LIST[cur], m = il.measure; measuring = true; answered = false; P = Object.assign({}, il.def);
+  // はじめの位置は、正しい答えから はなれた所に でたらめに置く
+  const up = Math.random() < 0.5, far = 0.5 + Math.random() * 0.45;
+  const v = up ? m.truth + (m.max - m.truth) * far : m.truth - (m.truth - m.min) * far;
+  P[m.k] = Math.round(v / m.step) * m.step;
+  buildControls(); redraw(); $('ctl').scrollIntoView({ block: 'nearest' });
+}
+function showRec() {
+  const il = LIST[cur];
+  $('rec').textContent = il.measure && il.id in rec ? '前に測った結果：' + resultText(il, rec[il.id]) : '';
+}
+function openView(i) {
+  cur = (i + LIST.length) % LIST.length; const il = LIST[cur];
+  P = Object.assign({}, il.def); measuring = false; answered = false;
+  $('ttl').textContent = il.name; $('desc').textContent = il.desc; $('why').textContent = il.why;
+  fig.style.touchAction = il.drag ? 'none' : 'auto';
+  $('view').classList.add('open'); $('view').scrollTop = 0;
+  buildControls(); showRec(); redraw();
+}
+function closeView() { cur = -1; $('view').classList.remove('open'); if (raf) { cancelAnimationFrame(raf); raf = 0; } renderHome(); }
+$('back').onclick = closeView;
+$('prev').onclick = () => openView(cur - 1);
+$('next').onclick = () => openView(cur + 1);
+
+// 指で形を動かす（ジャストロー錯視）
+let dragPt = null;
+fig.addEventListener('pointerdown', (ev) => { if (cur < 0 || !LIST[cur].drag) return; dragPt = { x: ev.clientX, y: ev.clientY }; try { fig.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); });
+fig.addEventListener('pointermove', (ev) => {
+  if (!dragPt || cur < 0 || !LIST[cur].drag) return; const s = BW / fig.clientWidth;
+  LIST[cur].onDrag(P, (ev.clientX - dragPt.x) * s, (ev.clientY - dragPt.y) * s); dragPt = { x: ev.clientX, y: ev.clientY };
+  const b = document.querySelector('#ctl [data-k="ov"]'); if (b) b.classList.remove('on'); redraw();
+});
+const endDrag = () => { dragPt = null; };
+fig.addEventListener('pointerup', endDrag); fig.addEventListener('pointercancel', endDrag);
+
+// 画面をはなれたら動きを止め、もどったらかき直す
+document.addEventListener('visibilitychange', () => {
+  if (cur < 0) return;
+  if (document.hidden) { if (P.start) { P.start = 0; P.done = 0; } } else redraw();
+});
+let rz = 0;
+window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (cur >= 0) redraw(); else renderHome(); }, 150); });
+
+// ===== せつめい =====
+$('info-btn').onclick = () => $('info').classList.add('open');
+$('info-close').onclick = () => $('info').classList.remove('open');
+$('clear-btn').onclick = () => { if (confirm('測った結果をすべて消しますか？（元にもどせません）')) { rec = {}; saveRec(); renderHome(); alert('消しました。'); } };
+
+// 動作確認用（画面からは使いません）
+window.__sakkaku = { LIST, get P() { return P; }, get rec() { return rec; } };
+
+// ===== オフライン動作と更新の受け取り（サービスワーカー） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded || measuring) return; // 測っている途中は読み込み直さない
+    reloaded = true; location.reload();
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = APP_VERSION;
+renderHome();
+</script>
+</body>
+</html>

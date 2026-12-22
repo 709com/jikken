@@ -1,0 +1,521 @@
+<!doctype html>
+<!-- このファイルは「秘密の写真」の本体です。写真の中に、見た目を変えずに文字を隠したり（かくす）、隠した文字を読んだり（よむ）します。 -->
+<!-- 写真も文もこのiPhoneの中だけで処理し、保存も送信もしません。「保存・共有する」を押したときだけ、できた写真をあなたが選んだ先へ渡します。投票日は保存・共有を止めます。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>秘密の写真</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="秘密の写真">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1f6f78">
+<style>
+  :root { --bg:#f1f7f7; --card:#fff; --text:#13272a; --sub:#566e72; --accent:#1f6f78; --accent-soft:#d9eef0; --line:#d5e4e6; --danger:#c8372d; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1a1c; --card:#1a2a2d; --text:#e8f3f4; --sub:#9db4b8; --accent:#4fb9c5; --accent-soft:#1d3d42; --line:#2c4347; --danger:#ef6b61; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { overflow-x:hidden; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.5; }
+  main, .sheet .inner { max-width:600px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 0 10px; }
+  h1 { font-size:1.3rem; margin:0; }
+  h2 { font-size:1rem; margin:20px 0 6px; }
+  button, .filebtn { font:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation; }
+  textarea, input[type=text] { font:inherit; font-size:16px; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:9px 10px; width:100%; }
+  textarea { min-height:6em; }
+  .iconbtn { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 12px; white-space:nowrap; }
+  #update { display:none; background:var(--accent); color:#fff; border-radius:12px; padding:10px 14px; margin-bottom:10px; align-items:center; justify-content:space-between; }
+  #update button { background:#fff; color:var(--accent); border-radius:99px; padding:6px 14px; font-weight:700; }
+  .msg { background:var(--accent-soft); color:var(--text); border-radius:10px; padding:8px 12px; font-size:.88rem; margin:10px 0 0; }
+  .stop { background:#fff5e0; color:#6b4a00; border-radius:10px; padding:8px 12px; font-size:.88rem; margin:10px 0 0; }
+  .bad { background:#fde8e6; color:#8a1f17; border-radius:10px; padding:10px 12px; font-size:.95rem; margin:10px 0 0; font-weight:700; }
+  @media (prefers-color-scheme: dark) { .stop { background:#3a2e12; color:#f3dca6; } .bad { background:#4a1d19; color:#ffc9c3; } }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+  .opt { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 4px; text-align:center; font-size:1rem; min-height:50px; display:flex; align-items:center; justify-content:center; }
+  .opt.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+  .step { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin-top:12px; }
+  .step .t { font-weight:700; margin-bottom:8px; }
+  .pick { background:var(--accent-soft); border:1px dashed var(--accent); border-radius:12px; padding:14px; text-align:center; display:block; font-weight:700; }
+  .thumb { display:block; max-width:100%; max-height:34vh; margin:10px auto 0; border-radius:10px; }
+  .primary { background:var(--accent); color:#fff; border-radius:14px; padding:14px 18px; font-weight:700; font-size:1.05rem; width:100%; margin-top:12px; min-height:54px; }
+  .primary.off { opacity:.45; }
+  .plain { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; }
+  .note { font-size:.8rem; color:var(--sub); margin:8px 0 0; }
+  .cap { font-size:.85rem; color:var(--sub); margin:6px 0 0; }
+  .cap.over { color:var(--danger); font-weight:700; }
+  .result { background:var(--card); border:2px solid var(--accent); border-radius:14px; padding:12px; margin-top:12px; }
+  #r-text { white-space:pre-wrap; overflow-wrap:anywhere; font-size:1.05rem; margin:6px 0 0; }
+  .warn { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px 12px 12px; margin-top:18px; }
+  .warn ul { margin:6px 0 0; padding-left:1.2em; font-size:.88rem; }
+  .warn li { margin-top:5px; }
+  footer { text-align:center; font-size:.78rem; color:var(--sub); margin-top:18px; }
+  .sheet { position:fixed; inset:0; background:var(--bg); overflow:auto; display:none; z-index:10; }
+  .sheet.open { display:block; }
+  .sheet h2 { font-size:1.15rem; margin:4px 0 12px; }
+  label.f { display:block; font-size:.85rem; color:var(--sub); margin:10px 0 4px; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .actions .primary { width:auto; margin-top:0; font-size:1rem; min-height:0; padding:12px 18px; }
+</style>
+</head>
+<body>
+<main>
+  <div id="update"><span>新しい版があります</span><button id="update-btn">更新する</button></div>
+  <header>
+    <h1>🕵️ 秘密の写真</h1>
+    <button class="iconbtn" id="open-settings">⚙️ 設定</button>
+  </header>
+  <div class="msg">写真の中に、見た目を変えずに文字を隠せます。隠した文字は、このアプリの「よむ」で読めます。<b>強い秘密を守る道具ではなく、あそびの道具です。</b></div>
+  <div class="stop" id="vote-bar" hidden>きょうは投票日のため、写真の保存・共有を止めています。「よむ」は使えます。</div>
+  <div class="bad" id="unsupported" hidden>このiPhone（ブラウザ）では、必要な仕組みが使えないため動きません。iPhoneのソフトウェアを新しくすると使えることがあります。</div>
+
+  <div class="tabs">
+    <button class="opt on" id="tab-hide">🙈 かくす</button>
+    <button class="opt" id="tab-read">🔎 よむ</button>
+  </div>
+
+  <!-- かくす -->
+  <section id="p-hide">
+    <div class="step">
+      <div class="t">① 写真を選ぶ</div>
+      <label class="pick filebtn" for="h-file">🖼 写真を選ぶ</label>
+      <input type="file" id="h-file" accept="image/*" hidden>
+      <canvas class="thumb" id="h-thumb" hidden></canvas>
+      <p class="cap" id="h-cap">写真を選ぶと、入る文字数の上限が出ます。</p>
+    </div>
+    <div class="step">
+      <div class="t">② 隠す文を書く</div>
+      <textarea id="h-text" placeholder="例：たからものは つくえの ひきだしの中" aria-label="隠す文"></textarea>
+      <p class="cap" id="h-used"></p>
+      <p class="note">⚠️ 名前・住所・電話番号などの個人情報や、パスワードは書かないでください。</p>
+    </div>
+    <div class="step">
+      <div class="t">③ 合言葉（なくてもよい）</div>
+      <input type="text" id="h-pw" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="合言葉（空のままでもよい）" aria-label="合言葉">
+      <p class="note">合言葉を付けると、同じ合言葉を知っている人だけが読めます。合言葉は写真の中に入りません。忘れると読めなくなります。</p>
+    </div>
+    <button class="primary" id="h-go">🙈 文字をかくす</button>
+    <div class="bad" id="h-err" hidden></div>
+    <div class="result" id="h-out" hidden>
+      <div class="t" style="font-weight:700">できました</div>
+      <img class="thumb" id="h-img" alt="文字を隠した写真">
+      <p class="note" id="h-info"></p>
+      <button class="primary" id="h-save">💾 保存・共有する</button>
+      <p class="note">渡すときは「ファイルに保存」「AirDrop」「メールに添付」を選んでください。LINEなどで送ると、隠した文字が消えます（下の注意）。</p>
+    </div>
+  </section>
+
+  <!-- よむ -->
+  <section id="p-read" hidden>
+    <div class="step">
+      <div class="t">① 文字を隠した写真を選ぶ</div>
+      <label class="pick filebtn" for="r-file">🖼 写真を選ぶ</label>
+      <input type="file" id="r-file" accept="image/*" hidden>
+      <img class="thumb" id="r-thumb" alt="選んだ写真" hidden>
+      <p class="note">うまく読めないときは、写真を選ぶ画面で「ファイルを選択」から選んでみてください。</p>
+    </div>
+    <div class="step">
+      <div class="t">② 合言葉（付けたときだけ）</div>
+      <input type="text" id="r-pw" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="合言葉（なければ空のまま）" aria-label="合言葉">
+    </div>
+    <button class="primary" id="r-go">🔎 よむ</button>
+    <div class="bad" id="r-err" hidden></div>
+    <div class="result" id="r-out" hidden>
+      <div style="font-weight:700">隠してあった文</div>
+      <p id="r-text"></p>
+    </div>
+  </section>
+
+  <div class="warn">
+    <h2>⚠️ 大事な注意</h2>
+    <ul>
+      <li><b>LINEなど多くのアプリは、送るときに写真を作り直します。</b>すると、隠した文字は消えます。</li>
+      <li>渡すときは<b>「ファイルとして送る」「AirDrop」「メールに添付」</b>を使ってください。</li>
+      <li>写真がJPEG（ジェイペグ）という形に変換されたら、読めません。画面を撮った写真（スクリーンショット）からも読めません。</li>
+      <li><b>強い秘密を守る道具ではなく、あそびの道具です。</b>個人情報やパスワードは入れないでください。</li>
+    </ul>
+  </div>
+  <p class="note">🔒 写真も文も、このiPhoneの中だけで処理します。保存も送信もしません。「保存・共有する」を押したときだけ、できた写真を、あなたが選んだ先へ渡します。</p>
+  <footer>版 <span id="ver"></span></footer>
+</main>
+
+<!-- 設定 -->
+<div class="sheet" id="settings">
+  <div class="inner">
+    <h2>設定</h2>
+    <label class="f" for="vote-days">投票日（1行に1日。例：2027-04-25）</label>
+    <textarea id="vote-days" inputmode="text" autocapitalize="off" spellcheck="false"></textarea>
+    <p class="note">投票日の当日（0時からその日の終わりまで）は、写真の保存・共有を止めます。</p>
+    <div class="actions">
+      <button class="primary" id="vote-save">投票日を保存</button>
+      <button class="plain" id="close-settings">閉じる</button>
+    </div>
+    <p class="note" style="margin-top:22px">しくみ：写真は小さな色の点の集まりです。点の色の数値を、目では分からないくらい（1だけ）変えて、文字の情報を入れています。できた写真はPNG（ピング）という、色を変えずに保存する形です。</p>
+    <p class="note">このアプリが覚えているのは、投票日だけです（このiPhoneの中）。写真・文・合言葉は覚えません。</p>
+    <p class="note">版 <span id="ver2"></span></p>
+  </div>
+</div>
+
+<script>
+// このスクリプトは、写真への文字の埋め込みと読み出し（PNGの作成と読み取り・合言葉での暗号化・誤りの検出）、保存・共有、投票日の停止、オフライン対応をまとめて受け持ちます。
+const APP_VERSION = '1.0.0';
+const $ = (id) => document.getElementById(id);
+const KEY_VOTE = 'himitsu:voteDays';
+const DEFAULT_VOTE = ['2027-04-25'];
+const VOTE_MSG = '投票日のため共有できません。翌日以降に保存・共有してください。';
+
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+// ===== 投票日（この日は保存・共有を止める） =====
+function validDay(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3];
+}
+function voteDays() {
+  const raw = lsGet(KEY_VOTE);
+  if (raw === null) return DEFAULT_VOTE.slice();
+  try { const a = JSON.parse(raw); if (Array.isArray(a)) return a.filter((x) => typeof x === 'string' && validDay(x)); } catch (e) {}
+  return DEFAULT_VOTE.slice();
+}
+function today() {
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function isVoteDay() { return voteDays().includes(today()); }
+function updateVoteUI() {
+  const v = isVoteDay();
+  $('vote-bar').hidden = !v;
+  $('h-go').classList.toggle('off', v || !SUPPORTED);
+  $('h-save').classList.toggle('off', v);
+  $('h-go').textContent = v ? '投票日のため共有できません' : '🙈 文字をかくす';
+  $('h-save').textContent = v ? '投票日のため共有できません' : '💾 保存・共有する';
+}
+setInterval(updateVoteUI, 30000);
+
+// ===== 道具：誤り検出（CRC32）と、圧縮・展開 =====
+const SUPPORTED = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function' && typeof TextEncoder === 'function';
+const HAS_CRYPTO = !!(window.crypto && crypto.subtle && crypto.getRandomValues);
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b, s, e) { let c = 0xFFFFFFFF; for (let i = s; i < e; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function u32(b, o) { return ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0; }
+function putU32(b, o, v) { b[o] = v >>> 24; b[o + 1] = (v >>> 16) & 255; b[o + 2] = (v >>> 8) & 255; b[o + 3] = v & 255; }
+async function pipe(bytes, stream) {
+  const w = stream.writable.getWriter();
+  w.write(bytes).catch(() => {}); w.close().catch(() => {});
+  return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+}
+
+// ===== PNG を自分で作る・読む（画面の描画機能を通すと色の数値が変わることがあるため、通さない） =====
+const PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+// rgb：横w×縦h の点を R,G,B の順に並べたもの → PNGファイルの中身
+async function encodePNG(rgb, w, h) {
+  const line = w * 3, raw = new Uint8Array(h * (line + 1));
+  for (let y = 0; y < h; y++) {
+    const o = y * (line + 1), s = y * line;
+    raw[o] = 1;   // 左どなりとの差で記録する（小さく圧縮できる）
+    for (let i = 0; i < line; i++) raw[o + 1 + i] = (rgb[s + i] - (i >= 3 ? rgb[s + i - 3] : 0)) & 255;
+  }
+  const z = await pipe(raw, new CompressionStream('deflate'));
+  const out = new Uint8Array(8 + 25 + 12 + z.length + 12);
+  out.set(PNG_SIG, 0);
+  let o = 8;
+  const chunk = (type, data) => {
+    putU32(out, o, data.length);
+    for (let i = 0; i < 4; i++) out[o + 4 + i] = type.charCodeAt(i);
+    out.set(data, o + 8);
+    putU32(out, o + 8 + data.length, crc32(out, o + 4, o + 8 + data.length));
+    o += 12 + data.length;
+  };
+  const ih = new Uint8Array(13); putU32(ih, 0, w); putU32(ih, 4, h); ih[8] = 8; ih[9] = 2;
+  chunk('IHDR', ih); chunk('IDAT', z); chunk('IEND', new Uint8Array(0));
+  return out;
+}
+// PNGファイルの中身 → { w, h, rgb }。読めないときは { err: 'notpng' | 'broken' | 'other' }
+async function decodePNG(b) {
+  for (let i = 0; i < 8; i++) if (b[i] !== PNG_SIG[i]) return { err: 'notpng' };
+  let o = 8, ih = null, done = false; const parts = []; let zlen = 0;
+  while (o + 12 <= b.length) {
+    const len = u32(b, o), type = String.fromCharCode(b[o + 4], b[o + 5], b[o + 6], b[o + 7]);
+    if (o + 12 + len > b.length) return { err: 'broken' };
+    if (crc32(b, o + 4, o + 8 + len) !== u32(b, o + 8 + len)) return { err: 'broken' };
+    const data = b.subarray(o + 8, o + 8 + len);
+    if (type === 'IHDR') ih = data;
+    else if (type === 'IDAT') { parts.push(data); zlen += len; }
+    else if (type === 'IEND') { done = true; break; }
+    o += 12 + len;
+  }
+  if (!ih || ih.length !== 13 || !done || !parts.length) return { err: 'broken' };
+  const w = u32(ih, 0), h = u32(ih, 4), ct = ih[9];
+  if (ih[8] !== 8 || (ct !== 2 && ct !== 6) || ih[12] !== 0) return { err: 'other' };   // このアプリが作る形ではない
+  if (!w || !h || w * h > 16000000) return { err: 'other' };
+  const z = new Uint8Array(zlen); let p = 0; parts.forEach((d) => { z.set(d, p); p += d.length; });
+  let raw;
+  try { raw = await pipe(z, new DecompressionStream('deflate')); } catch (e) { return { err: 'broken' }; }
+  const bpp = ct === 6 ? 4 : 3, line = w * bpp;
+  if (raw.length !== h * (line + 1)) return { err: 'broken' };
+  // 行ごとの「差で記録」を元の数値に戻す
+  for (let y = 0; y < h; y++) {
+    const s = y * (line + 1), f = raw[s], cur = s + 1, up = cur - (line + 1);
+    if (f > 4) return { err: 'broken' };
+    for (let i = 0; i < line; i++) {
+      const a = i >= bpp ? raw[cur + i - bpp] : 0, bb = y ? raw[up + i] : 0, c = (y && i >= bpp) ? raw[up + i - bpp] : 0;
+      let pr = 0;
+      if (f === 1) pr = a; else if (f === 2) pr = bb; else if (f === 3) pr = (a + bb) >> 1;
+      else if (f === 4) { const q = a + bb - c, pa = Math.abs(q - a), pb = Math.abs(q - bb), pc = Math.abs(q - c); pr = (pa <= pb && pa <= pc) ? a : (pb <= pc ? bb : c); }
+      raw[cur + i] = (raw[cur + i] + pr) & 255;
+    }
+  }
+  const rgb = new Uint8Array(w * h * 3);
+  for (let y = 0, k = 0; y < h; y++) {
+    let s = y * (line + 1) + 1;
+    for (let x = 0; x < w; x++, s += bpp) { rgb[k++] = raw[s]; rgb[k++] = raw[s + 1]; rgb[k++] = raw[s + 2]; }
+  }
+  return { w, h, rgb };
+}
+
+// ===== 文字の埋め込み =====
+// 入れる中身：目印4文字「HiMi」＋ 種類1（0=そのまま、1=合言葉つき）＋ 長さ4 ＋ 本体 ＋ 誤り検出4
+const MAGIC = [0x48, 0x69, 0x4D, 0x69], HEAD = 9, OVER = 13, ENC_OVER = 44, PBKDF2_N = 200000;
+function capBytes(w, h, withPw) { return Math.floor(w * h * 3 / 8) - OVER - (withPw ? ENC_OVER : 0); }
+function normPw(s) { s = s.trim(); return s.normalize ? s.normalize('NFC') : s; }
+async function keyFrom(pw, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: PBKDF2_N, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function buildPayload(text, pw) {
+  let body = new TextEncoder().encode(text), flag = 0;
+  if (pw) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFrom(pw, salt), body));
+    body = new Uint8Array(28 + ct.length); body.set(salt, 0); body.set(iv, 16); body.set(ct, 28); flag = 1;
+  }
+  const p = new Uint8Array(OVER + body.length);
+  p.set(MAGIC, 0); p[4] = flag; putU32(p, 5, body.length); p.set(body, HEAD);
+  putU32(p, HEAD + body.length, crc32(p, 0, HEAD + body.length));
+  return p;
+}
+function embed(rgb, p) { for (let i = 0, n = p.length * 8; i < n; i++) rgb[i] = (rgb[i] & 254) | ((p[i >> 3] >> (7 - (i & 7))) & 1); }
+function takeBytes(rgb, from, n) {
+  const out = new Uint8Array(n);
+  for (let i = 0, k = from * 8; i < n; i++) { let v = 0; for (let j = 0; j < 8; j++) v = (v << 1) | (rgb[k++] & 1); out[i] = v; }
+  return out;
+}
+// 読み出し。結果は { text } か { err: 'none' | 'broken' | 'needpw' | 'badpw' | 'nocrypto' }
+async function extract(rgb, pw) {
+  const room = Math.floor(rgb.length / 8);
+  if (room < OVER) return { err: 'none' };
+  const hd = takeBytes(rgb, 0, HEAD);
+  for (let i = 0; i < 4; i++) if (hd[i] !== MAGIC[i]) return { err: 'none' };
+  const flag = hd[4], len = u32(hd, 5);
+  if (flag > 1 || OVER + len > room || (flag === 1 && len < ENC_OVER)) return { err: 'broken' };
+  const all = takeBytes(rgb, 0, OVER + len);
+  if (crc32(all, 0, HEAD + len) !== u32(all, HEAD + len)) return { err: 'broken' };
+  let body = all.subarray(HEAD, HEAD + len);
+  if (flag === 1) {
+    if (!HAS_CRYPTO) return { err: 'nocrypto' };
+    if (!pw) return { err: 'needpw' };
+    try {
+      const key = await keyFrom(pw, body.slice(0, 16));
+      body = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: body.slice(16, 28) }, key, body.slice(28)));
+    } catch (e) { return { err: 'badpw' }; }
+  }
+  try { return { text: new TextDecoder('utf-8', { fatal: true }).decode(body), locked: flag === 1 }; }
+  catch (e) { return { err: 'broken' }; }
+}
+// 選んだファイル → 隠した文（読めないときは理由）
+async function readHidden(bytes, pw) {
+  const png = await decodePNG(bytes);
+  if (png.err === 'notpng') return { err: 'notpng' };
+  if (png.err === 'broken') return { err: 'brokenfile' };
+  if (png.err) return { err: 'none' };
+  return extract(png.rgb, pw);
+}
+
+// ===== 画面：切り替え =====
+function showTab(t) {
+  $('tab-hide').classList.toggle('on', t === 'hide'); $('tab-read').classList.toggle('on', t === 'read');
+  $('p-hide').hidden = t !== 'hide'; $('p-read').hidden = t !== 'read';
+}
+$('tab-hide').onclick = () => showTab('hide');
+$('tab-read').onclick = () => showTab('read');
+function showErr(id, t) { $(id).textContent = t; $(id).hidden = !t; if (t) $(id).scrollIntoView({ block: 'nearest' }); }
+
+// ===== 画面：かくす =====
+let cover = null;          // 選んだ写真（{ w, h, rgb }）
+let outBlob = null, outUrl = '';
+function clearOut() { outBlob = null; if (outUrl) { URL.revokeObjectURL(outUrl); outUrl = ''; } $('h-img').removeAttribute('src'); $('h-out').hidden = true; }
+function textBytes() { return new TextEncoder().encode($('h-text').value).length; }
+function updateCap() {
+  const pw = !!normPw($('h-pw').value), used = textBytes();
+  if (!cover) { $('h-cap').textContent = '写真を選ぶと、入る文字数の上限が出ます。'; $('h-used').textContent = ''; $('h-used').className = 'cap'; return; }
+  const cap = Math.max(0, capBytes(cover.w, cover.h, pw));
+  $('h-cap').textContent = 'この写真に入る上限：ひらがな・漢字で 約 ' + Math.floor(cap / 3).toLocaleString('ja-JP') + ' 文字まで（絵文字は1つで1〜数文字ぶん、英数字は3つで1文字ぶん）。';
+  const over = used > cap;
+  $('h-used').className = 'cap' + (over ? ' over' : '');
+  if (!used) $('h-used').textContent = '';
+  else if (over) $('h-used').textContent = '長すぎます。あと 約 ' + Math.ceil((used - cap) / 3).toLocaleString('ja-JP') + ' 文字へらすか、大きい写真を選んでください。';
+  else $('h-used').textContent = 'いまの文：' + Array.from($('h-text').value).length.toLocaleString('ja-JP') + ' 文字（上限の ' + (used / cap * 100 < 1 ? '1％未満' : Math.round(used / cap * 100) + '％') + '）';
+}
+$('h-text').oninput = () => { clearOut(); showErr('h-err', ''); updateCap(); };
+$('h-pw').oninput = () => { clearOut(); showErr('h-err', ''); updateCap(); };
+$('h-file').onchange = () => {
+  const f = $('h-file').files && $('h-file').files[0];
+  $('h-file').value = '';
+  if (!f) return;
+  clearOut(); showErr('h-err', '');
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    // 長い辺を1024までに小さくする（できるファイルが大きくなりすぎないように）
+    const k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = $('h-thumb');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    const d = g.getImageData(0, 0, c.width, c.height).data, rgb = new Uint8Array(c.width * c.height * 3);
+    for (let i = 0, k2 = 0; i < d.length; i += 4) { rgb[k2++] = d[i]; rgb[k2++] = d[i + 1]; rgb[k2++] = d[i + 2]; }
+    cover = { w: c.width, h: c.height, rgb };
+    c.hidden = false; updateCap();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); showErr('h-err', 'この写真は読み込めませんでした。別の写真を選んでください。'); };
+  img.src = url;
+};
+let hiding = false;
+$('h-go').onclick = async () => {
+  updateVoteUI();
+  if (isVoteDay()) { alert(VOTE_MSG); return; }
+  if (hiding || !SUPPORTED) return;
+  const text = $('h-text').value, pw = normPw($('h-pw').value);
+  if (!cover) { showErr('h-err', '先に、① で写真を選んでください。'); return; }
+  if (!text.trim()) { showErr('h-err', '② に、隠す文を書いてください。'); return; }
+  if (pw && !HAS_CRYPTO) { showErr('h-err', 'このブラウザでは合言葉が使えません。合言葉を空にしてください。'); return; }
+  const cap = capBytes(cover.w, cover.h, !!pw);
+  if (cap < 1 || textBytes() > cap) { showErr('h-err', cap < 1 ? 'この写真は小さすぎて、文字を入れられません。大きい写真を選んでください。' : '文が長すぎて、この写真には入りません。文を短くするか、大きい写真を選んでください。'); updateCap(); return; }
+  hiding = true; clearOut(); showErr('h-err', ''); $('h-go').textContent = 'かくしています…';
+  try {
+    const payload = await buildPayload(text, pw);
+    const rgb = cover.rgb.slice(); embed(rgb, payload);
+    const png = await encodePNG(rgb, cover.w, cover.h);
+    // できた写真から本当に読めるか、その場で確かめる
+    const back = await readHidden(png, pw);
+    if (back.text !== text) throw new Error('verify');
+    if ($('h-text').value !== text || normPw($('h-pw').value) !== pw) return;   // 作っている間に書き換えられた
+    outBlob = new Blob([png], { type: 'image/png' }); outUrl = URL.createObjectURL(outBlob);
+    $('h-img').src = outUrl;
+    $('h-info').textContent = '見た目は元の写真と同じです（' + cover.w + '×' + cover.h + '・約 ' + (png.length < 1048576 ? Math.round(png.length / 1024) + ' KB' : (png.length / 1048576).toFixed(1) + ' MB') + '）。' + (pw ? '合言葉つきです。' : '合言葉なしです（このアプリを持っている人は誰でも読めます）。');
+    $('h-out').hidden = false; $('h-out').scrollIntoView({ block: 'nearest' });
+  } catch (e) {
+    showErr('h-err', 'うまく作れませんでした。もう一度お試しください。');
+  } finally { hiding = false; updateVoteUI(); }
+};
+function download(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+let saving = false;
+$('h-save').onclick = async () => {
+  updateVoteUI();
+  if (isVoteDay()) { alert(VOTE_MSG); return; }
+  if (saving || !outBlob) return;   // 連打で2回保存しない
+  saving = true;
+  try {
+    const d = new Date(), p = (n) => String(n).padStart(2, '0');
+    const name = 'himitsu-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.png';
+    let file = null;
+    try { file = new File([outBlob], name, { type: 'image/png' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); }
+      catch (e) { if (!e || e.name !== 'AbortError') download(outBlob, name); }
+    } else download(outBlob, name);
+  } finally { saving = false; }
+};
+
+// ===== 画面：よむ =====
+let readBytes = null, readUrl = '';
+const READ_ERR = {
+  notpng: 'この写真はPNGという形ではありません（JPEGなどに作り直されています）。隠した文字は残っていないので、読めません。',
+  brokenfile: 'この写真のファイルは、こわれています。読めません。',
+  none: 'この写真に、隠した文字は見つかりませんでした。（LINEなどで送ったり、スクリーンショットを撮ったりすると、隠した文字は消えます）',
+  broken: 'この写真に隠した文字は、こわれています。読めません。（写真が加工されたのかもしれません）',
+  needpw: 'この写真には、合言葉がかかっています。② に合言葉を入れて、もう一度「よむ」を押してください。',
+  badpw: '合言葉がちがいます。（大文字・小文字、ひらがな・カタカナのちがいも区別します）',
+  nocrypto: 'この写真には合言葉がかかっていますが、このブラウザでは合言葉つきの写真を読めません。',
+};
+function clearRead() { $('r-out').hidden = true; $('r-text').textContent = ''; showErr('r-err', ''); }
+$('r-pw').oninput = clearRead;
+$('r-file').onchange = async () => {
+  const f = $('r-file').files && $('r-file').files[0];
+  $('r-file').value = '';
+  if (!f) return;
+  clearRead();
+  if (readUrl) URL.revokeObjectURL(readUrl);
+  readUrl = URL.createObjectURL(f); $('r-thumb').src = readUrl; $('r-thumb').hidden = false;
+  try { readBytes = new Uint8Array(await f.arrayBuffer()); } catch (e) { readBytes = null; showErr('r-err', 'この写真は読み込めませんでした。別の写真を選んでください。'); }
+};
+$('r-thumb').onerror = () => { $('r-thumb').hidden = true; };
+let reading = false;
+$('r-go').onclick = async () => {
+  if (reading || !SUPPORTED) return;
+  clearRead();
+  if (!readBytes) { showErr('r-err', '先に、① で写真を選んでください。'); return; }
+  reading = true; $('r-go').textContent = 'よんでいます…';
+  try {
+    const r = await readHidden(readBytes, normPw($('r-pw').value));
+    if (r.err) showErr('r-err', READ_ERR[r.err] || READ_ERR.broken);
+    else { $('r-text').textContent = r.text; $('r-out').hidden = false; $('r-out').scrollIntoView({ block: 'nearest' }); }
+  } catch (e) { showErr('r-err', READ_ERR.brokenfile); }
+  finally { reading = false; $('r-go').textContent = '🔎 よむ'; }
+};
+
+// ===== 設定 =====
+$('open-settings').onclick = () => { $('vote-days').value = voteDays().join('\n'); $('settings').classList.add('open'); };
+$('close-settings').onclick = () => $('settings').classList.remove('open');
+$('vote-save').onclick = () => {
+  const lines = $('vote-days').value.split('\n').map((s) => s.trim()).filter(Boolean);
+  const bad = lines.filter((s) => !validDay(s));
+  if (bad.length) { alert('日付として読めない行があります：「' + bad[0] + '」\n2027-04-25 のように、半角で入れ直してください。'); return; }
+  const days = Array.from(new Set(lines)).sort();
+  if (!days.length && !confirm('投票日が1日も登録されていない状態になります。よろしいですか？')) return;
+  lsSet(KEY_VOTE, JSON.stringify(days));
+  $('vote-days').value = days.join('\n');
+  updateVoteUI();
+  alert('投票日を保存しました。');
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updateVoteUI(); });
+
+// ===== オフライン動作と更新の受け取り（サービスワーカー） =====
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const showUpdate = (w) => { $('update').style.display = 'flex'; $('update-btn').onclick = () => w.postMessage('SKIP_WAITING'); };
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded || cover || readBytes || $('h-text').value || $('settings').classList.contains('open')) return; // 使っている途中は読み込み直さない
+    reloaded = true; location.reload();
+  });
+}
+
+// ===== 起動 =====
+$('ver').textContent = $('ver2').textContent = APP_VERSION;
+$('unsupported').hidden = SUPPORTED;
+if (!SUPPORTED) $('r-go').classList.add('off');
+if (!HAS_CRYPTO) { $('h-pw').disabled = true; $('h-pw').placeholder = 'このブラウザでは合言葉が使えません'; }
+updateVoteUI(); updateCap();
+</script>
+</body>
+</html>
